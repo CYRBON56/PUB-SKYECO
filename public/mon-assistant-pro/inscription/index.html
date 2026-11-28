@@ -679,6 +679,19 @@ async function aaShare(){if(!window._aaBlob)return;const file=new File([window._
 
 /* ===== Données réelles (15/11/2026) ===== */
 const SB='https://wklddwumirkdjkbxvzyj.supabase.co',SBK='sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO';
+(function(){const f=location.search.match(/[?&]f=([A-Za-z0-9]{4,12})/);let fr=f?f[1]:null;try{if(!fr)fr=localStorage.getItem('map_ref')}catch(e){}if(fr&&!S.ref){S.ref=fr.toUpperCase();save()}
+ const a=location.search.match(/[?&]abonnement=(ok|annule)/);if(a){if(a[1]==='ok'){S.abonne=true;if(S.mesDemandee)S.mes=true;(S.feed=S.feed||[]).unshift(['✦','Abonnement activé, merci !'])}delete S.mesDemandee;save();history.replaceState(null,'',location.pathname)}})();
+async function payer(b,seulMes){const mes=seulMes||!!($('abMes')&&$('abMes').checked);b.disabled=true;b.textContent='Ouverture du paiement…';
+ if(!S.cle){await creerCompteServeur()}
+ const r=await fetch('/api/map-abonnement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seulMes?{cle:S.cle,seulement_mise_en_service:true}:{cle:S.cle,forfait:S.tier||2,mise_en_service:mes})}).then(x=>x.json()).catch(()=>({}));
+ if(r&&r.url){S.mesDemandee=mes;save();location.href=r.url;return}
+ b.disabled=false;b.textContent='Réessayer';alert(r&&r.erreur||'Paiement indisponible pour le moment, réessayez.')}
+function blocAbonnement(left,T){if(isFree())return'';
+ if(S.abonne)return S.mes?'':`<div class="card" style="background:#F8FAFC"><b>🔌 Mise en service clé en main</b><p class="hint">On branche pour vous vos mails, votre logiciel de devis et votre téléphonie. 290 € HT, une seule fois.</p><button class="btn sm" onclick="payer(this,true)">Ajouter la mise en service</button></div>`;
+ return `<div class="card" style="${left<=0?'background:#FEF2F2;border-color:#FCA5A5':'background:#FFF7ED;border-color:#FDBA74'}"><b>${left<=0?'⏰ Votre essai gratuit est terminé':'💳 Gardez votre assistant après l\'essai'}</b>
+ <p class="hint">Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.</p>
+ <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="abMes" style="width:auto;margin-top:3px"><span>Ajouter la <b>mise en service clé en main</b> (290 € HT, une seule fois) : on branche vos mails, votre logiciel de devis et votre téléphonie.</span></label>
+ <button class="btn" onclick="payer(this)">S'abonner — ${T.p} € HT / mois</button></div>`}
 (function(){const m=location.search.match(/[?&]cle=([a-f0-9]{20,})/);if(m){S.cle=m[1];save();history.replaceState(null,'',location.pathname)}})();
 let D=null,Dload=false;
 /* ===== Comptes : connexion par code e-mail, état sauvegardé (15/11/2026) ===== */
@@ -876,7 +889,7 @@ function vDash(){
  document.body.classList.add('dash');{const d=$('btnDeco');if(d)d.style.display=''}appliquerFond();
  const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=new Date(d.getTime()+7*864e5);
  const left=Math.max(0,Math.ceil((end-Date.now())/864e5));
- $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`essai gratuit : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}</p>
+ $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`essai gratuit : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
  <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()">${l}</button>`).join('')}</div>
  <div style="text-align:right;margin:-4px 0 8px"><a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
  <div id="pane"></div>`;

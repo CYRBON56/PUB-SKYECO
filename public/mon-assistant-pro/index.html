@@ -325,5 +325,8 @@ if(document.getElementById("msgs"))start();
   fetch('https://wklddwumirkdjkbxvzyj.supabase.co/rest/v1/rpc/visite', {method:'POST', keepalive:true, headers:{'apikey':'sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO','Content-Type':'application/json'}, body: JSON.stringify(body)}).catch(function(){});
 }catch(e){} })();
 </script>
+<script>/* Lien d'un commercial freelance (?f=CODE) : transmis à l'inscription pour lui rattacher le client */
+(function(){var m=location.search.match(/[?&]f=([A-Za-z0-9]{4,12})/);var f=m?m[1]:null;try{if(f)localStorage.setItem('map_ref',f);else f=localStorage.getItem('map_ref')}catch(e){}
+if(!f)return;document.querySelectorAll('a[href*="inscription"]').forEach(function(a){a.href=a.href+(a.href.indexOf('?')<0?'?':'&')+'f='+encodeURIComponent(f)})})();</script>
 </body>
 </html>

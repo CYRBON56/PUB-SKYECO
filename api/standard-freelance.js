@@ -128,8 +128,26 @@ export default async function handler(req, res) {
       await supabase.from('freelances').update({ pin_hash: hacher(b.pin), pin_essais: 0, pin_bloque_jusqua: null }).eq('id', f.id).is('pin_hash', null);
       return res.status(200).json({ ok: true });
     }
+    if (action === 'commissions') {
+      // Clients signés par ce freelance + ses commissions (12 derniers mois)
+      const au = await freelanceAuth(q.c, req.headers['x-code']);
+      if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
+      const f = au.f;
+      const [{ data: clients }, { data: lignes }, { data: taux }] = await Promise.all([
+        supabase.from('map_comptes').select('nom,forfait,abonnement_statut,abonne_le,mise_en_service_payee,cree_le').eq('freelance_id', f.id).order('cree_le', { ascending: false }).limit(2000),
+        supabase.from('freelance_commissions').select('type,montant,base_ht,taux,mois,entreprise,versee_le,cree_le').eq('freelance_id', f.id).order('cree_le', { ascending: false }).limit(5000),
+        supabase.rpc('freelance_taux', { p_freelance: f.id }),
+      ]);
+      const parMois = {};
+      for (const l of lignes || []) {
+        const m = (parMois[l.mois] ||= { mois: l.mois, total: 0, prime: 0, mise_en_service: 0, recurrente: 0, versee: true });
+        m.total += Number(l.montant || 0); m[l.type] += Number(l.montant || 0); if (!l.versee_le) m.versee = false;
+      }
+      const mois = Object.values(parMois).sort((a, b) => b.mois.localeCompare(a.mois)).slice(0, 12).map((m) => ({ ...m, total: Math.round(m.total * 100) / 100 }));
+      return res.status(200).json({ ref: f.ref, taux: Number(taux) || 15, abonnes: (clients || []).filter((c) => c.abonnement_statut === 'active').length, clients: (clients || []).slice(0, 200), mois, lignes: (lignes || []).slice(0, 100) });
+    }
     if (action === 'liste') {
-      // Le freelance ne voit QUE ses prospects (100 actifs maximum, attribués à sa demande)
+      // Le freelance ne voit QUE ses prospects (1 000 actifs maximum, attribués à sa demande)
       const au = await freelanceAuth(q.c, req.headers['x-code']);
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
       const f = au.f;
@@ -146,7 +164,7 @@ export default async function handler(req, res) {
       const ids = (pros || []).map((p) => p.id);
       const { data: appels } = ids.length ? await supabase.from('freelance_appels').select('prospect_id,created_at').in('prospect_id', ids).order('created_at', { ascending: false }) : { data: [] };
       return res.status(200).json({
-        prenom: f.prenom, total: count || 0, page, actifs: actifs || 0, max: 100, criteres: crit || { regions: [], metiers: [] },
+        prenom: f.prenom, ref: f.ref, total: count || 0, page, actifs: actifs || 0, max: f.quota || 1000, demande_le: f.demande_plus_le, criteres: crit || { regions: [], metiers: [] },
         prospects: (pros || []).map((p) => ({ ...p, dernier: (appels || []).find((a) => a.prospect_id === p.id) || null })),
       });
     }
@@ -155,9 +173,9 @@ export default async function handler(req, res) {
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
       const f = au.f;
       if (!b.region && !b.metier) return res.status(400).json({ erreur: 'Choisissez une région ou une activité.' });
-      const { data: n, error } = await supabase.rpc('freelance_attribuer', { p_freelance: f.id, p_region: b.region || null, p_metier: b.metier || null, p_max: 100 });
+      const { data: n, error } = await supabase.rpc('freelance_attribuer', { p_freelance: f.id, p_region: b.region || null, p_metier: b.metier || null, p_max: f.quota || 1000 });
       if (error) throw error;
-      if (!n) return res.status(200).json({ ok: false, message: 'Vous avez déjà 100 prospects en cours (ou plus aucun disponible pour ce choix). Terminez ou archivez-en pour en recevoir d’autres.' });
+      if (!n) return res.status(200).json({ ok: false, message: `Vous avez déjà ${f.quota || 1000} prospects en cours (ou plus aucun disponible pour ce choix). Demandez-en plus à Skyeco, ou terminez / archivez-en.` });
       return res.status(200).json({ ok: true, message: `${n} nouveaux prospects ajoutés à votre liste.` });
     }
     if (action === 'appeler' && req.method === 'POST') {
@@ -176,6 +194,17 @@ export default async function handler(req, res) {
       });
       await supabase.from('freelance_appels').update({ call_sid: call.sid }).eq('id', appel.id);
       return res.status(200).json({ ok: true, message: 'Votre téléphone va sonner : décrochez, le prospect est appelé juste après.' });
+    }
+    if (action === 'demander_plus' && req.method === 'POST') {
+      const au = await freelanceAuth(b.c, req.headers['x-code']);
+      if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
+      const f = au.f;
+      if (f.demande_plus_le && Date.now() - new Date(f.demande_plus_le).getTime() < 6 * 3600 * 1000) return res.status(200).json({ ok: true, message: 'Votre demande est déjà partie, Skyeco vous répond rapidement.' });
+      const { count: actifs } = await supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id).not('statut', 'in', '(termine,archive,pas_interesse,client)');
+      const to = e164(process.env.ADMIN_PHONE) || '+33645688394';
+      await twilio(SID, TOKEN).messages.create({ to, from: process.env.TWILIO_FROM_NUMBER || '+15715873896', body: `Skyeco : ${f.prenom}${f.nom ? ' ' + f.nom : ''} (freelance) a ${actifs || 0}/${f.quota || 1000} prospects en cours et demande 1 000 prospects de plus. Pour accorder : ${base(req)}/admin/standard.html#freelances` });
+      await supabase.from('freelances').update({ demande_plus_le: new Date().toISOString() }).eq('id', f.id);
+      return res.status(200).json({ ok: true, message: 'Demande envoyée à Skyeco par SMS. Vous serez prévenu dès que c’est accordé.' });
     }
     if (action === 'appel_direct' && req.method === 'POST') {
       // Le freelance appelle depuis son propre téléphone : on note l'appel pour l'historique
@@ -250,12 +279,28 @@ export default async function handler(req, res) {
     if (action.startsWith('admin_')) {
       if (req.method !== 'POST' || !(await adminOk(b.admin))) return res.status(403).json({ erreur: 'Accès refusé' });
       if (action === 'admin_liste') {
-        const [{ data: fl }, { data: pros }, { data: appels }] = await Promise.all([
-          supabase.from('freelances').select('id,prenom,nom,telephone,code_acces,actif,created_at,pin_hash').order('created_at'),
+        const [{ data: fl }, { data: pros }, { data: appels }, { data: comms }, { data: clis }] = await Promise.all([
+          supabase.from('freelances').select('id,prenom,nom,telephone,code_acces,ref,actif,created_at,pin_hash,quota,demande_plus_le').order('created_at'),
           supabase.from('freelance_prospects').select('id,freelance_id,nom,entreprise,telephone,ville,region,statut').not('freelance_id', 'is', null).order('created_at').limit(3000),
           supabase.from('freelance_appels').select('id,freelance_id,prospect_id,statut,duree,recording_sid,transcription,resume,interet,created_at').order('created_at', { ascending: false }).limit(150),
+          supabase.from('freelance_commissions').select('freelance_id,mois,montant,versee_le').limit(20000),
+          supabase.from('map_comptes').select('freelance_id,abonnement_statut').not('freelance_id', 'is', null).limit(20000),
         ]);
-        return res.status(200).json({ freelances: (fl || []).map(({ pin_hash, ...f }) => ({ ...f, code_cree: !!pin_hash })), prospects: pros || [], appels: appels || [] });
+        // Commissions par freelance et par mois (à verser = pas encore marquées versées)
+        const resume = {};
+        for (const c of comms || []) {
+          const r = ((resume[c.freelance_id] ||= {})[c.mois] ||= { total: 0, a_verser: 0 });
+          r.total += Number(c.montant || 0); if (!c.versee_le) r.a_verser += Number(c.montant || 0);
+        }
+        const abonnes = {};
+        for (const c of clis || []) if (c.abonnement_statut === 'active') abonnes[c.freelance_id] = (abonnes[c.freelance_id] || 0) + 1;
+        return res.status(200).json({ freelances: (fl || []).map(({ pin_hash, ...f }) => ({ ...f, code_cree: !!pin_hash, abonnes: abonnes[f.id] || 0, commissions: resume[f.id] || {} })), prospects: pros || [], appels: appels || [] });
+      }
+      if (action === 'admin_verse') {
+        // Marque comme versées toutes les commissions d'un freelance pour un mois (après le virement Qonto)
+        if (!b.id || !/^\d{4}-\d{2}$/.test(String(b.mois || ''))) return res.status(400).json({ erreur: 'Freelance et mois obligatoires.' });
+        await supabase.from('freelance_commissions').update({ versee_le: new Date().toISOString() }).eq('freelance_id', b.id).eq('mois', b.mois).is('versee_le', null);
+        return res.status(200).json({ ok: true });
       }
       if (action === 'admin_freelance') {
         const tel = e164(b.telephone);
@@ -263,6 +308,12 @@ export default async function handler(req, res) {
         const { data, error } = await supabase.from('freelances').insert({ prenom: String(b.prenom).trim(), nom: b.nom ? String(b.nom).trim() : null, telephone: tel }).select('*').single();
         if (error) throw error;
         return res.status(200).json({ ok: true, freelance: data });
+      }
+      if (action === 'admin_quota') {
+        const { data: f } = await supabase.from('freelances').select('quota').eq('id', b.id).maybeSingle();
+        const quota = Math.max(0, (f?.quota || 1000) + Number(b.ajout || 1000));
+        await supabase.from('freelances').update({ quota, demande_plus_le: null }).eq('id', b.id);
+        return res.status(200).json({ ok: true, quota });
       }
       if (action === 'admin_reset_code') {
         await supabase.from('freelances').update({ pin_hash: null, pin_essais: 0, pin_bloque_jusqua: null }).eq('id', b.id);

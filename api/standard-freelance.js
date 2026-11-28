@@ -296,6 +296,25 @@ export default async function handler(req, res) {
         for (const c of clis || []) if (c.abonnement_statut === 'active') abonnes[c.freelance_id] = (abonnes[c.freelance_id] || 0) + 1;
         return res.status(200).json({ freelances: (fl || []).map(({ pin_hash, ...f }) => ({ ...f, code_cree: !!pin_hash, abonnes: abonnes[f.id] || 0, commissions: resume[f.id] || {} })), prospects: pros || [], appels: appels || [] });
       }
+      if (action === 'admin_stats') {
+        const { data, error } = await supabase.rpc('freelance_stats');
+        if (error) throw error;
+        return res.status(200).json({ freelances: data || [] });
+      }
+      if (action === 'admin_suivi') {
+        // Recherche dans les prospects des freelances (qui a été contacté, statut, note)
+        const { data, error } = await supabase.rpc('freelance_suivi', {
+          p_freelance: b.id || null, p_q: String(b.q || '').trim().slice(0, 80), p_statut: STATUTS.includes(b.statut) ? b.statut : null,
+          p_contactes: !!b.contactes, p_offset: Math.max(0, Number(b.page || 0)) * 50,
+        });
+        if (error) throw error;
+        return res.status(200).json(data || { total: 0, lignes: [] });
+      }
+      if (action === 'admin_historique') {
+        // Historique des appels d'un prospect
+        const { data } = await supabase.from('freelance_appels').select('created_at,statut,duree,resume,interet').eq('prospect_id', b.prospect_id).order('created_at', { ascending: false }).limit(50);
+        return res.status(200).json({ appels: data || [] });
+      }
       if (action === 'admin_verse') {
         // Marque comme versées toutes les commissions d'un freelance pour un mois (après le virement Qonto)
         if (!b.id || !/^\d{4}-\d{2}$/.test(String(b.mois || ''))) return res.status(400).json({ erreur: 'Freelance et mois obligatoires.' });

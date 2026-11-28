@@ -10,9 +10,9 @@
 // Le code d'enregistrement/transcription reste en place mais n'est plus appelé.
 //
 // Actions (?action=) :
-//   Freelance (code d'accès)   : liste (GET), appeler (POST), statut (POST)
+//   Freelance (lien + code)    : definir_code, liste, commissions, attribuer, demander_plus, appel_direct, statut
 //   Twilio (signature vérifiée): pont, annonce, transcription, enregistrement, fin
-//   Admin (clé admin:code)     : admin_liste, admin_freelance, admin_actif, admin_import, audio (GET)
+//   Admin (clé admin:code)     : admin_liste, admin_stats, admin_suivi, admin_historique, admin_verse, admin_freelance, admin_quota, admin_reset_code, admin_actif, admin_import
 //
 // Variables : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TWILIO_ACCOUNT_SID,
 // TWILIO_AUTH_TOKEN, ANTHROPIC_API_KEY ; optionnelle STANDARD_CALLER_ID
@@ -21,6 +21,7 @@
 import { createClient } from '@supabase/supabase-js';
 import twilio from 'twilio';
 import crypto from 'crypto';
+import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
 
 export const config = { maxDuration: 60 };
 
@@ -53,7 +54,12 @@ function twilioOk(req) {
 async function adminOk(cle) {
   if (!cle) return false;
   const { data } = await supabase.rpc('map_admin_ok', { p: String(cle) });
-  return data === true;
+  if (data === true) return true;
+  // Mauvais code avec la bonne clé admin : on note l'échec (5 échecs => blocage 15 min dans map_admin_ok).
+  const k = String(cle).split(':')[0];
+  const { data: ki } = await supabase.from('cles_internes').select('valeur').eq('nom', 'map_admin').maybeSingle();
+  if (ki?.valeur && k === ki.valeur) await supabase.from('admin_essais').insert({ ok: false });
+  return false;
 }
 async function freelanceParCode(code) {
   if (!code || String(code).length < 16) return null;
@@ -72,11 +78,11 @@ async function freelanceAuth(code, pin) {
   const f = await freelanceParCode(code);
   if (!f) return { refus: { status: 403, corps: { erreur: 'Lien invalide ou désactivé.' } } };
   if (!f.pin_hash) return { refus: { status: 401, corps: { code_a_creer: true, prenom: f.prenom } } };
-  if (f.pin_bloque_jusqua && new Date(f.pin_bloque_jusqua) > new Date()) return { refus: { status: 429, corps: { code_requis: true, prenom: f.prenom, erreur: 'Trop d’essais : réessayez dans 15 minutes.' } } };
+  if (f.pin_bloque_jusqua && new Date(f.pin_bloque_jusqua) > new Date()) return { refus: { status: 429, corps: { code_requis: true, prenom: f.prenom, erreur: 'Trop d’essais : réessayez dans 1 heure.' } } };
   if (!pinOk(f, pin)) {
     if (pin) {
       const n = (f.pin_essais || 0) + 1;
-      await supabase.from('freelances').update(n >= 5 ? { pin_essais: 0, pin_bloque_jusqua: new Date(Date.now() + 15 * 60000).toISOString() } : { pin_essais: n }).eq('id', f.id);
+      await supabase.from('freelances').update(n >= 5 ? { pin_essais: 0, pin_bloque_jusqua: new Date(Date.now() + 60 * 60000).toISOString() } : { pin_essais: n }).eq('id', f.id);
       return { refus: { status: 401, corps: { code_requis: true, prenom: f.prenom, erreur: 'Code incorrect.' } } };
     }
     return { refus: { status: 401, corps: { code_requis: true, prenom: f.prenom } } };
@@ -119,6 +125,10 @@ export default async function handler(req, res) {
   const action = String(req.query.action || '');
   const q = req.query, b = req.body && typeof req.body === 'object' ? req.body : {};
   try {
+    // Anti-abus : 120 requêtes / minute / IP (hors rappels Twilio, signés)
+    if (!['pont', 'annonce', 'transcription', 'enregistrement', 'fin'].includes(action) && !(await verifierLimite('sf:' + ipDepuisRequete(req), 120, 60))) {
+      return res.status(429).json({ erreur: 'Trop de requêtes, patientez une minute.' });
+    }
     // ================= FREELANCE =================
     if (action === 'definir_code' && req.method === 'POST') {
       const f = await freelanceParCode(b.c);
@@ -140,7 +150,7 @@ export default async function handler(req, res) {
       ]);
       const parMois = {};
       for (const l of lignes || []) {
-        const m = (parMois[l.mois] ||= { mois: l.mois, total: 0, prime: 0, mise_en_service: 0, recurrente: 0, versee: true });
+        const m = (parMois[l.mois] ||= { mois: l.mois, total: 0, prime: 0, mise_en_service: 0, recurrente: 0, regularisation: 0, versee: true });
         m.total += Number(l.montant || 0); m[l.type] += Number(l.montant || 0); if (!l.versee_le) m.versee = false;
       }
       const mois = Object.values(parMois).sort((a, b) => b.mois.localeCompare(a.mois)).slice(0, 12).map((m) => ({ ...m, total: Math.round(m.total * 100) / 100 }));
@@ -178,23 +188,6 @@ export default async function handler(req, res) {
       if (!n) return res.status(200).json({ ok: false, message: `Vous avez déjà ${f.quota || 1000} prospects en cours (ou plus aucun disponible pour ce choix). Demandez-en plus à Skyeco, ou terminez / archivez-en.` });
       return res.status(200).json({ ok: true, message: `${n} nouveaux prospects ajoutés à votre liste.` });
     }
-    if (action === 'appeler' && req.method === 'POST') {
-      const au = await freelanceAuth(b.c, req.headers['x-code']);
-      if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
-      const f = au.f;
-      const { data: p } = await supabase.from('freelance_prospects').select('id,nom,entreprise,telephone,freelance_id').eq('id', b.prospect_id).maybeSingle();
-      if (p && p.freelance_id !== f.id) return res.status(403).json({ erreur: 'Ce prospect ne fait pas partie de votre liste.' });
-      if (!p || !e164(p.telephone)) return res.status(400).json({ erreur: 'Prospect introuvable ou numéro invalide.' });
-      const { data: appel, error } = await supabase.from('freelance_appels').insert({ freelance_id: f.id, prospect_id: p.id }).select('id').single();
-      if (error) throw error;
-      const call = await twilio(SID, TOKEN).calls.create({
-        to: f.telephone, from: CALLER_ID, timeout: 30,
-        url: url(req, 'pont', `&appel=${appel.id}`),
-        statusCallback: url(req, 'fin', `&appel=${appel.id}`), statusCallbackEvent: ['completed'],
-      });
-      await supabase.from('freelance_appels').update({ call_sid: call.sid }).eq('id', appel.id);
-      return res.status(200).json({ ok: true, message: 'Votre téléphone va sonner : décrochez, le prospect est appelé juste après.' });
-    }
     if (action === 'demander_plus' && req.method === 'POST') {
       const au = await freelanceAuth(b.c, req.headers['x-code']);
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
@@ -214,7 +207,8 @@ export default async function handler(req, res) {
       const { data: p } = await supabase.from('freelance_prospects').select('id,freelance_id').eq('id', b.prospect_id).maybeSingle();
       if (!p) return res.status(404).json({ erreur: 'Prospect introuvable.' });
       if (p.freelance_id !== f.id) return res.status(403).json({ erreur: 'Ce prospect ne fait pas partie de votre liste.' });
-      await supabase.from('freelance_appels').insert({ freelance_id: f.id, prospect_id: p.id, statut: 'direct' });
+      const { count: recent } = await supabase.from('freelance_appels').select('id', { count: 'exact', head: true }).eq('prospect_id', p.id).gte('created_at', new Date(Date.now() - 60000).toISOString());
+      if (!recent) await supabase.from('freelance_appels').insert({ freelance_id: f.id, prospect_id: p.id, statut: 'direct' });
       return res.status(200).json({ ok: true });
     }
     if (action === 'statut' && req.method === 'POST') {
@@ -266,16 +260,6 @@ export default async function handler(req, res) {
     }
 
     // ================= ADMIN =================
-    if (action === 'audio') {
-      if (!(await adminOk(q.admin))) return res.status(403).send('Accès refusé');
-      const { data: a } = await supabase.from('freelance_appels').select('recording_sid').eq('id', q.id).maybeSingle();
-      if (!a?.recording_sid) return res.status(404).send('Pas d’enregistrement');
-      const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${SID}/Recordings/${a.recording_sid}.mp3`, { headers: { Authorization: 'Basic ' + Buffer.from(`${SID}:${TOKEN}`).toString('base64') } });
-      if (!r.ok) return res.status(502).send('Enregistrement indisponible');
-      res.setHeader('Content-Type', 'audio/mpeg');
-      res.setHeader('Cache-Control', 'private, max-age=3600');
-      return res.status(200).send(Buffer.from(await r.arrayBuffer()));
-    }
     if (action.startsWith('admin_')) {
       if (req.method !== 'POST' || !(await adminOk(b.admin))) return res.status(403).json({ erreur: 'Accès refusé' });
       if (action === 'admin_liste') {

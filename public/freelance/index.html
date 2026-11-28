@@ -42,6 +42,7 @@ select:focus,textarea:focus,input:focus{outline:2px solid var(--orange);border-c
 <script>
 // Le lien personnel est mémorisé sur le téléphone : l'appli installée s'ouvre sans le lien
 let C=new URLSearchParams(location.search).get('c')||'';try{if(C)localStorage.setItem('fl_c',C);else C=localStorage.getItem('fl_c')||''}catch(e){}
+if(new URLSearchParams(location.search).get('c'))try{history.replaceState(null,'',location.pathname)}catch(e){}
 const $=i=>document.getElementById(i);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/freelance/sw.js',{scope:'/freelance/'}).catch(()=>{});
 let INSTALL=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL=e;if(N)try{vue()}catch(_){}});
@@ -83,7 +84,7 @@ const MOIS=m=>{const[a,b]=m.split('-');return new Date(a,b-1,1).toLocaleDateStri
 async function chargerComm(){if(!REF)return;const r=await fetch('/api/standard-freelance?'+new URLSearchParams({action:'commissions',c:C}),{headers:H()}).then(r=>r.json()).catch(()=>null);const el=$('comm');if(!el||!r||r.erreur)return;COMM=r;
  const nb=r.clients.length;el.innerHTML=`<div class="nom">💶 Mes commissions</div>
  <div class="row"><div><div style="font-size:26px;font-weight:700">${r.abonnes}</div><div class="hint">client${r.abonnes>1?'s':''} abonné${r.abonnes>1?'s':''} (${nb} inscrit${nb>1?'s':''})</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:700">${r.taux} %</div><div class="hint">votre taux actuel</div></div></div>
- ${r.mois.length?r.mois.map(m=>`<div class="row" style="border-top:1px solid #E5E7EB;padding-top:8px;margin-top:8px"><div><b>${MOIS(m.mois)}</b><div class="hint">${[m.prime?'primes '+EU(m.prime):'',m.mise_en_service?'mises en service '+EU(m.mise_en_service):'',m.recurrente?'abonnements '+EU(m.recurrente):''].filter(Boolean).join(' · ')}</div></div><div style="text-align:right"><b>${EU(m.total)} HT</b><div class="hint">${m.versee?'✅ versé':'⏳ à verser'}</div></div></div>`).join(''):'<p class="hint">Pas encore de commission : elles apparaissent ici dès le premier paiement d\'un client inscrit avec votre lien (30 € de prime + 15 % de son abonnement, + 87 € s\'il prend la mise en service).</p>'}
+ ${r.mois.length?r.mois.map(m=>`<div class="row" style="border-top:1px solid #E5E7EB;padding-top:8px;margin-top:8px"><div><b>${MOIS(m.mois)}</b><div class="hint">${[m.prime?'primes '+EU(m.prime):'',m.mise_en_service?'mises en service '+EU(m.mise_en_service):'',m.recurrente?'abonnements '+EU(m.recurrente):'',m.regularisation?'régularisation '+EU(m.regularisation):''].filter(Boolean).join(' · ')}</div></div><div style="text-align:right"><b>${EU(m.total)} HT</b><div class="hint">${m.versee?'✅ versé':'⏳ à verser'}</div></div></div>`).join(''):'<p class="hint">Pas encore de commission : elles apparaissent ici dès le premier paiement d\'un client inscrit avec votre lien (30 € de prime + 15 % de son abonnement, + 87 € s\'il prend la mise en service).</p>'}
  <p class="hint" style="margin-top:8px">Le montant du mois est arrêté le 1er du mois suivant ; envoyez alors votre facture à Skyeco pour être payé.</p>`}
 function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  $('app').innerHTML=`<h2>Bonjour ${esc(N)}</h2>

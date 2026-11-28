@@ -13,7 +13,7 @@ import { moisDe } from './_lib/commissions-freelance.js';
 const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
 
 export default async function handler(req, res) {
-  if (process.env.CRON_SECRET && req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ erreur: 'Non autorisé' });
+  if (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`) return res.status(401).json({ erreur: 'Non autorisé' });
   const d = new Date(); d.setDate(15); d.setMonth(d.getMonth() - 1);
   const mois = /^\d{4}-\d{2}$/.test(String(req.query?.mois || '')) ? req.query.mois : moisDe(d);
   const { data: lignes, error } = await supabase.from('freelance_commissions').select('id,freelance_id,type,base_ht,montant').eq('mois', mois);

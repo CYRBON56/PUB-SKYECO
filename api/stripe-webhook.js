@@ -21,6 +21,7 @@
 
 import Stripe from 'stripe';
 import { blocCommentCaMarcheEstimateur } from './_lib/estimateur-btp-email.js';
+import { traiterMonAssistantPro } from './_lib/map-stripe.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -230,6 +231,14 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Signature webhook Stripe invalide :', err.message);
     return res.status(400).send(`Webhook signature invalide : ${err.message}`);
+  }
+
+  // Mon Assistant Pro (abonnements + commissions freelances) : traité à part,
+  // sans jamais bloquer le traitement des autres produits ci-dessous.
+  try {
+    await traiterMonAssistantPro(event, stripe);
+  } catch (e) {
+    console.error('Webhook Mon Assistant Pro :', e.message);
   }
 
   try {

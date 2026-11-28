@@ -51,7 +51,7 @@ async function installer(){if(INSTALL){INSTALL.prompt();await INSTALL.userChoice
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LIB={a_appeler:'À appeler',a_rappeler:'À rappeler',interesse:'Intéressé',pas_interesse:'Pas intéressé',client:'Client signé',injoignable:'Injoignable',termine:'✅ Terminé',archive:'🗄️ Archivé'};
 const CLE='fl_code_'+C.slice(0,8);let CODE=sessionStorage.getItem(CLE)||'';
-let DEM=null,P=[],F='',Q='',N='',PG=0,TOT=0,ACT=0,MAX=1000,CR={regions:[],metiers:[]};
+let REF='',COMM=null,DEM=null,P=[],F='',Q='',N='',PG=0,TOT=0,ACT=0,MAX=1000,CR={regions:[],metiers:[]};
 const H=()=>({'Content-Type':'application/json','x-code':CODE});
 const post=(a,o)=>fetch('/api/standard-freelance?action='+a,{method:'POST',headers:H(),body:JSON.stringify({c:C,...o})}).then(r=>r.json()).catch(()=>({erreur:'Connexion impossible'}));
 function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(m._t);m._t=setTimeout(()=>m.style.display='none',7000)}
@@ -71,10 +71,20 @@ async function charger(){if(!C){$('app').innerHTML='<div class="card">Lien incom
  const r=await fetch('/api/standard-freelance?'+u,{headers:H()}).then(r=>r.json()).catch(()=>({erreur:'Connexion impossible'}));
  if(r.code_a_creer||r.code_requis){CODE='';sessionStorage.removeItem(CLE);return ecranCode(r)}
  if(r.erreur){$('app').innerHTML='<div class="card">'+esc(r.erreur)+'</div>';return}
- $('sortir').style.display='';P=r.prospects;N=r.prenom;TOT=r.total;ACT=r.actifs;MAX=r.max;CR=r.criteres;DEM=r.demande_le;vue()}
+ $('sortir').style.display='';P=r.prospects;N=r.prenom;TOT=r.total;ACT=r.actifs;MAX=r.max;CR=r.criteres;DEM=r.demande_le;REF=r.ref||'';try{localStorage.setItem('fl_ref',REF)}catch(e){}vue();chargerComm()}
 let tq;function cherche(v){Q=v;clearTimeout(tq);tq=setTimeout(()=>{PG=0;charger()},500)}
 async function recevoir(bt){const region=$('cr').value,metier=$('cm').value;if(!region&&!metier)return toast('Choisissez une région ou une activité.');bt.disabled=true;
  const r=await post('attribuer',{region,metier});toast(r.erreur||r.message);bt.disabled=false;PG=0;charger()}
+const LIEN=()=>location.origin+'/mon-assistant-pro/inscription/?f='+REF;
+function copierLien(){navigator.clipboard&&navigator.clipboard.writeText(LIEN());toast('Lien copié')}
+function partagerLien(){const t='Créez votre assistant Mon Assistant Pro (7 jours gratuits, sans carte) : '+LIEN();if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='sms:?&body='+encodeURIComponent(t)}
+const EU=n=>Number(n||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const MOIS=m=>{const[a,b]=m.split('-');return new Date(a,b-1,1).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})};
+async function chargerComm(){if(!REF)return;const r=await fetch('/api/standard-freelance?'+new URLSearchParams({action:'commissions',c:C}),{headers:H()}).then(r=>r.json()).catch(()=>null);const el=$('comm');if(!el||!r||r.erreur)return;COMM=r;
+ const nb=r.clients.length;el.innerHTML=`<div class="nom">💶 Mes commissions</div>
+ <div class="row"><div><div style="font-size:26px;font-weight:700">${r.abonnes}</div><div class="hint">client${r.abonnes>1?'s':''} abonné${r.abonnes>1?'s':''} (${nb} inscrit${nb>1?'s':''})</div></div><div style="text-align:right"><div style="font-size:26px;font-weight:700">${r.taux} %</div><div class="hint">votre taux actuel</div></div></div>
+ ${r.mois.length?r.mois.map(m=>`<div class="row" style="border-top:1px solid #E5E7EB;padding-top:8px;margin-top:8px"><div><b>${MOIS(m.mois)}</b><div class="hint">${[m.prime?'primes '+EU(m.prime):'',m.mise_en_service?'mises en service '+EU(m.mise_en_service):'',m.recurrente?'abonnements '+EU(m.recurrente):''].filter(Boolean).join(' · ')}</div></div><div style="text-align:right"><b>${EU(m.total)} HT</b><div class="hint">${m.versee?'✅ versé':'⏳ à verser'}</div></div></div>`).join(''):'<p class="hint">Pas encore de commission : elles apparaissent ici dès le premier paiement d\'un client inscrit avec votre lien (30 € de prime + 15 % de son abonnement, + 87 € s\'il prend la mise en service).</p>'}
+ <p class="hint" style="margin-top:8px">Le montant du mois est arrêté le 1er du mois suivant ; envoyez alors votre facture à Skyeco pour être payé.</p>`}
 function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  $('app').innerHTML=`<h2>Bonjour ${esc(N)}</h2>
  <div class="card quota"><div class="row"><div><div class="n">${ACT} <span style="font-size:22px">/ ${MAX}</span></div><div class="hint">prospects en cours</div></div><div style="font-size:34px">📦</div></div><div class="barre"><i style="width:${Math.min(100,ACT/MAX*100)}%"></i></div>
@@ -87,6 +97,9 @@ function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  <div class="card"><div class="row" style="justify-content:flex-start"><img src="/icons/skyeco-icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><div class="nom">Mon Assistant Pro</div><div class="hint">L'application que vous vendez · Starter 89 € · Pro 159 € · Premium 279 € HT/mois</div></div></div>
  <div class="kit"><a href="/freelance/mon-assistant-pro.html#demo">▶ Voir la démo</a><a href="/freelance/mon-assistant-pro.html#vendre">🎯 Comment le vendre</a><a href="/freelance/mon-assistant-pro.html#forfaits">💶 Les forfaits</a><a href="/freelance/mon-assistant-pro.html#inscription">📝 Inscrire un client</a></div>
  <a class="btn l2" style="width:100%;margin-top:8px;text-decoration:none" href="tel:+33219121448">☎️ Démo téléphone à faire tester : 02 19 12 14 48</a></div>
+ ${REF?`<div class="card"><div class="nom">🔗 Votre lien client</div><p class="hint">Faites inscrire vos clients avec ce lien : ils vous sont rattachés automatiquement et vos commissions sont calculées toutes seules.</p>
+ <input readonly value="${LIEN()}" onclick="this.select()"><div class="row" style="gap:8px;margin-top:8px"><button class="btn l2" style="flex:1" onclick="copierLien()">📋 Copier</button><button class="btn l2" style="flex:1" onclick="partagerLien()">📤 Envoyer</button></div></div>
+ <div class="card" id="comm"><div class="nom">💶 Mes commissions</div><div class="hint">Chargement…</div></div>`:''}
  <p class="hint">📞 Touchez <b>Appeler</b> : l'appel part de votre téléphone et il est noté dans votre historique. Sur ordinateur, l'appel s'ouvre dans l'appli d'appel (FaceTime ou « Lien avec Windows » relié à votre portable).</p>
  <input placeholder="🔎 Rechercher : entreprise, ville, métier ou n° de département" value="${esc(Q)}" oninput="cherche(this.value)">
  <select onchange="F=this.value;PG=0;charger()"><option value="">Tous les statuts (sauf archivés)</option>${Object.entries(LIB).map(([k,v])=>`<option value="${k}" ${F===k?'selected':''}>${v}</option>`).join('')}</select>

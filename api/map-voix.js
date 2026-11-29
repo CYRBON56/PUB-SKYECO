@@ -15,7 +15,7 @@ const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const TWILIO_SID = process.env.TWILIO_ACCOUNT_SID;
 const TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN;
 const MODELE = 'claude-haiku-5-5';
-const VOIX = 'Polly.Remi-Neural';
+const VOIX = { homme: 'Polly.Remi-Neural', femme: 'Polly.Lea-Neural' }; // choix de l'artisan (etat.bot.voix)
 const MAX_TOURS = 14;
 const ESSAI_JOURS = 7;
 const PLAFOND_ESSAI = 30; // appels pris en charge pendant l'essai gratuit
@@ -58,12 +58,12 @@ async function artisanDuNumero(to) {
   const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,abonnement_statut,etat`))[0];
   if (!c) return null;
   const co = c.etat?.co || {}, bot = c.etat?.bot || {};
-  return { cle: c.cle, cree_le: c.cree_le, abonne: ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '' };
+  return { cle: c.cle, cree_le: c.cree_le, abonne: ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
 }
 
 const accueil = (a) => `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
 
-const consignes = (a) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es un homme, chaleureux, poli, efficace. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
+const consignes = (a) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es ${a.femme ? 'une femme, chaleureuse, polie, efficace (accorde tes phrases au féminin)' : 'un homme, chaleureux, poli, efficace'}. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
 
 TON BUT : prendre un message complet pour que ${a.prenom || 'l\'artisan'} puisse rappeler.
 1. Comprends l'objet : nouveau projet / demande de devis, devis ou chantier en cours, urgence (fuite, panne…), fournisseur, proche (famille, ami), démarcheur.
@@ -95,8 +95,8 @@ async function claude(a, historique) {
   }
 }
 
-const ecoute = (req, texte) => `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="speech" language="fr-FR" profanityFilter="false" speechTimeout="auto" timeout="8" action="${xml(baseUrl(req) + '/api/map-voix?etape=tour')}" method="POST"><Say voice="${VOIX}" language="fr-FR">${xml(texte)}</Say></Gather><Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=tour')}</Redirect></Response>`;
-const fin = (texte) => `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${VOIX}" language="fr-FR">${xml(texte)}</Say><Hangup/></Response>`;
+const ecoute = (req, texte, a) => `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="speech" language="fr-FR" profanityFilter="false" speechTimeout="auto" timeout="8" action="${xml(baseUrl(req) + '/api/map-voix?etape=tour')}" method="POST"><Say voice="${a?.femme ? VOIX.femme : VOIX.homme}" language="fr-FR">${xml(texte)}</Say></Gather><Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=tour')}</Redirect></Response>`;
+const fin = (texte, a) => `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${a?.femme ? VOIX.femme : VOIX.homme}" language="fr-FR">${xml(texte)}</Say><Hangup/></Response>`;
 
 const lire = async (sid) => (await sb(`map_appels?call_sid=eq.${encodeURIComponent(sid)}&select=*`))[0];
 const sauver = (appel) => sb('map_appels?on_conflict=call_sid', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ ...appel, updated_at: new Date().toISOString() }) });
@@ -140,7 +140,7 @@ export default async function handler(req, res) {
       }
       const texte = accueil(a);
       await sauver({ call_sid: p.CallSid, compte_cle: a.cle, numero_appele: p.To || null, appelant: p.From || null, historique: [{ role: 'assistant', content: JSON.stringify({ reponse: texte, termine: false, fiche: {} }) }], fiche: {} });
-      return res.status(200).send(ecoute(req, texte));
+      return res.status(200).send(ecoute(req, texte, a));
     }
 
     const appel = await lire(p.CallSid);
@@ -151,8 +151,8 @@ export default async function handler(req, res) {
     if (!parole) {
       appel.silences = (appel.silences || 0) + 1;
       await sauver(appel);
-      if (appel.silences >= 2) { await cloturer(appel); return res.status(200).send(fin(`Je ne vous entends plus. ${a.prenom || 'On'} vous rappelle dès que possible. Au revoir.`)); }
-      return res.status(200).send(ecoute(req, 'Pardon, je ne vous ai pas entendu. Vous pouvez répéter ?'));
+      if (appel.silences >= 2) { await cloturer(appel); return res.status(200).send(fin(`Je ne vous entends plus. ${a.prenom || 'On'} vous rappelle dès que possible. Au revoir.`, a)); }
+      return res.status(200).send(ecoute(req, 'Pardon, je ne vous ai pas entendu. Vous pouvez répéter ?', a));
     }
     appel.historique = [...(appel.historique || []), { role: 'user', content: parole }];
     let ia;
@@ -166,8 +166,8 @@ export default async function handler(req, res) {
     appel.historique.push({ role: 'assistant', content: JSON.stringify(ia) });
     const tours = appel.historique.filter((m) => m.role === 'user').length;
     await sauver(appel);
-    if (ia.termine || tours >= MAX_TOURS) { await cloturer(appel); return res.status(200).send(fin(ia.reponse || 'Merci, au revoir !')); }
-    return res.status(200).send(ecoute(req, ia.reponse));
+    if (ia.termine || tours >= MAX_TOURS) { await cloturer(appel); return res.status(200).send(fin(ia.reponse || 'Merci, au revoir !', a)); }
+    return res.status(200).send(ecoute(req, ia.reponse, a));
   } catch (e) {
     console.error('map-voix :', e.message);
     return res.status(200).send(fin("Désolé, un petit souci technique. Merci de rappeler un peu plus tard. Au revoir."));

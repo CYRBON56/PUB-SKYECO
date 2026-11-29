@@ -503,6 +503,7 @@ async function telConnect(){
  if(r.attente){S.conn.tel='attente';save();$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc(r.message)}</p><div class="actions"><button class="btn" onclick="closeM();vConn()">D'accord</button></div>`;return}
  S.telNum=r.numero;save();const brut=r.numero.replace(/^\+33/,'0'),code='**61*'+brut+'#';
  $('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">Le numéro de votre secrétaire : <b style="font-size:20px">${esc(r.affiche)}</b></p>
+ <label>Voix de votre secrétaire</label><div class="tiers" id="vTiers" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['homme','👨 Voix d\'homme'],['femme','👩 Voix de femme']].map(([v,t])=>`<div class="tier ${(S.bot.voix||'homme')===v?'on':''}" data-v="${v}" onclick="choisirTier('vTiers','voix','${v}')">${t}</div>`).join('')}</div>
  <p class="sub">Pour qu'elle réponde quand vous ne décrochez pas, activez le renvoi d'appel <b>depuis votre portable</b> :</p>
  <ol><li>Tapez <code>${esc(code)}</code> puis appuyez sur Appeler.</li><li>Faites-vous appeler par un proche et ne décrochez pas : la secrétaire répond.</li></ol>
  <a class="btn sm dark" href="tel:${encodeURIComponent(code)}">Activer le renvoi maintenant</a>

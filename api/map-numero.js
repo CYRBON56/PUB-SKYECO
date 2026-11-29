@@ -26,6 +26,26 @@ export async function smsAdmin(texte) {
   } catch (e) { console.error('SMS admin :', e.message); }
 }
 
+// Branche le numéro Twilio sur la secrétaire (api/map-voix), pour ne rien régler à la main dans Twilio.
+export async function brancherSurSecretaire(numero) {
+  try {
+    const sid = process.env.TWILIO_ACCOUNT_SID, tok = process.env.TWILIO_AUTH_TOKEN;
+    if (!sid || !tok) return false;
+    const auth = { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64') };
+    const base = `https://api.twilio.com/2010-04-01/Accounts/${sid}/IncomingPhoneNumbers`;
+    const liste = await fetch(`${base}.json?PhoneNumber=${encodeURIComponent(numero)}`, { headers: auth }).then((r) => r.json());
+    const pn = liste?.incoming_phone_numbers?.[0];
+    if (!pn) return false;
+    const url = 'https://www.skyeco.fr/api/map-voix';
+    if (pn.voice_url === url && pn.status_callback === url + '?etape=fin') return true;
+    const r = await fetch(`${base}/${pn.sid}.json`, {
+      method: 'POST', headers: { ...auth, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ VoiceUrl: url, VoiceMethod: 'POST', StatusCallback: url + '?etape=fin', StatusCallbackMethod: 'POST' }),
+    });
+    return r.ok;
+  } catch (e) { console.error('brancherSurSecretaire :', e.message); return false; }
+}
+
 const affiche = (n) => String(n || '').replace(/^\+33/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim();
 const abonne = (c) => ['active', 'trialing', 'past_due'].includes(c.abonnement_statut);
 
@@ -58,6 +78,7 @@ export default async function handler(req, res) {
         body: JSON.stringify({ statut: abonne(c) ? 'abonne' : 'essai', compte_cle: cle, attribue_le: new Date().toISOString() }),
       }).then((r) => r.json());
       if (Array.isArray(pris) && pris.length) {
+        if (!(await brancherSurSecretaire(libre.numero))) await smsAdmin(`Skyeco : le numéro ${affiche(libre.numero)} (attribué à ${c.nom || 'un client'}) n'a pas pu être branché automatiquement sur la secrétaire. Dans Twilio, mettez « A call comes in » sur https://www.skyeco.fr/api/map-voix`);
         const restants = await sb('map_numeros?statut=eq.libre&select=numero', { headers: { Prefer: 'count=exact', Range: '0-0' } });
         const total = Number((restants.headers.get('content-range') || '').split('/')[1] || 0);
         if (total < SEUIL_ALERTE) await smsAdmin(`Skyeco : plus que ${total} numéro(s) libre(s) dans la réserve Mon Assistant Pro. Pensez à en racheter un chez Twilio.`);

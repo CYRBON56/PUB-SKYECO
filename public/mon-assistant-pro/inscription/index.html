@@ -331,6 +331,7 @@ const CONN=[
  {id:'docs',ico:'📁',name:()=>S.docs&&S.docs.prov?'Documents : '+S.docs.prov:'Documents (Dropbox ou Google Drive)',desc:'Ranger devis, factures, mails et photos par client, avec un journal',imp:true},
  {id:'cal',ico:'📅',name:()=>'Agenda (Google, Outlook)',desc:'Rendez-vous, visites, rappels'},
  {id:'bank',ico:'🏦',name:()=>'Paiement des acomptes (votre banque)',desc:'RIB et lien de paiement envoyés au client à la signature'},
+ {id:'tel',ico:'📞',name:()=>'Secrétaire téléphonique',desc:'Elle répond à votre place quand vous ne décrochez pas',imp:true},
  {id:'sms',ico:'💬',name:()=>'SMS et WhatsApp',desc:'Valider les devis depuis votre téléphone'},
  {id:'fb',ico:'📘',name:()=>'Facebook et Instagram',desc:'Publications, messages, publicités',tier:'Pro'},
  {id:'tt',ico:'🎵',name:()=>'TikTok',desc:'Vidéos de chantier',tier:'Pro'},
@@ -399,6 +400,7 @@ function vConn(){
  <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
 }
 function connect(id){
+ if(id==='tel')return telConnect();
  const c=CONN.find(x=>x.id===id);const nm=c.name();let body='';
  const soft=S.bot.soft;
  if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
@@ -493,6 +495,20 @@ const BANK_HINT={
  'Crédit Agricole':"Le Crédit Agricole propose l'encaissement en ligne avec Up2pay : demandez-le à votre conseiller, puis collez votre lien ci-dessous.",
  'Je préfère le virement seul':"Pas de lien : le client recevra seulement votre IBAN pour faire un virement."};
 function bankHint(){const b=$('pBank');if(!b)return;$('pHint').textContent=BANK_HINT[b.value]||"Demandez à votre conseiller sa solution de lien de paiement, ou créez un lien gratuit chez SumUp, Stripe ou PayPal, puis collez-le ci-dessous. Sinon, l'IBAN suffit.";}
+/* Secrétaire téléphonique : numéro pris dans la réserve Skyeco (api/map-numero) */
+async function telConnect(){
+ $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Je prépare le numéro de votre secrétaire…</p>';$('ov').classList.add('on');
+ let r=null;if(S.cle)r=await fetch('/api/map-numero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle})}).then(x=>x.json()).catch(()=>null);
+ if(!r||(!r.ok&&!r.attente)){$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc((r&&r.erreur)||"Je n'arrive pas à préparer votre numéro pour le moment. Réessayez dans un instant.")}</p><div class="actions"><button class="btn" onclick="closeM()">Fermer</button></div>`;return}
+ if(r.attente){S.conn.tel='attente';save();$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc(r.message)}</p><div class="actions"><button class="btn" onclick="closeM();vConn()">D'accord</button></div>`;return}
+ S.telNum=r.numero;save();const brut=r.numero.replace(/^\+33/,'0'),code='**61*'+brut+'#';
+ $('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">Le numéro de votre secrétaire : <b style="font-size:20px">${esc(r.affiche)}</b></p>
+ <p class="sub">Pour qu'elle réponde quand vous ne décrochez pas, activez le renvoi d'appel <b>depuis votre portable</b> :</p>
+ <ol><li>Tapez <code>${esc(code)}</code> puis appuyez sur Appeler.</li><li>Faites-vous appeler par un proche et ne décrochez pas : la secrétaire répond.</li></ol>
+ <a class="btn sm dark" href="tel:${encodeURIComponent(code)}">Activer le renvoi maintenant</a>
+ <p class="hint" style="margin-top:8px">Pour couper le renvoi : tapez <code>##61#</code> puis Appeler. Si vous ne vous abonnez pas après l'essai, pensez à le couper : ce numéro sera repris.</p>
+ <div class="actions"><button class="btn light" onclick="closeM()">Plus tard</button><button class="btn" onclick="S.conn.tel=true;save();closeM();vConn()">C'est fait</button></div>`;
+}
 function closeM(){$('ov').classList.remove('on')}
 $('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
 

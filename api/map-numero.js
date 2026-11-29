@@ -1,0 +1,72 @@
+// /api/map-numero.js
+// Réserve de numéros de la secrétaire téléphonique de Mon Assistant Pro.
+// POST { cle } → attribue au compte un numéro LIBRE de la réserve (table map_numeros),
+// ou renvoie celui qu'il a déjà. Aucun numéro n'est acheté ici : on ne puise que dans
+// la réserve achetée à l'avance par Skyeco. Le coût des essais (gratuits et sans carte)
+// ne peut donc jamais dépasser la taille de la réserve.
+// Les numéros des essais non transformés sont rendus à la réserve par
+// /api/cron-map-numeros (quarantaine de 14 jours avant réutilisation).
+import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+
+const SB = process.env.SUPABASE_URL + '/rest/v1/';
+const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const sb = (p, init = {}) => fetch(SB + p, { ...init, headers: { apikey: K, Authorization: `Bearer ${K}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
+const ESSAI_JOURS = 7;
+const SEUIL_ALERTE = 2; // SMS à Cyrille quand il reste moins de 2 numéros libres
+
+export async function smsAdmin(texte) {
+  try {
+    const sid = process.env.TWILIO_ACCOUNT_SID, tok = process.env.TWILIO_AUTH_TOKEN;
+    if (!sid || !tok) return;
+    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ To: process.env.ADMIN_PHONE || '+33645688394', From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: texte }),
+    });
+  } catch (e) { console.error('SMS admin :', e.message); }
+}
+
+const affiche = (n) => String(n || '').replace(/^\+33/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+const abonne = (c) => ['active', 'trialing', 'past_due'].includes(c.abonnement_statut);
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ erreur: 'Méthode non autorisée' });
+  if (!(await verifierLimite('map-num:' + ipDepuisRequete(req), 6, 3600))) return res.status(429).json({ erreur: 'Trop de demandes, réessayez plus tard.' });
+  const cle = String(req.body?.cle || '');
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+  try {
+    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,abonnement_statut`).then((r) => r.json()))[0];
+    if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
+
+    // Déjà un numéro ?
+    const deja = (await sb(`map_numeros?compte_cle=eq.${encodeURIComponent(cle)}&select=numero`).then((r) => r.json()))[0];
+    if (deja) return res.status(200).json({ ok: true, numero: deja.numero, affiche: affiche(deja.numero) });
+
+    // Essai terminé sans abonnement : pas de nouveau numéro
+    const finEssai = new Date(c.cree_le).getTime() + ESSAI_JOURS * 86400000;
+    if (!abonne(c) && Date.now() > finEssai) return res.status(403).json({ erreur: "Votre essai gratuit est terminé : abonnez-vous pour activer votre secrétaire téléphonique." });
+
+    // Prendre un numéro libre (le plus anciennement libéré d'abord), sans conflit entre deux demandes simultanées
+    for (let essai = 0; essai < 3; essai++) {
+      const libre = (await sb('map_numeros?statut=eq.libre&compte_cle=is.null&select=numero&order=libere_le.asc.nullsfirst&limit=1').then((r) => r.json()))[0];
+      if (!libre) {
+        await smsAdmin(`Skyeco : la réserve de numéros Mon Assistant Pro est VIDE. ${c.nom || 'Un client'} attend son numéro de secrétaire. Achetez un numéro Twilio et ajoutez-le dans map_numeros.`);
+        return res.status(200).json({ ok: false, attente: true, message: "Votre numéro est en cours de préparation : vous le recevrez par SMS et par mail dans la journée." });
+      }
+      const pris = await sb(`map_numeros?numero=eq.${encodeURIComponent(libre.numero)}&statut=eq.libre&compte_cle=is.null`, {
+        method: 'PATCH', headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({ statut: abonne(c) ? 'abonne' : 'essai', compte_cle: cle, attribue_le: new Date().toISOString() }),
+      }).then((r) => r.json());
+      if (Array.isArray(pris) && pris.length) {
+        const restants = await sb('map_numeros?statut=eq.libre&select=numero', { headers: { Prefer: 'count=exact', Range: '0-0' } });
+        const total = Number((restants.headers.get('content-range') || '').split('/')[1] || 0);
+        if (total < SEUIL_ALERTE) await smsAdmin(`Skyeco : plus que ${total} numéro(s) libre(s) dans la réserve Mon Assistant Pro. Pensez à en racheter un chez Twilio.`);
+        return res.status(200).json({ ok: true, numero: libre.numero, affiche: affiche(libre.numero) });
+      }
+    }
+    return res.status(409).json({ erreur: 'Réessayez dans un instant.' });
+  } catch (e) {
+    console.error('map-numero :', e.message);
+    return res.status(500).json({ erreur: 'Numéro indisponible pour le moment. Réessayez dans un instant.' });
+  }
+}

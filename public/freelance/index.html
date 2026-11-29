@@ -77,6 +77,9 @@ let tq;function cherche(v){Q=v;clearTimeout(tq);tq=setTimeout(()=>{PG=0;charger(
 async function recevoir(bt){const region=$('cr').value,metier=$('cm').value;if(!region&&!metier)return toast('Choisissez une région ou une activité.');bt.disabled=true;
  const r=await post('attribuer',{region,metier});toast(r.erreur||r.message);bt.disabled=false;PG=0;charger()}
 const LIEN=()=>location.origin+'/mon-assistant-pro/inscription/?f='+REF;
+const TXT_SMS=()=>`Bonjour, c'est ${N} de Skyeco, suite à notre appel. Testez Mon Assistant Pro tout de suite : appelez le 02 19 12 14 48, c'est l'assistant qui vous répond. Créez le vôtre (7 jours gratuits, sans carte) : ${REF?LIEN():location.origin+'/mon-assistant-pro/'}`;
+const URL_SMS=(tel)=>'sms:'+String(tel||'').replace(/[^\d+]/g,'')+(IOS?'&':'?')+'body='+encodeURIComponent(TXT_SMS());
+function smsLibre(){const t=prompt("Numéro de portable de l'artisan :");if(!t)return;const d=t.replace(/[^\d+]/g,'');if(d.length<10)return toast('Numéro incomplet.');location.href=URL_SMS(d)}
 function copierLien(){navigator.clipboard&&navigator.clipboard.writeText(LIEN());toast('Lien copié')}
 function partagerLien(){const t='Créez votre assistant Mon Assistant Pro (7 jours gratuits, sans carte) : '+LIEN();if(navigator.share)navigator.share({text:t}).catch(()=>{});else location.href='sms:?&body='+encodeURIComponent(t)}
 const EU=n=>Number(n||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
@@ -97,7 +100,8 @@ function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  ${STANDALONE?'':`<button class="btn o" style="width:100%;margin-bottom:12px" onclick="installer()">📲 Installer l'appli sur mon téléphone</button>`}
  <div class="card"><div class="row" style="justify-content:flex-start"><img src="/icons/skyeco-icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><div class="nom">Mon Assistant Pro</div><div class="hint">L'application que vous vendez · Starter 89 € · Pro 159 € · Premium 279 € HT/mois</div></div></div>
  <div class="kit"><a href="/freelance/mon-assistant-pro.html#demo">▶ Voir la démo</a><a href="/freelance/mon-assistant-pro.html#vendre">🎯 Comment le vendre</a><a href="/freelance/mon-assistant-pro.html#forfaits">💶 Les forfaits</a><a href="/freelance/mon-assistant-pro.html#inscription">📝 Inscrire un client</a></div>
- <a class="btn l2" style="width:100%;margin-top:8px;text-decoration:none" href="tel:+33219121448">☎️ Démo téléphone à faire tester : 02 19 12 14 48</a></div>
+ <a class="btn l2" style="width:100%;margin-top:8px;text-decoration:none" href="tel:+33219121448">☎️ Démo téléphone à faire tester : 02 19 12 14 48</a>
+ <button class="btn o" style="width:100%;margin-top:8px" onclick="smsLibre()">💬 Envoyer la démo + mon lien par SMS à un artisan</button></div>
  ${REF?`<div class="card"><div class="nom">🔗 Votre lien client</div><p class="hint">Faites inscrire vos clients avec ce lien : ils vous sont rattachés automatiquement et vos commissions sont calculées toutes seules.</p>
  <input readonly value="${LIEN()}" onclick="this.select()"><div class="row" style="gap:8px;margin-top:8px"><button class="btn l2" style="flex:1" onclick="copierLien()">📋 Copier</button><button class="btn l2" style="flex:1" onclick="partagerLien()">📤 Envoyer</button></div></div>
  <div class="card" id="comm"><div class="nom">💶 Mes commissions</div><div class="hint">Chargement…</div></div>`:''}
@@ -110,6 +114,7 @@ function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  ${p.siret?`<div>🏢 SIRET ${esc(p.siret)} · <a href="https://annuaire-entreprises.data.gouv.fr/etablissement/${esc(p.siret)}" target="_blank" rel="noopener">fiche officielle</a></div>`:''}
  ${p.email?`<div>✉️ <a href="mailto:${esc(p.email)}">${esc(p.email)}</a></div>`:''}${p.site_web?`<div>🌐 <a href="${esc(/^https?:/.test(p.site_web)?p.site_web:'https://'+p.site_web)}" target="_blank" rel="noopener">${esc(p.site_web.replace(/^https?:\/\//,''))}</a></div>`:''}</div>
  <a class="btn appel" style="text-decoration:none" href="tel:${esc(p.telephone.replace(/\s/g,''))}" onclick="direct('${p.id}')">📞 Appeler · ${esc(p.telephone)}</a>
+ <a class="btn l2" style="width:100%;margin-top:8px;text-decoration:none" href="${URL_SMS(p.telephone)}">💬 Envoyer la démo + mon lien par SMS</a>
  <div class="row" style="margin-top:8px"><button class="btn l2" onclick="maj('${p.id}',{statut:'termine'})">✅ Terminé</button><button class="btn l2" onclick="maj('${p.id}',{statut:'archive'})">🗄️ Archiver</button></div>
  <select onchange="maj('${p.id}',{statut:this.value})">${Object.entries(LIB).map(([k,v])=>`<option value="${k}" ${p.statut===k?'selected':''}>${v}</option>`).join('')}</select>
  <textarea rows="2" placeholder="Note (rappel, besoin…)" onchange="maj('${p.id}',{note:this.value})">${esc(p.note||'')}</textarea></div>`).join('')||'<div class="card hint" style="text-align:center">Aucun prospect pour le moment. Choisissez une région ou une activité ci-dessus.</div>')+

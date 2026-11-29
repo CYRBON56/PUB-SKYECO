@@ -142,8 +142,44 @@ function ligneAffichage(l) {
   return [String(designation), `${qte} ${unite}`, pu, Math.round(pu * qte * 100) / 100];
 }
 
+// Crée un·e client·e particulier dans Pennylane (repli : client entreprise si le
+// schéma « particulier » est refusé). Renvoie l'objet créé (avec .id).
+async function creerClient({ nom, email, telephone, adresse, ville }, token) {
+  const mots = String(nom || '').replace(/^(m\.|mme|mr|mlle|monsieur|madame)\s+/i, '').trim().split(/\s+/);
+  const nomFamille = mots.length > 1 ? mots.slice(1).join(' ') : mots[0] || 'Client';
+  const prenom = mots.length > 1 ? mots[0] : '-';
+  const base = { emails: email ? [email] : [], ...(telephone ? { phone: telephone } : {}) };
+  const adr = adresse || ville ? { billing_address: { address: adresse || ville || '', postal_code: (String(adresse || '').match(/\b\d{5}\b/) || [''])[0], city: ville || '', country_alpha2: 'FR' } } : {};
+  try {
+    return await appel('/individual_customers', token, { method: 'POST', body: JSON.stringify({ first_name: prenom, last_name: nomFamille, ...base, ...adr }) });
+  } catch (e) {
+    if (e.status !== 400 && e.status !== 422) throw e;
+    return appel('/company_customers', token, { method: 'POST', body: JSON.stringify({ name: String(nom || 'Client'), ...base, ...adr }) });
+  }
+}
+
+// Crée un devis dans Pennylane à partir des lignes de l'assistant
+// ([désignation, "quantité unité" | "forfait", prix unitaire HT, total HT]).
+async function creerDevis({ customerId, lignes, tva, validiteJours = 30 }, token) {
+  const code = tauxVersCode(tva ?? 20) || 'FR_200';
+  const auj = new Date();
+  const fin = new Date(auj.getTime() + validiteJours * 86400000);
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const invoice_lines = lignes.map((l) => {
+    const forfait = String(l[1]).trim() === 'forfait';
+    const m = /^([\d.,]+)\s*(.*)$/.exec(String(l[1]).trim());
+    const quantite = forfait || !m ? 1 : Number(m[1].replace(',', '.')) || 1;
+    const unite = forfait ? 'forfait' : ((m && m[2]) || 'u');
+    const pu = forfait || !(Number(l[2]) > 0) ? Number(l[3]) / quantite : Number(l[2]);
+    return { label: String(l[0]).slice(0, 250), quantity: quantite, unit: unite.slice(0, 20), raw_currency_unit_price: (Math.round(pu * 100) / 100).toFixed(2), vat_rate: code };
+  });
+  return appel('/quotes', token, { method: 'POST', body: JSON.stringify({ customer_id: customerId, date: iso(auj), deadline: iso(fin), language: 'fr_FR', currency: 'EUR', invoice_lines }) });
+}
+
 export {
   actif,
+  creerClient,
+  creerDevis,
   chercherClients,
   listerDevisClient,
   obtenirDevis,

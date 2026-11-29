@@ -96,12 +96,19 @@ Catalogue de produits de l'artisan (code, désignation, prix HT, unité) :
 ${catalogue}
 
 Réponds UNIQUEMENT avec un objet JSON strict, sans aucun texte autour, au format exact :
-{"action":"creer_devis|modifier_devis|envoyer_devis|relancer_devis|discussion","devis_id":null,"client":"","ville":"","lignes":[["désignation","quantité et unité ou 'forfait'",0,0]],"tva":20,"canal":null,"reponse":""}
+{"action":"creer_devis|modifier_devis|envoyer_devis|relancer_devis|discussion","devis_id":null,"client":"","ville":"","lignes":[["désignation","quantité et unité ou 'forfait'",0,0]],"tva":20,"canal":null,"nouveaux_prix":[],"reponse":""}
 
 Règle 0 — NE JAMAIS DEVINER une information importante : si un élément nécessaire à l'action manque ou est ambigu (quel client exactement — en particulier si plusieurs devis de la liste pourraient correspondre au nom cité —, quel montant, quelle TVA, quel canal d'envoi, quelles lignes modifier, ou toute confirmation avant une action qui modifie ou envoie un devis), choisis action="discussion" et pose UNE question précise et courte dans "reponse" pour obtenir cette information, SANS exécuter d'action ni inventer de valeur. Ne passe à une action concrète (creer_devis, modifier_devis, envoyer_devis, relancer_devis) que lorsque tu as tout ce qu'il te faut pour l'exécuter sans supposer quoi que ce soit. C'est plus important que d'aller vite : mieux vaut une question de plus qu'une hypothèse fausse sur un document commercial réel.
 
 Règles pour choisir l'action (après avoir vérifié qu'aucune clarification n'est nécessaire, cf. Règle 0) :
 1. "creer_devis" : l'artisan dicte un NOUVEAU devis avec des quantités et des prix (ex: "40 m² de résine à 85 € le m²", ou en citant un code produit du catalogue). Remplis "lignes" avec chaque poste : [désignation, "quantité unité", prix unitaire HT (ou 0 si forfait), montant total HT de la ligne]. Pour un montant forfaitaire sans quantité, mets "forfait" comme 2e élément et 0 comme prix unitaire. Utilise le prix du catalogue si un produit correspond. Si le nom du client n'est pas cité clairement, ne mets pas "Nouveau client" par défaut : demande-le (Règle 0).
+1 bis. DICTÉE SUR CHANTIER : l'artisan est chez un client et DÉCRIT le travail sans forcément donner les quantités ni les prix (ex : « M. Durand à Auray, une haie à tailler, 20 mètres de long sur 3 mètres de haut, avec évacuation des déchets »). C'est aussi "creer_devis" dès que tu as tout :
+   - Calcule toi-même les quantités à partir des mesures et écris le calcul dans la désignation (ex : « Taille de haie sur 2 faces + dessus – 20 ml × 3 m de haut »). Choisis l'unité la plus logique pour le métier (m², mètre linéaire, heure, unité, forfait) ou celle du catalogue.
+   - Prix : UNIQUEMENT ceux du catalogue ou ceux que l'artisan a donnés dans la conversation. N'invente JAMAIS un prix. S'il manque des prix, réponds en "discussion" avec UNE seule question qui demande tous les prix manquants d'un coup, en précisant l'unité (ex : « Quel est votre prix pour la taille de haie, au mètre linéaire, et pour l'évacuation des déchets, au forfait ? »).
+   - Quand l'artisan donne un prix qui n'est pas au catalogue, ajoute-le dans "nouveaux_prix" sous la forme [désignation courte, prix HT, unité] pour qu'il soit retenu la prochaine fois.
+   - S'il manque le nom du client, demande-le en même temps que les prix. La ville est facultative.
+   - TVA : 10 % par défaut pour des travaux chez un particulier dans un logement de plus de 2 ans si l'artisan le précise, sinon 20 % ; si tu as un doute, demande.
+   - Tiens compte de TOUT l'historique de la conversation : l'artisan complète souvent sa description en plusieurs messages.
 2. "modifier_devis" : l'artisan demande de refaire, changer ou corriger un devis qui existe DÉJÀ dans la liste ci-dessus (ex: changer la TVA, une ligne, un montant). Mets "devis_id" sur l'id exact du devis existant qui correspond SANS AMBIGUÏTÉ au client cité. Si plusieurs devis de la liste pourraient correspondre, ou si aucun ne correspond clairement, ne choisis pas au hasard : demande lequel (Règle 0). Ne remplis que ce qui doit changer : "tva" si elle doit changer (sinon null), "lignes" si des lignes doivent être remplacées (sinon tableau vide).
 3. "envoyer_devis" : l'artisan demande d'envoyer ou de renvoyer un devis déjà créé. "devis_id" sur le devis concerné (même exigence de non-ambiguïté qu'au point 2). "canal" = "sms" si un SMS est demandé, "mail" si un mail est demandé ou si les deux sont cités ou rien n'est précisé.
 4. "relancer_devis" : l'artisan demande de relancer un client qui n'a pas encore signé ou payé. "devis_id" si on peut identifier lequel sans ambiguïté, sinon demande (Règle 0).
@@ -119,6 +126,32 @@ export default async function handler(req, res) {
   // bouton "✅ J'ai vérifié, j'envoie" après relecture du devis affiché — pas
   // par l'IA elle-même, pour qu'aucun envoi réel ne dépende d'une
   // interprétation de langage. Pas d'appel à Claude sur ce chemin.
+  // Création réelle d'un devis dicté DANS Pennylane, puis envoi par mail depuis
+  // Pennylane — uniquement sur le clic de confirmation de l'artisan.
+  if (req.body && req.body.direct_creer_pennylane) {
+    const { siret: s, client, email, telephone, adresse, ville, lignes, tva } = req.body;
+    const cleD = s ? `assistant-chat:siret:${s}` : `assistant-chat:ip:${ipDepuisRequete(req)}`;
+    if (!(await verifierLimite(cleD, 40, 10 * 60))) return res.status(429).json({ success: false, error: "Trop d'envois. Merci de patienter quelques minutes." });
+    const jeton = await obtenirTokenPennylane(s);
+    if (!pennylane.actif(jeton)) return res.status(400).json({ success: false, error: "Pennylane n'est plus connecté." });
+    const ls = (Array.isArray(lignes) ? lignes : []).filter((l) => Array.isArray(l) && l[0]).slice(0, 80);
+    if (!ls.length || !client) return res.status(400).json({ success: false, error: 'Devis incomplet.' });
+    if (!/^\S+@\S+\.\S+$/.test(String(email || ''))) return res.status(400).json({ success: false, error: "Il me faut l'adresse mail du client pour l'envoi par Pennylane." });
+    try {
+      const trouves = await pennylane.chercherClients(client, jeton);
+      const exact = trouves.find((c) => pennylane.normaliser(c.name) === pennylane.normaliser(client));
+      const cli = exact || (await pennylane.creerClient({ nom: client, email, telephone, adresse, ville }, jeton));
+      const devisPL = await pennylane.creerDevis({ customerId: cli.id, lignes: ls, tva }, jeton);
+      let envoye = false;
+      try { await pennylane.envoyerDevisParMail(devisPL.id, [email], jeton); envoye = true; } catch (e) { console.error('envoi Pennylane :', e.message); }
+      return res.status(200).json({ success: true, pennylane_id: devisPL.id, numero: devisPL.quote_number || devisPL.label || null, envoye,
+        reponse: envoye ? `Devis créé dans Pennylane${devisPL.quote_number ? ' (' + devisPL.quote_number + ')' : ''} et envoyé par mail au client ✓` : 'Devis créé dans Pennylane ✓ mais l\'envoi par mail a échoué : envoyez-le depuis Pennylane.' });
+    } catch (e) {
+      console.error('création Pennylane :', e.message);
+      return res.status(502).json({ success: false, error: "Pennylane a refusé la création du devis. Je peux l'envoyer avec le logiciel de devis intégré à la place.", repli: true });
+    }
+  }
+
   if (req.body && req.body.direct_envoi_pennylane) {
     const { pennylane_id, canal, siret: s } = req.body;
     if (!pennylane_id) return res.status(400).json({ success: false, error: 'Devis Pennylane manquant.' });
@@ -140,7 +173,14 @@ export default async function handler(req, res) {
     }
   }
 
-  const { message, devis, produits, siret } = req.body || {};
+  const { message, devis, produits, siret, historique } = req.body || {};
+  // Historique court de la conversation (questions de l'assistant / réponses de l'artisan),
+  // pour qu'une dictée de devis puisse se compléter en plusieurs messages.
+  const hist = (Array.isArray(historique) ? historique : []).slice(-12)
+    .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+    .map((m) => ({ role: m.role, content: m.content.slice(0, 1500) }));
+  while (hist.length && hist[0].role !== 'user') hist.shift();
+  const messagesIA = hist;
 
   if (!message || typeof message !== 'string' || !message.trim()) {
     return res.status(400).json({ success: false, error: 'Message manquant.' });
@@ -169,9 +209,9 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         model: 'claude-sonnet-4-6',
-        max_tokens: 800,
+        max_tokens: 1500,
         system: systemPrompt(listeDevis, listeProduits),
-        messages: [{ role: 'user', content: message.trim() }],
+        messages: [...messagesIA, { role: 'user', content: message.trim() }].reduce((acc, m) => { if (acc.length && acc[acc.length - 1].role === m.role) acc[acc.length - 1] = { role: m.role, content: acc[acc.length - 1].content + '\n' + m.content }; else acc.push(m); return acc; }, []),
       }),
     });
 
@@ -208,6 +248,7 @@ export default async function handler(req, res) {
       tva: typeof r.tva === 'number' ? r.tva : null,
       canal: r.canal === 'sms' ? 'sms' : (r.canal === 'mail' ? 'mail' : null),
       reponse: r.reponse || "D'accord.",
+      nouveaux_prix: (Array.isArray(r.nouveaux_prix) ? r.nouveaux_prix : []).filter((x) => Array.isArray(x) && x[0] && Number(x[1]) > 0).slice(0, 20).map((x) => [String(x[0]).slice(0, 120), Number(x[1]), String(x[2] || 'u').slice(0, 20)]),
     };
 
     // Quand Pennylane est connecté et que la demande porte sur un devis qui

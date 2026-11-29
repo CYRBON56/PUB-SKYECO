@@ -961,7 +961,7 @@ function vDash(){
  if(tab==='mkt'&&D){vMktR(p);return}
  if(tab==='jour')vJour(p);
  else if(tab==='chat'){
-  p.innerHTML=`<div class="chat"><div class="msgs" id="msgs"></div><div id="pjZone"></div><div class="chatin"><input type="file" id="pjInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="onFichierChoisi(this)"><button class="btn sm light" id="pjBtn" type="button" title="Joindre un document (devis, facture, photo…)" onclick="$('pjInput').click()">📎</button><input id="q" placeholder="Dictez votre devis…"><button class="btn sm light" id="micBtn" type="button" title="Parler au lieu d'écrire">🎤</button><button class="btn sm" onclick="send()">Envoyer</button></div></div><p class="hint">Essayez : « Devis pour Mme Le Gall à Vannes, terrasse 30 m² à 90 € le m², et 500 € de préparation ». Avec vos produits : « Devis pour M. Durand à Auray, 12 RES-EPDM-25 ». Vous pouvez aussi joindre 📎 un document (devis reçu, facture, photo de chantier…) et poser une question dessus.</p>`;
+  p.innerHTML=`<button class="btn" type="button" id="chantierBtn" onclick="modeChantier()" style="width:100%;margin-bottom:10px;padding:14px;font-size:16px">🎤 Je suis chez un client : je dicte le devis</button><div class="chat"><div class="msgs" id="msgs"></div><div id="pjZone"></div><div class="chatin"><input type="file" id="pjInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="onFichierChoisi(this)"><button class="btn sm light" id="pjBtn" type="button" title="Joindre un document (devis, facture, photo…)" onclick="$('pjInput').click()">📎</button><input id="q" placeholder="Dictez votre devis…"><button class="btn sm light" id="micBtn" type="button" title="Parler au lieu d'écrire">🎤</button><button class="btn sm" onclick="send()">Envoyer</button></div></div><p class="hint">Essayez : « Devis pour Mme Le Gall à Vannes, terrasse 30 m² à 90 € le m², et 500 € de préparation ». Avec vos produits : « Devis pour M. Durand à Auray, 12 RES-EPDM-25 ». Vous pouvez aussi joindre 📎 un document (devis reçu, facture, photo de chantier…) et poser une question dessus.</p>`;
   add('Je vous écoute. Dictez-moi ce qui doit apparaître dans le devis : je le prépare, vous vérifiez, puis vous l\'envoyez. Vous pouvez aussi joindre 📎 un document et me poser une question dessus.','a');
   $('q').onkeydown=e=>{if(e.key==='Enter')send()};
   initMic();
@@ -1045,8 +1045,15 @@ function renderDevisBox(quote){
  ok.onclick=async()=>{ok.parentElement.remove();if(quote.pennylane){await envoyerPennylaneReel(quote)}else{await confirmerEnvoi(quote,quote.canal||'mail')}};
  ed.onclick=()=>{$('q').focus();say('Dites-moi ce qu\'il faut changer : une ligne, un prix, une remise, la TVA… je mets le devis à jour.')};
 }
+async function creerDansPennylane(quote){
+ if(!quote.email)await demanderContactClient(quote,'mail');
+ await say('Je crée le devis dans Pennylane…',300);
+ const r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_creer_pennylane:true,siret:(S.co&&S.co.siret)||'',client:quote.client,email:quote.email,adresse:quote.adresse||'',ville:quote.ville||'',lignes:quote.lines,tva:quote.tva||20})}).then(x=>x.json()).catch(()=>null);
+ if(r&&r.success){quote.pennylane=true;quote.pennylane_id=r.pennylane_id;quote.numero=r.numero;quote.statut=r.envoye?'envoye':'brouillon';save();add(r.reponse,'s');log('📄','Devis Pennylane '+(r.numero||'')+' : '+afficheNom(quote));return 'ok'}
+ add((r&&r.error)||'Pennylane ne répond pas.','a');return r&&r.repli?'repli':'echec'}
 async function confirmerEnvoi(quote,canal){
  if(!S.cle){add('Créez votre compte pour envoyer de vrais devis.','a');return}
+ if(S.bot.soft==='Pennylane'&&S.conn.soft===true&&canal!=='sms'){const p=await creerDansPennylane(quote);if(p==='ok')return;if(p!=='repli')return;await say("J'utilise le logiciel de devis intégré à la place.",300)}
  if(!(await envoyerDevisIntegre(quote,canal)))return;
  quote.statut='envoye';quote.canal=canal;
  S.pending=(S.pending||[]).filter(x=>x!==afficheNom(quote));save();
@@ -1086,8 +1093,12 @@ async function traiterSansIA(q){
  renderDevisBox(quote);
  log('📝','Brouillon de devis créé : '+afficheNom(quote));S.pending=(S.pending||[]).concat([afficheNom(quote)]);save();
 }
+let HIST=[];
+function modeChantier(){add("Je vous écoute. Décrivez le chantier comme à un collègue : le nom du client, ce qu'il faut faire, les mesures (ex. « M. Durand à Auray, une haie à tailler, 20 mètres de long sur 3 mètres de haut, avec évacuation des déchets »). Je calcule les quantités, je reprends vos prix, et je vous demande ceux qui me manquent.",'a');const b=$('micBtn');if(b&&b.style.display!=='none'&&!_recoEcoute)b.click();else $('q').focus()}
+function retenirPrix(np){(np||[]).forEach(([n,pr,u])=>{if(S.products.some(x=>x.name.toLowerCase()===String(n).toLowerCase()))return;let c=String(n).normalize('NFD').replace(/[^A-Za-z0-9 ]/g,'').trim().toUpperCase().split(/\s+/).slice(0,2).join('-').slice(0,14)||'PRIX';let k=c,i=2;while(S.products.some(x=>x.code===k))k=c+'-'+i++;S.products.push({code:k,name:n,price:pr,unit:u||'u',stock:0,min:0});log('💶','Prix retenu : '+n+' – '+eur(pr)+' / '+(u||'u'))});save()}
 async function send(){
  const q=$('q').value.trim();if(!q)return;$('q').value='';add(q,'u');
+ const histo=HIST.slice(-12);HIST.push({role:'user',content:q});
  if(_pj){await demanderSurDocument(q);return}
  let r=null;
  try{
@@ -1095,10 +1106,14 @@ async function send(){
    message:q,
    devis:S.quotes.map(dv=>({id:dv.id,client:dv.client,ville:dv.ville||'',ttc:devisHT(dv)*(1+(dv.tva||20)/100),tva:dv.tva||20,statut:dv.statut})),
    produits:S.products.map(p=>({code:p.code,name:p.name,price:p.price,unit:p.unit})),
-   siret:(S.co&&S.co.siret)||''
+   siret:(S.co&&S.co.siret)||'',
+   historique:histo
   })}).then(x=>x.json());
  }catch(e){r=null}
  if(!r||!r.success){await traiterSansIA(q);return}
+ if(r.reponse)HIST.push({role:'assistant',content:r.reponse});
+ if(r.nouveaux_prix&&r.nouveaux_prix.length)retenirPrix(r.nouveaux_prix);
+ if(r.action==='creer_devis')HIST=[];
 
  if(r.action==='creer_devis'){
   const lignes=r.lignes&&r.lignes.length?r.lignes:parseDevis(q).lines;

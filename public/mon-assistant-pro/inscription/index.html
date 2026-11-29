@@ -563,7 +563,7 @@ $('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
 const TASKS=[
  {g:'Secrétariat',id:'devis',t:'Devis à la voix',d:'Vous dictez, je crée le client et le devis',n:v=>v.devis,tier:1},
  {g:'Secrétariat',id:'fact',t:'Factures et acomptes',d:"Dès qu'un devis est signé",n:v=>v.factures,tier:1},
- {g:'Secrétariat',id:'mails',t:'Tri des mails et résumé du matin',d:'Demandes de devis, urgences, à traiter',n:v=>30,tier:1},
+ {g:'Secrétariat',id:'mails',t:'Lecture des mails chaque matin + synthèse',d:'Demandes de devis, urgences, à traiter : le résumé du jour sur votre téléphone',n:v=>30,tier:1},
  {g:'Secrétariat',id:'agenda',t:'Rendez-vous et rappels',d:'Créneaux proposés aux clients, rappel la veille',n:v=>v.rdv,tier:1},
  {g:'Commercial',id:'reldev',t:'Relance des devis non signés',d:'À 7 jours puis à 15 jours',n:v=>Math.round(v.devis*1.2),tier:1},
  {g:'Commercial',id:'relfac',t:'Relance des impayés',d:'Ton cordial, puis plus ferme',n:v=>Math.max(2,Math.round(v.factures*0.4)),tier:1},

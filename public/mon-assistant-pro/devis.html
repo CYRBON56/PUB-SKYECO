@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Votre devis</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--navy:#14213D;--line:#E3E6EE;--muted:#5B6476;--ok:#16A34A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F6F7FB;color:#1A1F2E;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 50px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h1{font-size:22px;color:var(--navy)}
+.muted{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:10px}
+td{padding:8px 4px;border-bottom:1px solid #EEF1F4;vertical-align:top}
+td:last-child{text-align:right;white-space:nowrap}
+.tot td{border:0;font-weight:700}
+.btn{display:inline-block;background:var(--navy);color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:16px;font-weight:700;text-decoration:none;cursor:pointer;width:100%;text-align:center}
+.btn.light{background:#EEF1F7;color:var(--navy)}
+input[type=text]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;margin:6px 0 10px}
+label.chk{display:flex;gap:10px;align-items:flex-start;font-size:15px;margin:6px 0 14px}
+label.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+.ok{background:#F0FDF4;border-color:#BBF7D0;color:#166534}
+.err{color:#B91C1C;font-size:14px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><div class="card">Chargement de votre devis…</div></div>
+<script>
+const t=new URLSearchParams(location.search).get('t')||'';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>(Math.round(Number(n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+let D=null;
+async function charger(){
+ const r=await fetch('/api/map-devis?t='+encodeURIComponent(t)).then(x=>x.json()).catch(()=>null);
+ if(!r||r.erreur){$('app').innerHTML=`<div class="card">${esc((r&&r.erreur)||'Devis introuvable.')}</div>`;return}
+ D=r;afficher();
+}
+function afficher(){
+ const e=D.emetteur,pdf='/api/map-devis?pdf=1&t='+encodeURIComponent(t);
+ $('app').innerHTML=`
+ <div class="card"><div class="muted">${esc(e.raison)}</div><h1>Devis ${esc(D.numero)}</h1>
+  <div class="muted">Pour ${esc(D.client)} · ${new Date(D.date).toLocaleDateString('fr-FR')} · valable ${esc(e.validite)} jours</div>
+  <table>${D.lignes.map(l=>`<tr><td>${esc(l[0])}<div class="muted">${esc(l[1])}${l[1]!=='forfait'?' × '+eur(l[2]):''}</div></td><td>${eur(l[3])}</td></tr>`).join('')}
+  <tr class="tot"><td>Total HT</td><td>${eur(D.total_ht)}</td></tr>
+  ${e.franchise?'':`<tr><td>TVA ${esc(D.tva)} %</td><td>${eur(D.total_tva)}</td></tr>`}
+  <tr class="tot"><td>Total TTC</td><td>${eur(D.total_ttc)}</td></tr></table>
+  ${Number(e.acompte)>0?`<p class="muted" style="margin-top:8px">Acompte de ${esc(e.acompte)} % à la signature : ${eur(D.total_ttc*e.acompte/100)} TTC.</p>`:''}
+  <a class="btn light" style="margin-top:14px" href="${pdf}" target="_blank" rel="noopener">📄 Voir le devis complet (PDF, avec toutes les conditions)</a></div>
+ ${D.signe_le?`<div class="card ok"><b>✓ Devis signé</b><div>par ${esc(D.signataire)} le ${new Date(D.signe_le).toLocaleString('fr-FR')}.</div></div>`:
+ `<div class="card"><b>Signer le devis</b>
+  <p class="muted">Votre nom et prénom</p><input type="text" id="nom" autocomplete="name" placeholder="Prénom Nom">
+  <label class="chk"><input type="checkbox" id="acc"><span><b>Bon pour accord.</b> J'ai lu le devis complet (PDF) et ses conditions, et je l'accepte.</span></label>
+  <button class="btn" id="sig">✍️ Signer le devis</button><div id="msg"></div></div>`}
+ <p class="muted" style="text-align:center">Une question ? ${e.tel?`<a href="tel:${esc(e.tel.replace(/\s/g,''))}">${esc(e.tel)}</a>`:''} ${e.email?' · '+esc(e.email):''}</p>`;
+ const b=$('sig');if(b)b.onclick=signer;
+}
+async function signer(){
+ const nom=$('nom').value.trim(),acc=$('acc').checked;
+ if(nom.length<2||!acc){$('msg').innerHTML='<div class="err">Indiquez votre nom et cochez « Bon pour accord ».</div>';return}
+ $('sig').disabled=true;$('sig').textContent='Signature…';
+ const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'signer',t,nom,accord:true})}).then(x=>x.json()).catch(()=>null);
+ if(!r||!r.ok){$('sig').disabled=false;$('sig').textContent='✍️ Signer le devis';$('msg').innerHTML=`<div class="err">${esc((r&&r.erreur)||'Signature impossible, réessayez.')}</div>`;return}
+ await charger();
+}
+charger();
+</script>
+</body>
+</html>

@@ -360,7 +360,8 @@ async function runBot(){
 const FORFAIT_RESUME={1:'la secrétaire : téléphone, devis à la voix, factures, relances, synthèse des mails',2:'tout le Starter + les réseaux sociaux (Facebook, Instagram, TikTok), les avis Google et les factures d\'achat',3:'tout le Pro + la publicité (Google Ads, Facebook) et la prospection par mail'};
 function forfaitConseille(){const p=S.bot.pain||[];let t=1;if(p.includes('Les réseaux sociaux'))t=2;if(p.includes('Trouver des clients'))t=3;const acts=S.vol.devis*2.2+S.vol.factures*1.4+S.vol.rdv+30;if(t<2&&acts>300*0.8)t=2;if(t<3&&acts>800*0.8)t=3;return t}
 async function choisirForfaitBot(){
- if(S.ftest||S.testFL||isFree()){S.tier=3;save();await say('Votre compte comprend toutes les fonctions (forfait Premium) : vous pourrez tout connecter.',600);return}
+ if(isFree()){S.tier=3;save();await say('Votre compte offert comprend toutes les fonctions (forfait Premium) : vous pourrez tout connecter.',600);return}
+ if(S.ftest||S.testFL)await say("🧪 Compte test : je vous fais choisir un forfait exactement comme à un client. Quel que soit votre choix, tout reste gratuit pendant 30 jours.",600);
  const c=forfaitConseille();
  await say(`Je vous conseille le forfait ${TIERS[c].n} à ${TIERS[c].p} € HT/mois : ${FORFAIT_RESUME[c]}.`,700);
  await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (7 jours gratuits, vous pourrez changer à tout moment)`,900);
@@ -694,7 +695,7 @@ function vQuote(){
  <div class="card"><h2 style="margin-top:0">Comparé à une embauche</h2><div class="vs"><div><small>Secrétaire à mi-temps</small><b>+ de 1 000 €/mois</b><small>charges comprises, 20 h par semaine</small></div><div class="g"><small>Votre assistant ${T.n}</small><b>${T.p} €/mois</b><small>disponible 24h/24, 7j/7</small></div></div></div>
  <div class="actions"><button class="btn light" onclick="go(3)">Modifier mes tâches</button><button class="btn" onclick="startTrial(${t})">${isFree()?'Activer mon compte offert':"Démarrer l'essai gratuit"}</button></div>`;
 }
-function startTrial(t){if(S.ftest||S.testFL)t=3;S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}
+function startTrial(t){S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}
 
 /* ---------- 6. tableau de bord ---------- */
 let tab='jour';

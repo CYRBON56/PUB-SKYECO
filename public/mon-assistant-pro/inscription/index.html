@@ -146,7 +146,8 @@ const PENNYLANE_URL='https://www.pennylane.com/fr/tarifs'; // à remplacer par l
 const FREE_SIRET=['93999787000018']; // comptes offerts (RMS EcoSky, client test)
 const isFree=()=>FREE_SIRET.includes((S.co&&S.co.siret)||'');
 let S={products:[],moves:[],docs:[],step:0,co:{},bot:{},conn:{},tasks:{},vol:{devis:8,factures:6,rdv:12,posts:3},tier:null,started:null,used:0,feed:[]};
-try{const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s))}catch(e){}
+try{if(/[?&]reset=1/.test(location.search))localStorage.removeItem(KEY);const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s)||{})}catch(e){}
+if(!S.co||typeof S.co!=='object')S.co={};if(!S.bot||typeof S.bot!=='object')S.bot={};if(!S.conn||typeof S.conn!=='object')S.conn={};if(!Array.isArray(S.feed))S.feed=[];
 S.products=S.products||[];S.moves=S.moves||[];S.docs=S.docs||[];S.quotes=S.quotes||[];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncEtat==='function')syncEtat()}
 const $=id=>document.getElementById(id);
@@ -158,7 +159,8 @@ function go(n){S.step=n;save();render();window.scrollTo(0,0)}
 function render(){document.body.classList.remove('dash');{const d=$('btnDeco');if(d)d.style.display=S.step>=5?'':'none'}
  $('prog').innerHTML=S.step<5?STEPS.slice(0,5).map((_,i)=>'<span class="'+(i<=S.step?'on':'')+'"></span>').join(''):'';
  $('who').textContent=S.co.name||'';
- [vSignup,vBot,vConn,vTasks,vQuote,vDash][S.step]();
+ const vue=[vSignup,vBot,vConn,vTasks,vQuote,vDash][Math.min(5,Math.max(0,parseInt(S.step)||0))];
+ try{vue()}catch(e){console.error(e);$('app').innerHTML=`<div class="card"><b>Petit souci d'affichage</b><p class="hint">La page n'a pas pu s'afficher sur ce navigateur. Touchez « Recommencer » ; si ça persiste, envoyez cette ligne à Skyeco : <code>${esc(String(e&&e.message||e)).slice(0,200)}</code></p><button class="btn" onclick="try{localStorage.removeItem(KEY)}catch(x){}location.href=location.pathname">Recommencer</button></div>`}
 }
 
 /* ---------- 1. inscription ---------- */

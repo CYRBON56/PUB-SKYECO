@@ -24,6 +24,50 @@ async function dejaOptOut(tel) {
   return rows.length > 0;
 }
 
+// Champs extraits par ThunderPhone : objet {cle: valeur} ou liste [{key, value}]
+function champs(d) {
+  const ex = d.extracted_data || {};
+  const f = ex.fields ?? ex;
+  const out = {};
+  if (Array.isArray(f)) for (const x of f) { if (x && (x.key || x.name)) out[x.key || x.name] = x.value ?? x.answer ?? null; }
+  else if (f && typeof f === 'object') for (const [k, v] of Object.entries(f)) out[k] = (v && typeof v === 'object' && 'value' in v) ? v.value : v;
+  return out;
+}
+
+async function nomProspect(tel) {
+  try {
+    const r = await fetch(`${SB()}prospects_paysagiste?telephone=ilike.*${tel.slice(1)}*&select=nom_entreprise,ville,departement&limit=1`, { headers: H() });
+    const rows = r.ok ? await r.json() : [];
+    return rows[0] ? `${rows[0].nom_entreprise} (${rows[0].departement || rows[0].ville || ''})` : '';
+  } catch { return ''; }
+}
+
+async function alerteCyrille(d) {
+  const c = champs(d);
+  const resume = String(d.summary || '');
+  const rdv = c.rdv_date_heure && String(c.rdv_date_heure).trim();
+  const essai = /essai (gratuit )?(lanc|d[ée]marr)|inscri/i.test(resume) && !/refus|pas int[ée]ress/i.test(resume);
+  const interet = c.interet_principal && c.interet_principal !== 'aucun' && !c.ne_plus_appeler && Number(d.duration_seconds || 0) >= 60;
+  if (!rdv && !essai && !interet) return null;
+
+  const numero = d.direction === 'inbound' ? d.from_number : d.to_number;
+  const tel = versNational(numero);
+  const qui = (await nomProspect(tel)) || c.entreprise || c.nom_complet || tel;
+  let quoi = 'Intéressé';
+  if (rdv) {
+    const dt = new Date(rdv);
+    quoi = 'RDV pris ' + (isNaN(dt) ? rdv : dt.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }));
+  } else if (essai) quoi = 'Essai gratuit lancé';
+  const corps = `Léa : ${quoi} – ${qui} – ${tel}${c.interet_principal ? ' – intérêt : ' + c.interet_principal : ''}${c.objection_principale ? ' – objection : ' + c.objection_principale : ''}`.slice(0, 300);
+  try {
+    await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({ to: process.env.ADMIN_PHONE || '+33645688394', from: process.env.TWILIO_FROM_NUMBER || 'SKYECO', body: corps });
+    return 'alerte_cyrille';
+  } catch (e) {
+    console.error('lea-fin-appel: échec alerte', e.message);
+    return null;
+  }
+}
+
 function page(res, titre, texte) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   return res.status(200).send(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titre}</title><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#F6F7FB"><div style="background:#fff;padding:28px;border-radius:16px;max-width:420px;text-align:center"><h2>${titre}</h2><p>${texte}</p></div></body></html>`);
@@ -46,8 +90,20 @@ export default async function handler(req, res) {
 
   const evt = req.body || {};
   const d = evt.data || {};
+  // Journal compact pour vérifier le format réel des événements (logs Vercel)
+  console.log('lea-fin-appel evt', JSON.stringify({ type: evt.type, call_id: d.call_id, agent_id: d.agent_id, direction: d.direction, end_reason: d.end_reason, duration: d.duration_seconds, keys: Object.keys(d), extracted: d.extracted_data, outcome: d.outcome || d.outcome_label, summary: (d.summary || '').slice(0, 300) }));
+  if (evt.type !== 'telephony.complete' || Number(d.agent_id) !== AGENT_LEA) {
+    return res.status(200).json({ ok: true, action: 'aucune' });
+  }
+
+  // Alerte SMS à Cyrille quand un appel est bon (RDV, essai, intéressé)
+  if (d.direction === 'outbound' || d.direction === 'inbound') {
+    const alerte = await alerteCyrille(d);
+    if (alerte) return res.status(200).json({ ok: true, action: alerte });
+  }
+
   const repondeur = /voicemail/i.test(String(d.end_reason || ''));
-  if (evt.type !== 'telephony.complete' || d.direction !== 'outbound' || Number(d.agent_id) !== AGENT_LEA || !repondeur) {
+  if (d.direction !== 'outbound' || !repondeur) {
     return res.status(200).json({ ok: true, action: 'aucune' });
   }
 

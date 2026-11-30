@@ -364,11 +364,17 @@ function choisirTier(boxId,key,val,apres){
 // clairement plutôt que de laisser croire à une connexion qui n'existe pas.
 // Pour IONOS, on donne quand même les vrais paramètres techniques (utiles
 // si l'artisan veut configurer cette boîte ailleurs en attendant).
-function instrMail(prov){
- const base='⚠️ Je ne lis pas encore automatiquement cette messagerie pour l\'instant (cette fonction est en cours de construction) : rien ne sera trié ni envoyé avant que ce soit prêt. Votre choix est noté pour être branché en priorité dès que ce sera possible.';
- if(prov==='IONOS')return `<p class="hint" style="background:#FEF3C7;color:#92400E;padding:10px;border-radius:10px">${base}</p><p class="hint">En attendant, si besoin pour une autre configuration : serveur IMAP <code>imap.ionos.fr</code> (port 993, SSL), serveur SMTP <code>smtp.ionos.fr</code> (port 465, TLS). Le mot de passe est celui défini à la création de cette adresse e-mail dans votre Espace Client IONOS — pas forcément celui de connexion à l'Espace Client lui-même ; vous pouvez le réinitialiser depuis « Modifier le mot de passe du compte de messagerie » dans votre Espace Client si besoin.</p>`;
- return `<p class="hint" style="background:#FEF3C7;color:#92400E;padding:10px;border-radius:10px">${base}</p>`;
-}
+const MAIL_AIDE={
+ Gmail:"Gmail : activez la <b>validation en 2 étapes</b> sur votre compte Google, puis ouvrez <a href='https://myaccount.google.com/apppasswords' target='_blank' rel='noopener'>myaccount.google.com/apppasswords</a>, tapez « Mon Assistant Pro » et copiez le code de 16 lettres.",
+ IONOS:"IONOS : utilisez le mot de passe de cette adresse mail (celui défini dans votre Espace Client IONOS, rubrique E-mail), pas celui de l'Espace Client.",
+ Orange:"Orange : utilisez le mot de passe de votre adresse Orange (Espace client › Messagerie › Sécurité).",
+ Free:"Free : utilisez le mot de passe de votre adresse Free.",
+ SFR:"SFR : utilisez le mot de passe de votre adresse SFR.",
+ Yahoo:"Yahoo : Sécurité du compte › « Générer un mot de passe d'application ».",
+ iCloud:"iCloud : sur account.apple.com › Connexion et sécurité › « Mots de passe pour applications ».",
+ Outlook:"Outlook / Hotmail : Microsoft n'accepte plus les codes d'application pour lire les mails depuis un autre service. Ce branchement arrive bientôt ; en attendant, vous pouvez transférer vos mails vers une adresse Gmail ou IONOS.",
+ Autre:"Indiquez le serveur IMAP de votre messagerie (votre fournisseur le donne dans son aide) et le mot de passe de l'adresse mail."};
+function instrMail(prov){return `<p class="hint">${MAIL_AIDE[prov]||MAIL_AIDE.Autre}</p>${prov==='Outlook'?'':`<label>Adresse mail</label><input id="mEmail" type="email" value="${esc(S.mailEmail||(S.co&&S.co.mail)||'')}" placeholder="contact@monentreprise.fr"><label>${prov==='Gmail'||prov==='Yahoo'||prov==='iCloud'?"Code d'application":'Mot de passe de la messagerie'}</label><input id="mCode" type="password" autocomplete="off" placeholder="••••••••">${prov==='Autre'?`<label>Serveur IMAP</label><input id="mHote" placeholder="imap.monfournisseur.fr">`:''}`}`}
 function majInstrMail(){const e=document.getElementById('mInstr');if(e)e.innerHTML=instrMail(S.bot.mail||'Gmail')}
 function pillConn(id){
  const v=S.conn[id];
@@ -406,9 +412,9 @@ function connect(id){
  if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
  else if(id==='soft'&&['Evoliz','Axonaut','Sellsy'].includes(soft))body=`<p class="sub">Vous allez être redirigé vers ${soft} pour autoriser l'accès.</p><ol><li>Connectez-vous à votre compte ${soft}.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
  else if(id==='soft')body=factuForm();
- else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Choisissez votre messagerie.</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr">${['Gmail','Outlook','IONOS','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div><label>Pubs et newsletters</label><select id="mrPub"><option value="purge30">Les ranger dans « À supprimer », effacées au bout de 30 jours</option><option value="archive">Les archiver dans « Promotions »</option><option value="trash">Les mettre à la corbeille</option><option value="none">Ne rien faire</option></select>
-<label>Spams</label><select id="mrSpam"><option value="trash">Les mettre à la corbeille</option><option value="spam">Les déplacer dans « Spam »</option><option value="none">Ne rien faire</option></select>
-<p class="hint">🛡️ Clients, fournisseurs et contacts habituels ne sont jamais touchés. Rien n'est effacé tout de suite : « À supprimer » et la corbeille se vident seuls au bout de 30 jours, et vous recevez un récap chaque semaine pour repêcher un mail si besoin. Chaque mail envoyé en votre nom apparaît dans vos messages envoyés.</p>`}
+ else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${S.tier>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
+${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Pennylane › Paramètres : elle se termine par @suppliers.pennylane.com)</small></label><input id="mPl" type="email" value="${esc(S.plAchats||'')}" placeholder="xxxx@suppliers.pennylane.com">`:''}
+<p class="hint">🔒 Lecture seule : je ne supprime, ne déplace et ne marque rien comme lu. Votre code est chiffré et ne s'affiche jamais. Vous pouvez le révoquer à tout moment depuis votre messagerie.</p><div id="mErr"></div>`}
  else if(id==='docs'){const D=S.docs||{};body=`<p class="sub">Je range automatiquement vos documents dans <b>votre</b> espace : ils restent à vous, même si vous arrêtez l'abonnement.</p>
 <label>Votre espace de stockage</label><select id="dProv">${['Dropbox','Google Drive'].map(o=>`<option ${D.prov===o?'selected':''}>${o}</option>`).join('')}</select>
 <p class="hint">Pas encore de compte ? Ils sont gratuits pour commencer : <a href="https://www.dropbox.com/basic" target="_blank" rel="noopener">Dropbox</a> (2 Go) ou <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a> (15 Go, partagés avec Gmail). Vous passerez à l'offre payante seulement si vous manquez de place.</p>
@@ -451,7 +457,18 @@ async function doConn(id){
   }
   return
  }
- if(id==='mail'&&$('mrPub')){S.mailRules={prov:S.bot.mail||'Gmail',pub:$('mrPub').value,spam:$('mrSpam').value};save()}
+ if(id==='mail'){
+  const prov=S.bot.mail||'Gmail';
+  if(prov==='Outlook'){S.conn.mail='attente';save();closeM();vConn();return}
+  if(!S.cle){$('mErr').innerHTML='<div class="err">Démarrez d\'abord votre essai gratuit : vous pourrez brancher votre messagerie juste après, dans vos connexions.</div>';return}
+  const email=($('mEmail').value||'').trim(),code=($('mCode').value||'').trim(),hote=$('mHote')?$('mHote').value.trim():'',pl=$('mPl')?$('mPl').value.trim():'';
+  if(!email||!code){$('mErr').innerHTML='<div class="err">Indiquez l\'adresse mail et le code.</div>';return}
+  $('mErr').innerHTML='<div class="hint">Connexion à votre messagerie…</div>';
+  const r=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connecter',cle:S.cle,fournisseur:prov==='Autre'?'':prov,email,code,hote})}).then(x=>x.json()).catch(()=>null);
+  if(!r||!r.ok){$('mErr').innerHTML=`<div class="err">${esc((r&&r.erreur)||'Connexion impossible, réessayez.')}</div>`;return}
+  if(pl){const r2=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reglages',cle:S.cle,pennylane_achats:pl})}).then(x=>x.json()).catch(()=>null);if(!r2||!r2.ok){$('mErr').innerHTML=`<div class="err">Messagerie connectée ✓ mais ${esc((r2&&r2.erreur)||"l'adresse Pennylane n'a pas été enregistrée")}.</div>`;S.conn.mail=true;S.mailEmail=email;save();return}S.plAchats=pl}
+  S.conn.mail=true;S.mailEmail=email;save();closeM();vConn();log('📬','Messagerie connectée : '+email);return
+ }
  if(id==='docs'&&$('dProv')){S.docs={prov:$('dProv').value};save()}
  if(id==='bank'){const iban=$('pIban').value.replace(/\s+/g,'').toUpperCase(),link=$('pLink').value.trim(),pct=parseFloat($('pPct').value);
   if(iban&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)){$('pErr').innerHTML='<div class="err">IBAN invalide.</div>';return}
@@ -564,6 +581,7 @@ const TASKS=[
  {g:'Secrétariat',id:'devis',t:'Devis à la voix',d:'Vous dictez, je crée le client et le devis',n:v=>v.devis,tier:1},
  {g:'Secrétariat',id:'fact',t:'Factures et acomptes',d:"Dès qu'un devis est signé",n:v=>v.factures,tier:1},
  {g:'Secrétariat',id:'mails',t:'Lecture des mails chaque matin + synthèse',d:'Demandes de devis, urgences, à traiter : le résumé du jour sur votre téléphone',n:v=>30,tier:1},
+ {g:'Secrétariat',id:'achats',t:"Factures d'achat envoyées à Pennylane",d:'Les PDF de vos fournisseurs, repérés dans vos mails, sans rien ressaisir',n:v=>Math.max(4,v.factures),tier:2},
  {g:'Secrétariat',id:'agenda',t:'Rendez-vous et rappels',d:'Créneaux proposés aux clients, rappel la veille',n:v=>v.rdv,tier:1},
  {g:'Commercial',id:'reldev',t:'Relance des devis non signés',d:'À 7 jours puis à 15 jours',n:v=>Math.round(v.devis*1.2),tier:1},
  {g:'Commercial',id:'relfac',t:'Relance des impayés',d:'Ton cordial, puis plus ferme',n:v=>Math.max(2,Math.round(v.factures*0.4)),tier:1},

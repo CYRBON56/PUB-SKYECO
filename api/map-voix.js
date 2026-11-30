@@ -55,10 +55,10 @@ async function sms(to, body) {
 async function artisanDuNumero(to) {
   const n = (await sb(`map_numeros?numero=eq.${encodeURIComponent(toE164(to) || to)}&select=numero,statut,compte_cle`))[0];
   if (!n || !n.compte_cle || !['essai', 'abonne'].includes(n.statut)) return null;
-  const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,essai_fin,abonnement_statut,etat`))[0];
+  const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut,etat`))[0];
   if (!c) return null;
   const co = c.etat?.co || {}, bot = c.etat?.bot || {};
-  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
+  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: !!c.offert || ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
 }
 
 const accueil = (a) => `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;

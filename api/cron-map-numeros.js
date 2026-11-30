@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   try {
     const numeros = await sb('map_numeros?select=*').then((r) => r.json());
     const cles = numeros.map((n) => n.compte_cle).filter(Boolean);
-    const comptes = cles.length ? await sb(`map_comptes?cle=in.(${cles.map(encodeURIComponent).join(',')})&select=cle,nom,cree_le,essai_fin,abonnement_statut,etat`).then((r) => r.json()) : [];
+    const comptes = cles.length ? await sb(`map_comptes?cle=in.(${cles.map(encodeURIComponent).join(',')})&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut,etat`).then((r) => r.json()) : [];
     const parCle = Object.fromEntries(comptes.map((c) => [c.cle, c]));
     const maj = (numero, champs) => (simu ? null : sb(`map_numeros?numero=eq.${encodeURIComponent(numero)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(champs) }));
 
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
         journal.push(`${affiche(n.numero)} repris à ${c?.nom || 'compte supprimé'} (${raison})${envoye ? ', SMS ##61# envoyé' : ''}`);
       };
       if (!c) { await reprendre('compte supprimé'); continue; }
-      if (ABONNE.includes(c.abonnement_statut)) {
+      if (c.offert || ABONNE.includes(c.abonnement_statut)) {
         if (n.statut !== 'abonne') { await maj(n.numero, { statut: 'abonne' }); journal.push(`${affiche(n.numero)} gardé par ${c.nom} (abonné)`); }
         continue;
       }

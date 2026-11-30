@@ -47,7 +47,7 @@ export async function brancherSurSecretaire(numero) {
 }
 
 const affiche = (n) => String(n || '').replace(/^\+33/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim();
-const abonne = (c) => ['active', 'trialing', 'past_due'].includes(c.abonnement_statut);
+const abonne = (c) => !!c.offert || ['active', 'trialing', 'past_due'].includes(c.abonnement_statut);
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ erreur: 'Méthode non autorisée' });
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   const cle = String(req.body?.cle || '');
   if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
   try {
-    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,essai_fin,abonnement_statut`).then((r) => r.json()))[0];
+    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut`).then((r) => r.json()))[0];
     if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
 
     // Déjà un numéro ?

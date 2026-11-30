@@ -92,12 +92,12 @@ async function chargerComm(){if(!REF)return;const r=await fetch('/api/standard-f
  <p class="hint" style="margin-top:8px">Le montant du mois est arrêté le 1er du mois suivant ; envoyez alors votre facture à Skyeco pour être payé.</p>`}
 function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  $('app').innerHTML=`<h2>Bonjour ${esc(N)}</h2>
- <div class="card quota"><div class="row"><div><div class="n">${ACT} <span style="font-size:22px">/ ${MAX}</span></div><div class="hint">prospects en cours</div></div><div style="font-size:34px">📦</div></div><div class="barre"><i style="width:${Math.min(100,ACT/MAX*100)}%"></i></div>
+ <div class="card quota"><div class="row"><div><div class="n">${ACT} <span style="font-size:22px">/ ${MAX}</span></div><div class="hint">prospects reçus</div></div><div style="font-size:34px">📦</div></div><div class="barre"><i style="width:${Math.min(100,ACT/MAX*100)}%"></i></div>
  ${place>0?`<div class="hint">Recevez jusqu'à ${place} nouveaux prospects :</div>
  <select id="cr"><option value="">Toutes les régions</option>${CR.regions.map(x=>`<option value="${esc(x.v)}">${esc(x.v)} (${x.n})</option>`).join('')}</select>
  <select id="cm"><option value="">Toutes les activités</option>${CR.metiers.map(x=>`<option value="${esc(x.v)}">${esc(x.v)} (${x.n})</option>`).join('')}</select>
- <button class="btn o" style="width:100%;margin-top:10px" onclick="recevoir(this)">Recevoir mes prospects</button>`:`<div class="hint">Liste complète. Vos prospects restent à vous.</div>`}
- <button class="btn" style="width:100%;margin-top:10px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35)" onclick="demanderPlus(this)">${DEM?'⏳ Demande envoyée à Skyeco':'🙋 Demander 1 000 prospects de plus'}</button></div>
+ <button class="btn o" style="width:100%;margin-top:10px" onclick="recevoir(this)">Recevoir mes prospects</button>`:`<div class="hint">Liste complète. Pour recevoir 100 prospects de plus, faites la demande à Skyeco.</div>`}
+ <button class="btn" style="width:100%;margin-top:10px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35)" onclick="demanderPlus(this)">${DEM?'⏳ Demande envoyée à Skyeco':'🙋 Demander 100 prospects de plus'}</button></div>
  ${STANDALONE?'':`<button class="btn o" style="width:100%;margin-bottom:12px" onclick="installer()">📲 Installer l'appli sur mon téléphone</button>`}
  <div class="card"><div class="nom">🧪 Mon compte test Mon Assistant Pro</div><div class="hint">Gratuit 30 jours, toutes les fonctions. Inscrivez votre propre entreprise pour l'essayer en vrai avant de le présenter.</div><button class="btn o" style="width:100%;margin-top:10px" onclick="compteTest(this)">Ouvrir mon compte test</button></div>
  <div class="card"><div class="row" style="justify-content:flex-start"><img src="/icons/skyeco-icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><div class="nom">Mon Assistant Pro</div><div class="hint">L'application que vous vendez · Starter 89 € · Pro 159 € · Premium 279 € HT/mois</div></div></div>

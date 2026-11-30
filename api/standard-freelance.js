@@ -178,7 +178,7 @@ export default async function handler(req, res) {
       const page = Math.max(0, Number(q.page || 0));
       const [{ data: pros, count }, { count: actifs }, { data: crit }] = await Promise.all([
         r.order('google_avis', { ascending: false, nullsFirst: false }).order('departement').order('ville').range(page * 50, page * 50 + 49),
-        supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id).not('statut', 'in', '(termine,archive,pas_interesse,client)'),
+        supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id),
         supabase.rpc('freelance_criteres'),
       ]);
       const ids = (pros || []).map((p) => p.id);
@@ -195,7 +195,7 @@ export default async function handler(req, res) {
       if (!b.region && !b.metier) return res.status(400).json({ erreur: 'Choisissez une région ou une activité.' });
       const { data: n, error } = await supabase.rpc('freelance_attribuer', { p_freelance: f.id, p_region: b.region || null, p_metier: b.metier || null, p_max: f.quota || 1000 });
       if (error) throw error;
-      if (!n) return res.status(200).json({ ok: false, message: `Vous avez déjà ${f.quota || 1000} prospects en cours (ou plus aucun disponible pour ce choix). Demandez-en plus à Skyeco, ou terminez / archivez-en.` });
+      if (!n) return res.status(200).json({ ok: false, message: `Vous avez déjà reçu vos ${f.quota || 1000} prospects (ou plus aucun disponible pour ce choix). Pour en avoir d'autres, demandez-les à Skyeco.` });
       return res.status(200).json({ ok: true, message: `${n} nouveaux prospects ajoutés à votre liste.` });
     }
     if (action === 'demander_plus' && req.method === 'POST') {
@@ -203,9 +203,9 @@ export default async function handler(req, res) {
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
       const f = au.f;
       if (f.demande_plus_le && Date.now() - new Date(f.demande_plus_le).getTime() < 6 * 3600 * 1000) return res.status(200).json({ ok: true, message: 'Votre demande est déjà partie, Skyeco vous répond rapidement.' });
-      const { count: actifs } = await supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id).not('statut', 'in', '(termine,archive,pas_interesse,client)');
+      const { count: actifs } = await supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id);
       const to = e164(process.env.ADMIN_PHONE) || '+33645688394';
-      await twilio(SID, TOKEN).messages.create({ to, from: process.env.TWILIO_FROM_NUMBER || '+15715873896', body: `Skyeco : ${f.prenom}${f.nom ? ' ' + f.nom : ''} (freelance) a ${actifs || 0}/${f.quota || 1000} prospects en cours et demande 1 000 prospects de plus. Pour accorder : ${base(req)}/admin/standard.html#freelances` });
+      await twilio(SID, TOKEN).messages.create({ to, from: process.env.TWILIO_FROM_NUMBER || '+15715873896', body: `Skyeco : ${f.prenom}${f.nom ? ' ' + f.nom : ''} (freelance) a reçu ${actifs || 0}/${f.quota || 1000} prospects et demande 100 prospects de plus. Pour accorder : ${base(req)}/admin/standard.html#freelances` });
       await supabase.from('freelances').update({ demande_plus_le: new Date().toISOString() }).eq('id', f.id);
       return res.status(200).json({ ok: true, message: 'Demande envoyée à Skyeco par SMS. Vous serez prévenu dès que c’est accordé.' });
     }

@@ -57,7 +57,7 @@ export default async function handler(req, res) {
   if (await dejaOptOut(tel)) return res.status(200).json({ ok: true, action: 'opt_out' });
 
   const corps = `Bonjour, c'est Léa, l'assistante IA de Skyeco. Je réponds au téléphone des artisans, je fais leurs devis à la voix et je relance leurs clients. `
-    + `Démo : rappelez le 02 19 12 16 95, c'est moi qui réponds. Ou : skyeco.fr/mon-assistant-pro `
+    + `Démo : rappelez le 06 59 80 50 46 ou skyeco.fr/mon-assistant-pro `
     + `Ne plus être contacté : skyeco.fr/api/lea-fin-appel?stop=${tel}`;
   try {
     await twilio(process.env.TWILIO_ACCOUNT_SID, process.env.TWILIO_AUTH_TOKEN).messages.create({ to, from: process.env.TWILIO_FROM_NUMBER || 'SKYECO', body: corps });

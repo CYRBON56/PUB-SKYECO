@@ -138,6 +138,16 @@ export default async function handler(req, res) {
       await supabase.from('freelances').update({ pin_hash: hacher(b.pin), pin_essais: 0, pin_bloque_jusqua: null }).eq('id', f.id).is('pin_hash', null);
       return res.status(200).json({ ok: true });
     }
+    if (action === 'compte_test' && req.method === 'POST') {
+      // Compte test gratuit de Mon Assistant Pro (30 jours) pour essayer sur sa propre entreprise
+      const au = await freelanceAuth(b.c, req.headers['x-code']);
+      if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
+      const { data: deja } = await supabase.from('map_comptes').select('cle,essai_fin').eq('test_freelance_id', au.f.id).maybeSingle();
+      if (deja) return res.status(200).json({ deja: true, cle: deja.cle, essai_fin: deja.essai_fin });
+      const jeton = crypto.randomBytes(20).toString('hex');
+      await supabase.from('freelances').update({ test_jeton: jeton, test_jeton_exp: new Date(Date.now() + 2 * 3600000).toISOString() }).eq('id', au.f.id);
+      return res.status(200).json({ jeton });
+    }
     if (action === 'commissions') {
       // Clients signés par ce freelance + ses commissions (12 derniers mois)
       const au = await freelanceAuth(q.c, req.headers['x-code']);

@@ -76,6 +76,7 @@ async function charger(){if(!C){$('app').innerHTML='<div class="card">Lien incom
 let tq;function cherche(v){Q=v;clearTimeout(tq);tq=setTimeout(()=>{PG=0;charger()},500)}
 async function recevoir(bt){const region=$('cr').value,metier=$('cm').value;if(!region&&!metier)return toast('Choisissez une région ou une activité.');bt.disabled=true;
  const r=await post('attribuer',{region,metier});toast(r.erreur||r.message);bt.disabled=false;PG=0;charger()}
+async function compteTest(bt){bt.disabled=true;const r=await post('compte_test',{});bt.disabled=false;if(r.erreur)return toast(r.erreur);if(r.cle)location.href='/mon-assistant-pro/inscription/?cle='+r.cle;else if(r.jeton)location.href='/mon-assistant-pro/inscription/?ftest='+r.jeton}
 const LIEN=()=>location.origin+'/mon-assistant-pro/inscription/?f='+REF;
 const TXT_SMS=()=>`Bonjour, c'est ${N} de Skyeco, suite à notre appel. Testez Mon Assistant Pro tout de suite : appelez le 02 19 12 14 48, c'est l'assistant qui vous répond. Créez le vôtre (7 jours gratuits, sans carte) : ${REF?LIEN():location.origin+'/mon-assistant-pro/'}`;
 const URL_SMS=(tel)=>'sms:'+String(tel||'').replace(/[^\d+]/g,'')+(IOS?'&':'?')+'body='+encodeURIComponent(TXT_SMS());
@@ -98,6 +99,7 @@ function vue(){const np=Math.ceil(TOT/50),place=MAX-ACT;
  <button class="btn o" style="width:100%;margin-top:10px" onclick="recevoir(this)">Recevoir mes prospects</button>`:`<div class="hint">Liste complète. Vos prospects restent à vous.</div>`}
  <button class="btn" style="width:100%;margin-top:10px;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.35)" onclick="demanderPlus(this)">${DEM?'⏳ Demande envoyée à Skyeco':'🙋 Demander 1 000 prospects de plus'}</button></div>
  ${STANDALONE?'':`<button class="btn o" style="width:100%;margin-bottom:12px" onclick="installer()">📲 Installer l'appli sur mon téléphone</button>`}
+ <div class="card"><div class="nom">🧪 Mon compte test Mon Assistant Pro</div><div class="hint">Gratuit 30 jours, toutes les fonctions. Inscrivez votre propre entreprise pour l'essayer en vrai avant de le présenter.</div><button class="btn o" style="width:100%;margin-top:10px" onclick="compteTest(this)">Ouvrir mon compte test</button></div>
  <div class="card"><div class="row" style="justify-content:flex-start"><img src="/icons/skyeco-icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><div class="nom">Mon Assistant Pro</div><div class="hint">L'application que vous vendez · Starter 89 € · Pro 159 € · Premium 279 € HT/mois</div></div></div>
  <div class="kit"><a href="/freelance/mon-assistant-pro.html#demo">▶ Voir la démo</a><a href="/freelance/mon-assistant-pro.html#vendre">🎯 Comment le vendre</a><a href="/freelance/mon-assistant-pro.html#forfaits">💶 Les forfaits</a><a href="/freelance/mon-assistant-pro.html#inscription">📝 Inscrire un client</a></div>
  <a class="btn l2" style="width:100%;margin-top:8px;text-decoration:none" href="tel:+33219121448">☎️ Démo téléphone à faire tester : 02 19 12 14 48</a>

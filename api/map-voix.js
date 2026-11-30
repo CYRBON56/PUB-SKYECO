@@ -55,10 +55,10 @@ async function sms(to, body) {
 async function artisanDuNumero(to) {
   const n = (await sb(`map_numeros?numero=eq.${encodeURIComponent(toE164(to) || to)}&select=numero,statut,compte_cle`))[0];
   if (!n || !n.compte_cle || !['essai', 'abonne'].includes(n.statut)) return null;
-  const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,abonnement_statut,etat`))[0];
+  const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,essai_fin,abonnement_statut,etat`))[0];
   if (!c) return null;
   const co = c.etat?.co || {}, bot = c.etat?.bot || {};
-  return { cle: c.cle, cree_le: c.cree_le, abonne: ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
+  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
 }
 
 const accueil = (a) => `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
@@ -133,7 +133,7 @@ export default async function handler(req, res) {
       const a = await artisanDuNumero(p.To);
       if (!a) return res.status(200).send(fin("Bonjour, ce numéro n'est plus attribué. Merci de rappeler la personne directement sur son numéro habituel. Au revoir."));
       if (!a.abonne) {
-        const finEssai = new Date(a.cree_le).getTime() + ESSAI_JOURS * 86400000;
+        const finEssai = a.essai_fin ? new Date(a.essai_fin).getTime() : new Date(a.cree_le).getTime() + ESSAI_JOURS * 86400000;
         const nb = await fetch(SB + `map_appels?compte_cle=eq.${encodeURIComponent(a.cle)}&select=call_sid`, { headers: { apikey: K, Authorization: `Bearer ${K}`, Prefer: 'count=exact', Range: '0-0' } });
         const total = Number((nb.headers.get('content-range') || '').split('/')[1] || 0);
         if (Date.now() > finEssai || total >= PLAFOND_ESSAI) return res.status(200).send(fin(`Bonjour, vous êtes bien chez ${a.entreprise}. Personne ne peut vous répondre pour le moment, merci de rappeler un peu plus tard. Au revoir.`));

@@ -55,7 +55,7 @@ export default async function handler(req, res) {
   const cle = String(req.body?.cle || '');
   if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
   try {
-    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,abonnement_statut`).then((r) => r.json()))[0];
+    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,essai_fin,abonnement_statut`).then((r) => r.json()))[0];
     if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
 
     // Déjà un numéro ?
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
     if (deja) return res.status(200).json({ ok: true, numero: deja.numero, affiche: affiche(deja.numero) });
 
     // Essai terminé sans abonnement : pas de nouveau numéro
-    const finEssai = new Date(c.cree_le).getTime() + ESSAI_JOURS * 86400000;
+    const finEssai = c.essai_fin ? new Date(c.essai_fin).getTime() : new Date(c.cree_le).getTime() + ESSAI_JOURS * 86400000;
     if (!abonne(c) && Date.now() > finEssai) return res.status(403).json({ erreur: "Votre essai gratuit est terminé : abonnez-vous pour activer votre secrétaire téléphonique." });
 
     // Prendre un numéro libre (le plus anciennement libéré d'abord), sans conflit entre deux demandes simultanées

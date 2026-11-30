@@ -84,7 +84,7 @@ async function traiterCompte(m, compte) {
   const artisan = { entreprise: co.name || compte.nom || 'votre entreprise', metier: etat.bot?.job || 'artisan', prenom: co.first || '', email: co.mail || compte.email, tel: toE164(co.tel) };
   const forfait = String(compte.forfait || '').toLowerCase();
   const tier = Number(etat.tier) || 1;
-  const achatsActifs = forfait === 'pro' || forfait === 'premium' || (!compte.forfait && tier >= 2) || !!etat.options?.factures_achat;
+  const achatsActifs = forfait === 'pro' || forfait === 'premium' || (!compte.forfait && tier >= 2) || !!etat.options?.factures_achat || !!compte.test_freelance_id;
   const depuis = m.dernier_releve ? new Date(m.dernier_releve) : new Date(Date.now() - 86400000);
   const debut = new Date();
 
@@ -144,9 +144,9 @@ export default async function handler(req, res) {
   for (let i = 0; i < boites.length; i += 4) {
     await Promise.all(boites.slice(i, i + 4).map(async (m) => {
       try {
-        const compte = (await sb(`map_comptes?cle=eq.${encodeURIComponent(m.compte_cle)}&select=cle,nom,email,cree_le,forfait,abonnement_statut,etat`))[0];
+        const compte = (await sb(`map_comptes?cle=eq.${encodeURIComponent(m.compte_cle)}&select=cle,nom,email,cree_le,essai_fin,test_freelance_id,forfait,abonnement_statut,etat`))[0];
         if (!compte) return;
-        const enEssai = Date.now() < new Date(compte.cree_le).getTime() + 7 * 86400000;
+        const enEssai = Date.now() < (compte.essai_fin ? new Date(compte.essai_fin).getTime() : new Date(compte.cree_le).getTime() + 7 * 86400000);
         if (!ABONNE.includes(compte.abonnement_statut) && !enEssai) { resultats.push({ cle: m.compte_cle, ignore: 'pas abonné' }); return; }
         resultats.push({ cle: m.compte_cle, ...(await traiterCompte(m, compte)) });
       } catch (e) {

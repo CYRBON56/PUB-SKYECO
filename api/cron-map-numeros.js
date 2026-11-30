@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   try {
     const numeros = await sb('map_numeros?select=*').then((r) => r.json());
     const cles = numeros.map((n) => n.compte_cle).filter(Boolean);
-    const comptes = cles.length ? await sb(`map_comptes?cle=in.(${cles.map(encodeURIComponent).join(',')})&select=cle,nom,cree_le,abonnement_statut,etat`).then((r) => r.json()) : [];
+    const comptes = cles.length ? await sb(`map_comptes?cle=in.(${cles.map(encodeURIComponent).join(',')})&select=cle,nom,cree_le,essai_fin,abonnement_statut,etat`).then((r) => r.json()) : [];
     const parCle = Object.fromEntries(comptes.map((c) => [c.cle, c]));
     const maj = (numero, champs) => (simu ? null : sb(`map_numeros?numero=eq.${encodeURIComponent(numero)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(champs) }));
 
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
         continue;
       }
       if (n.statut === 'abonne') { await reprendre('abonnement arrêté'); continue; }
-      if (maintenant > new Date(c.cree_le).getTime() + (ESSAI_JOURS + GRACE_JOURS) * JOUR) await reprendre('essai gratuit terminé');
+      if (maintenant > (c.essai_fin ? new Date(c.essai_fin).getTime() : new Date(c.cree_le).getTime() + ESSAI_JOURS * JOUR) + GRACE_JOURS * JOUR) await reprendre('essai gratuit terminé');
     }
 
     const libres = numeros.filter((n) => n.statut === 'libre').length + journal.filter((j) => j.includes('de nouveau libre')).length;

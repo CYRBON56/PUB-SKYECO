@@ -166,7 +166,7 @@ function luhn(s){let sum=0;for(let i=0;i<s.length;i++){let d=+s[s.length-1-i];if
 function vSignup(){
  const c=S.co;
  $('app').innerHTML=loginHTML()+`
- <h1>Créez votre assistant</h1><p class="sub">2 minutes. 7 jours d'essai gratuit, sans carte bancaire.</p>
+ <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit, sans carte bancaire."}</p>
  <div class="card">
   <label>Numéro de SIRET <small>(facultatif, il remplit le reste pour vous)</small></label>
   <div class="inl"><input id="siret" inputmode="numeric" placeholder="14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
@@ -331,6 +331,7 @@ const CONN=[
  {id:'docs',ico:'📁',name:()=>S.docs&&S.docs.prov?'Documents : '+S.docs.prov:'Documents (Dropbox ou Google Drive)',desc:'Ranger devis, factures, mails et photos par client, avec un journal',imp:true},
  {id:'cal',ico:'📅',name:()=>'Agenda (Google, Outlook)',desc:'Rendez-vous, visites, rappels'},
  {id:'bank',ico:'🏦',name:()=>'Paiement des acomptes (votre banque)',desc:'RIB et lien de paiement envoyés au client à la signature'},
+ {id:'tel',ico:'📞',name:()=>'Secrétaire téléphonique',desc:'Elle répond à votre place quand vous ne décrochez pas',imp:true},
  {id:'sms',ico:'💬',name:()=>'SMS et WhatsApp',desc:'Valider les devis depuis votre téléphone'},
  {id:'fb',ico:'📘',name:()=>'Facebook et Instagram',desc:'Publications, messages, publicités',tier:'Pro'},
  {id:'tt',ico:'🎵',name:()=>'TikTok',desc:'Vidéos de chantier',tier:'Pro'},
@@ -363,11 +364,17 @@ function choisirTier(boxId,key,val,apres){
 // clairement plutôt que de laisser croire à une connexion qui n'existe pas.
 // Pour IONOS, on donne quand même les vrais paramètres techniques (utiles
 // si l'artisan veut configurer cette boîte ailleurs en attendant).
-function instrMail(prov){
- const base='⚠️ Je ne lis pas encore automatiquement cette messagerie pour l\'instant (cette fonction est en cours de construction) : rien ne sera trié ni envoyé avant que ce soit prêt. Votre choix est noté pour être branché en priorité dès que ce sera possible.';
- if(prov==='IONOS')return `<p class="hint" style="background:#FEF3C7;color:#92400E;padding:10px;border-radius:10px">${base}</p><p class="hint">En attendant, si besoin pour une autre configuration : serveur IMAP <code>imap.ionos.fr</code> (port 993, SSL), serveur SMTP <code>smtp.ionos.fr</code> (port 465, TLS). Le mot de passe est celui défini à la création de cette adresse e-mail dans votre Espace Client IONOS — pas forcément celui de connexion à l'Espace Client lui-même ; vous pouvez le réinitialiser depuis « Modifier le mot de passe du compte de messagerie » dans votre Espace Client si besoin.</p>`;
- return `<p class="hint" style="background:#FEF3C7;color:#92400E;padding:10px;border-radius:10px">${base}</p>`;
-}
+const MAIL_AIDE={
+ Gmail:"Gmail : activez la <b>validation en 2 étapes</b> sur votre compte Google, puis ouvrez <a href='https://myaccount.google.com/apppasswords' target='_blank' rel='noopener'>myaccount.google.com/apppasswords</a>, tapez « Mon Assistant Pro » et copiez le code de 16 lettres.",
+ IONOS:"IONOS : utilisez le mot de passe de cette adresse mail (celui défini dans votre Espace Client IONOS, rubrique E-mail), pas celui de l'Espace Client.",
+ Orange:"Orange : utilisez le mot de passe de votre adresse Orange (Espace client › Messagerie › Sécurité).",
+ Free:"Free : utilisez le mot de passe de votre adresse Free.",
+ SFR:"SFR : utilisez le mot de passe de votre adresse SFR.",
+ Yahoo:"Yahoo : Sécurité du compte › « Générer un mot de passe d'application ».",
+ iCloud:"iCloud : sur account.apple.com › Connexion et sécurité › « Mots de passe pour applications ».",
+ Outlook:"Outlook / Hotmail : Microsoft n'accepte plus les codes d'application pour lire les mails depuis un autre service. Ce branchement arrive bientôt ; en attendant, vous pouvez transférer vos mails vers une adresse Gmail ou IONOS.",
+ Autre:"Indiquez le serveur IMAP de votre messagerie (votre fournisseur le donne dans son aide) et le mot de passe de l'adresse mail."};
+function instrMail(prov){return `<p class="hint">${MAIL_AIDE[prov]||MAIL_AIDE.Autre}</p>${prov==='Outlook'?'':`<label>Adresse mail</label><input id="mEmail" type="email" value="${esc(S.mailEmail||(S.co&&S.co.mail)||'')}" placeholder="contact@monentreprise.fr"><label>${prov==='Gmail'||prov==='Yahoo'||prov==='iCloud'?"Code d'application":'Mot de passe de la messagerie'}</label><input id="mCode" type="password" autocomplete="off" placeholder="••••••••">${prov==='Autre'?`<label>Serveur IMAP</label><input id="mHote" placeholder="imap.monfournisseur.fr">`:''}`}`}
 function majInstrMail(){const e=document.getElementById('mInstr');if(e)e.innerHTML=instrMail(S.bot.mail||'Gmail')}
 function pillConn(id){
  const v=S.conn[id];
@@ -399,14 +406,15 @@ function vConn(){
  <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
 }
 function connect(id){
+ if(id==='tel')return telConnect();
  const c=CONN.find(x=>x.id===id);const nm=c.name();let body='';
  const soft=S.bot.soft;
  if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
  else if(id==='soft'&&['Evoliz','Axonaut','Sellsy'].includes(soft))body=`<p class="sub">Vous allez être redirigé vers ${soft} pour autoriser l'accès.</p><ol><li>Connectez-vous à votre compte ${soft}.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
- else if(id==='soft')body=`<p class="sub">Facturation intégrée : je fais vos devis et factures, prêts à être synchronisés avec Pennylane quand vous l'ouvrirez. Ajoutez votre logo et vos mentions.</p><label>Mentions de bas de devis <small>(assurance décennale, conditions de paiement)</small></label><textarea id="tok" rows="3" placeholder="Ex. Assurance décennale n°… Acompte de 30 % à la commande."></textarea>`;
- else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Choisissez votre messagerie.</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr">${['Gmail','Outlook','IONOS','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div><label>Pubs et newsletters</label><select id="mrPub"><option value="purge30">Les ranger dans « À supprimer », effacées au bout de 30 jours</option><option value="archive">Les archiver dans « Promotions »</option><option value="trash">Les mettre à la corbeille</option><option value="none">Ne rien faire</option></select>
-<label>Spams</label><select id="mrSpam"><option value="trash">Les mettre à la corbeille</option><option value="spam">Les déplacer dans « Spam »</option><option value="none">Ne rien faire</option></select>
-<p class="hint">🛡️ Clients, fournisseurs et contacts habituels ne sont jamais touchés. Rien n'est effacé tout de suite : « À supprimer » et la corbeille se vident seuls au bout de 30 jours, et vous recevez un récap chaque semaine pour repêcher un mail si besoin. Chaque mail envoyé en votre nom apparaît dans vos messages envoyés.</p>`}
+ else if(id==='soft')body=factuForm();
+ else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${S.tier>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
+${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Pennylane › Paramètres : elle se termine par @suppliers.pennylane.com)</small></label><input id="mPl" type="email" value="${esc(S.plAchats||'')}" placeholder="xxxx@suppliers.pennylane.com">`:''}
+<p class="hint">🔒 Lecture seule : je ne supprime, ne déplace et ne marque rien comme lu. Votre code est chiffré et ne s'affiche jamais. Vous pouvez le révoquer à tout moment depuis votre messagerie.</p><div id="mErr"></div>`}
  else if(id==='docs'){const D=S.docs||{};body=`<p class="sub">Je range automatiquement vos documents dans <b>votre</b> espace : ils restent à vous, même si vous arrêtez l'abonnement.</p>
 <label>Votre espace de stockage</label><select id="dProv">${['Dropbox','Google Drive'].map(o=>`<option ${D.prov===o?'selected':''}>${o}</option>`).join('')}</select>
 <p class="hint">Pas encore de compte ? Ils sont gratuits pour commencer : <a href="https://www.dropbox.com/basic" target="_blank" rel="noopener">Dropbox</a> (2 Go) ou <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a> (15 Go, partagés avec Gmail). Vous passerez à l'offre payante seulement si vous manquez de place.</p>
@@ -449,7 +457,18 @@ async function doConn(id){
   }
   return
  }
- if(id==='mail'&&$('mrPub')){S.mailRules={prov:S.bot.mail||'Gmail',pub:$('mrPub').value,spam:$('mrSpam').value};save()}
+ if(id==='mail'){
+  const prov=S.bot.mail||'Gmail';
+  if(prov==='Outlook'){S.conn.mail='attente';save();closeM();vConn();return}
+  if(!S.cle){$('mErr').innerHTML='<div class="err">Démarrez d\'abord votre essai gratuit : vous pourrez brancher votre messagerie juste après, dans vos connexions.</div>';return}
+  const email=($('mEmail').value||'').trim(),code=($('mCode').value||'').trim(),hote=$('mHote')?$('mHote').value.trim():'',pl=$('mPl')?$('mPl').value.trim():'';
+  if(!email||!code){$('mErr').innerHTML='<div class="err">Indiquez l\'adresse mail et le code.</div>';return}
+  $('mErr').innerHTML='<div class="hint">Connexion à votre messagerie…</div>';
+  const r=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connecter',cle:S.cle,fournisseur:prov==='Autre'?'':prov,email,code,hote})}).then(x=>x.json()).catch(()=>null);
+  if(!r||!r.ok){$('mErr').innerHTML=`<div class="err">${esc((r&&r.erreur)||'Connexion impossible, réessayez.')}</div>`;return}
+  if(pl){const r2=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reglages',cle:S.cle,pennylane_achats:pl})}).then(x=>x.json()).catch(()=>null);if(!r2||!r2.ok){$('mErr').innerHTML=`<div class="err">Messagerie connectée ✓ mais ${esc((r2&&r2.erreur)||"l'adresse Pennylane n'a pas été enregistrée")}.</div>`;S.conn.mail=true;S.mailEmail=email;save();return}S.plAchats=pl}
+  S.conn.mail=true;S.mailEmail=email;save();closeM();vConn();log('📬','Messagerie connectée : '+email);return
+ }
  if(id==='docs'&&$('dProv')){S.docs={prov:$('dProv').value};save()}
  if(id==='bank'){const iban=$('pIban').value.replace(/\s+/g,'').toUpperCase(),link=$('pLink').value.trim(),pct=parseFloat($('pPct').value);
   if(iban&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)){$('pErr').innerHTML='<div class="err">IBAN invalide.</div>';return}
@@ -470,9 +489,10 @@ async function doConn(id){
   }
   // Facturation intégrée à Mon Assistant Pro (pas de logiciel externe cité) :
   // c'est une fonctionnalité réelle de l'application, pas une fausse connexion.
-  if($('tok'))S.mentionsDevis=$('tok').value;save();
+  const man=factuLire();
+  if(man.length){S.conn.soft='attente';save();$('fErr').innerHTML='<div class="err">Enregistré. Pour envoyer de vrais devis, il manque encore : '+man.join(', ')+'.</div>';return}
   $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
-  await wait(600);S.conn.soft=true;save();closeM();vConn();return
+  await wait(400);S.conn.soft=true;save();closeM();vConn();return
  }
  // Tout le reste (mail, docs, agenda, SMS, réseaux sociaux, Google Ads…) :
  // aucun branchement technique réel pour l'instant. On enregistre les
@@ -493,6 +513,66 @@ const BANK_HINT={
  'Crédit Agricole':"Le Crédit Agricole propose l'encaissement en ligne avec Up2pay : demandez-le à votre conseiller, puis collez votre lien ci-dessous.",
  'Je préfère le virement seul':"Pas de lien : le client recevra seulement votre IBAN pour faire un virement."};
 function bankHint(){const b=$('pBank');if(!b)return;$('pHint').textContent=BANK_HINT[b.value]||"Demandez à votre conseiller sa solution de lien de paiement, ou créez un lien gratuit chez SumUp, Stripe ou PayPal, puis collez-le ci-dessous. Sinon, l'IBAN suffit.";}
+/* Logiciel de devis intégré : questionnaire « Mes devis » (logo + mentions légales obligatoires) */
+const FACTU_OBLIG={raison:"le nom de l'entreprise",adresse:"l'adresse",siret:'le SIRET',assureur:"l'assureur décennale",contrat:'le n° de contrat décennale',zone:'la zone couverte par la décennale',mediateur_nom:'le médiateur de la consommation',mediateur_site:'le site du médiateur'};
+function factuManquants(f){const m=Object.entries(FACTU_OBLIG).filter(([k])=>!String(f[k]||'').trim()).map(([,v])=>v);if(!f.franchise&&!String(f.tva_intra||'').trim())m.push('le n° de TVA intracommunautaire (ou « TVA non applicable »)');if(['SARL','EURL','SAS','SASU','SA'].includes(f.forme)&&!String(f.capital||'').trim())m.push('le capital social');return m}
+function factuForm(){
+ const co=S.co||{},F=Object.assign({raison:co.name||'',adresse:co.addr||'',siret:co.siret||'',tel:co.tel||'',email:co.mail||'',validite:30,acompte:30},S.factu||{});
+ const ch=(k,lab,ph,aide)=>`<label>${lab}${aide?` <small>(${aide})</small>`:''}</label><input id="f_${k}" value="${esc(F[k]??'')}" placeholder="${esc(ph||'')}">`;
+ return `<p class="sub">Je fais vos devis moi-même, avec <b>toutes les mentions obligatoires</b> du bâtiment. Remplissez une seule fois : elles s'ajouteront à chaque devis.</p>
+ <label>Votre logo <small>(facultatif, PNG ou JPG)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
+ <b style="display:block;margin-top:10px">Votre entreprise</b>
+ ${ch('raison',"Nom de l'entreprise",'Plomberie Riou')}
+ <label>Forme juridique</label><select id="f_forme">${['Entreprise individuelle (EI)','Micro-entreprise','EURL','SARL','SASU','SAS','SA'].map(x=>{const v=x.replace(/ \(EI\)/,'').replace('Entreprise individuelle','EI');return`<option value="${v}" ${F.forme===v?'selected':''}>${x}</option>`}).join('')}</select>
+ ${ch('capital','Capital social (€)','10 000','société uniquement')}
+ ${ch('adresse','Adresse','12 rue des Lilas, 56400 Auray')}
+ ${ch('siret','SIRET','123 456 789 00012')}
+ ${ch('rcs','RCS ou Répertoire des métiers','RCS Lorient ou RM 56','facultatif')}
+ <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="f_franchise" style="width:auto" ${F.franchise?'checked':''}> TVA non applicable (franchise en base, art. 293 B du CGI)</label>
+ ${ch('tva_intra','N° de TVA intracommunautaire','FR12123456789')}
+ ${ch('tel','Téléphone','06 12 34 56 78')}${ch('email','E-mail (les clients vous répondent ici)','contact@exemple.fr')}
+ <b style="display:block;margin-top:10px">Assurance décennale <small style="font-weight:400">(obligatoire sur les devis du bâtiment)</small></b>
+ ${ch('assureur','Assureur','MAAF Pro')}${ch('contrat','N° de contrat','123456789')}${ch('zone','Zone géographique couverte','France métropolitaine')}
+ <b style="display:block;margin-top:10px">Médiateur de la consommation <small style="font-weight:400">(obligatoire pour les clients particuliers)</small></b>
+ ${ch('mediateur_nom','Nom du médiateur','CM2C','votre fédération ou votre assureur vous l\'indique')}${ch('mediateur_site','Site du médiateur','www.cm2c.net')}
+ <b style="display:block;margin-top:10px">Vos conditions</b>
+ ${ch('validite','Durée de validité du devis (jours)','30')}${ch('acompte','Acompte à la signature (%)','30','0 si aucun')}
+ ${ch('paiement','Conditions de paiement','Solde à réception de facture, par virement')}
+ ${ch('debut_travaux','Délai de démarrage habituel','Travaux sous 4 semaines après signature','facultatif')}
+ <label>Autres mentions <small>(facultatif)</small></label><textarea id="f_mentions_libres" rows="2" placeholder="Ex. Évacuation des déchets comprise.">${esc(F.mentions_libres||'')}</textarea>
+ <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="f_devis_payant" style="width:auto" ${F.devis_payant?'checked':''}> Mes devis sont payants</label>
+ ${S.cle?`<button class="btn sm light" type="button" onclick="factuApercu(this)">👁️ Voir un exemple de devis</button>`:''}
+ <p class="hint">Mentions ajoutées automatiquement : pénalités de retard, indemnité de 40 € (clients pros), droit de rétractation de 14 jours (contrat à domicile), « Bon pour accord » et signature électronique.</p><div id="fErr"></div>`}
+function factuLire(){const F=Object.assign({},S.factu||{});['raison','forme','capital','adresse','siret','rcs','tva_intra','tel','email','assureur','contrat','zone','mediateur_nom','mediateur_site','validite','acompte','paiement','debut_travaux','mentions_libres'].forEach(k=>{const e=$('f_'+k);if(e)F[k]=e.value.trim()});F.franchise=!!($('f_franchise')&&$('f_franchise').checked);F.devis_payant=!!($('f_devis_payant')&&$('f_devis_payant').checked);S.factu=F;save();return factuManquants(F)}
+function factuLogo(inp){const fi=inp.files&&inp.files[0];if(!fi)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/im.width,160/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);S.factu=Object.assign({},S.factu||{},{logo:c.toDataURL('image/jpeg',0.85)});save();$('f_logoPrev').innerHTML=`<img src="${S.factu.logo}" style="max-height:50px">`};im.src=rd.result};rd.readAsDataURL(fi)}
+async function factuApercu(b){factuLire();b.disabled=true;await syncEtat(true);const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'apercu',cle:S.cle})}).catch(()=>null);b.disabled=false;if(!r||!r.ok){$('fErr').innerHTML='<div class="err">Aperçu impossible pour le moment.</div>';return}const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}
+/* Envoi réel d'un devis par le logiciel intégré (api/map-devis) */
+function demanderContactClient(quote,canal){return new Promise(res=>{const box=document.createElement('div');box.className='devis';
+ box.innerHTML=`<b>${canal==='sms'?'Portable':'Adresse mail'} de ${esc(quote.client)} ?</b><input id="cc_${quote.id}" ${canal==='sms'?'type="tel" placeholder="06 12 34 56 78"':'type="email" placeholder="client@exemple.fr"'} style="width:100%;margin:8px 0"><input id="ca_${quote.id}" placeholder="Adresse du chantier (facultatif)" value="${esc(quote.adresse||quote.ville||'')}" style="width:100%;margin-bottom:8px"><button class="btn sm">Envoyer le devis</button>`;
+ $('msgs').appendChild(box);box.querySelector('button').onclick=()=>{const v=$('cc_'+quote.id).value.trim();if(!v)return;if(canal==='sms')quote.telephone=v;else quote.email=v;quote.adresse=$('ca_'+quote.id).value.trim();box.remove();res()}})}
+async function envoyerDevisIntegre(quote,canal){
+ const F=S.factu||{},man=factuManquants(F);
+ if(man.length){add("Avant d'envoyer un vrai devis, il me manque sur vos devis : "+man.join(', ')+'. Complétez « Devis et factures » dans vos connexions.','a');return false}
+ if(canal==='sms'?!quote.telephone:!quote.email)await demanderContactClient(quote,canal);
+ await syncEtat(true);
+ const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'envoyer',cle:S.cle,canal,devis:{client:quote.client,email:quote.email||'',telephone:quote.telephone||'',adresse:quote.adresse||'',ville:quote.adresse?'':(quote.ville||''),lignes:quote.lines,tva:quote.tva||20}})}).then(x=>x.json()).catch(()=>null);
+ if(!r||!r.ok){add((r&&r.erreur)||"L'envoi a échoué, réessayez dans un instant.",'a');return false}
+ quote.numero=r.numero;quote.lien=r.lien;quote.pdf=r.pdf;save();return true}
+/* Secrétaire téléphonique : numéro pris dans la réserve Skyeco (api/map-numero) */
+async function telConnect(){
+ $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Je prépare le numéro de votre secrétaire…</p>';$('ov').classList.add('on');
+ let r=null;if(S.cle)r=await fetch('/api/map-numero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle})}).then(x=>x.json()).catch(()=>null);
+ if(!r||(!r.ok&&!r.attente)){$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc((r&&r.erreur)||"Je n'arrive pas à préparer votre numéro pour le moment. Réessayez dans un instant.")}</p><div class="actions"><button class="btn" onclick="closeM()">Fermer</button></div>`;return}
+ if(r.attente){S.conn.tel='attente';save();$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc(r.message)}</p><div class="actions"><button class="btn" onclick="closeM();vConn()">D'accord</button></div>`;return}
+ S.telNum=r.numero;save();const brut=r.numero.replace(/^\+33/,'0'),code='**61*'+brut+'#';
+ $('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">Le numéro de votre secrétaire : <b style="font-size:20px">${esc(r.affiche)}</b></p>
+ <label>Voix de votre secrétaire</label><div class="tiers" id="vTiers" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['homme','👨 Voix d\'homme'],['femme','👩 Voix de femme']].map(([v,t])=>`<div class="tier ${(S.bot.voix||'homme')===v?'on':''}" data-v="${v}" onclick="choisirTier('vTiers','voix','${v}')">${t}</div>`).join('')}</div>
+ <p class="sub">Pour qu'elle réponde quand vous ne décrochez pas, activez le renvoi d'appel <b>depuis votre portable</b> :</p>
+ <ol><li>Tapez <code>${esc(code)}</code> puis appuyez sur Appeler.</li><li>Faites-vous appeler par un proche et ne décrochez pas : la secrétaire répond.</li></ol>
+ <a class="btn sm dark" href="tel:${encodeURIComponent(code)}">Activer le renvoi maintenant</a>
+ <p class="hint" style="margin-top:8px">Pour couper le renvoi : tapez <code>##61#</code> puis Appeler. Si vous ne vous abonnez pas après l'essai, pensez à le couper : ce numéro sera repris.</p>
+ <div class="actions"><button class="btn light" onclick="closeM()">Plus tard</button><button class="btn" onclick="S.conn.tel=true;save();closeM();vConn()">C'est fait</button></div>`;
+}
 function closeM(){$('ov').classList.remove('on')}
 $('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
 
@@ -500,7 +580,8 @@ $('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
 const TASKS=[
  {g:'Secrétariat',id:'devis',t:'Devis à la voix',d:'Vous dictez, je crée le client et le devis',n:v=>v.devis,tier:1},
  {g:'Secrétariat',id:'fact',t:'Factures et acomptes',d:"Dès qu'un devis est signé",n:v=>v.factures,tier:1},
- {g:'Secrétariat',id:'mails',t:'Tri des mails et résumé du matin',d:'Demandes de devis, urgences, à traiter',n:v=>30,tier:1},
+ {g:'Secrétariat',id:'mails',t:'Lecture des mails chaque matin + synthèse',d:'Demandes de devis, urgences, à traiter : le résumé du jour sur votre téléphone',n:v=>30,tier:1},
+ {g:'Secrétariat',id:'achats',t:"Factures d'achat envoyées à Pennylane",d:'Les PDF de vos fournisseurs, repérés dans vos mails, sans rien ressaisir',n:v=>Math.max(4,v.factures),tier:2},
  {g:'Secrétariat',id:'agenda',t:'Rendez-vous et rappels',d:'Créneaux proposés aux clients, rappel la veille',n:v=>v.rdv,tier:1},
  {g:'Commercial',id:'reldev',t:'Relance des devis non signés',d:'À 7 jours puis à 15 jours',n:v=>Math.round(v.devis*1.2),tier:1},
  {g:'Commercial',id:'relfac',t:'Relance des impayés',d:'Ton cordial, puis plus ferme',n:v=>Math.max(2,Math.round(v.factures*0.4)),tier:1},
@@ -565,7 +646,7 @@ function vQuote(){
  <div class="card"><h2 style="margin-top:0">Comparé à une embauche</h2><div class="vs"><div><small>Secrétaire à mi-temps</small><b>+ de 1 000 €/mois</b><small>charges comprises, 20 h par semaine</small></div><div class="g"><small>Votre assistant ${T.n}</small><b>${T.p} €/mois</b><small>disponible 24h/24, 7j/7</small></div></div></div>
  <div class="actions"><button class="btn light" onclick="go(3)">Modifier mes tâches</button><button class="btn" onclick="startTrial(${t})">${isFree()?'Activer mon compte offert':"Démarrer l'essai gratuit"}</button></div>`;
 }
-function startTrial(t){S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}
+function startTrial(t){if(S.ftest||S.testFL)t=3;S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}
 
 /* ---------- 6. tableau de bord ---------- */
 let tab='jour';
@@ -686,12 +767,13 @@ async function payer(b,seulMes){const mes=seulMes||!!($('abMes')&&$('abMes').che
  const r=await fetch('/api/map-abonnement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seulMes?{cle:S.cle,seulement_mise_en_service:true}:{cle:S.cle,forfait:S.tier||2,mise_en_service:mes})}).then(x=>x.json()).catch(()=>({}));
  if(r&&r.url){S.mesDemandee=mes;save();location.href=r.url;return}
  b.disabled=false;b.textContent='Réessayer';alert(r&&r.erreur||'Paiement indisponible pour le moment, réessayez.')}
-function blocAbonnement(left,T){if(isFree())return'';
+function blocAbonnement(left,T){if(isFree())return'';if(S.testFL)return`<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>🧪 Compte test freelance</b><p class="hint">Gratuit pendant 30 jours, toutes les fonctions du forfait Premium, sans paiement. Testez-le sur votre propre entreprise pour bien le présenter à vos clients.</p></div>`;
  if(S.abonne)return S.mes?'':`<div class="card" style="background:#F8FAFC"><b>🔌 Mise en service clé en main</b><p class="hint">On branche pour vous vos mails, votre logiciel de devis et votre téléphonie. 290 € HT, une seule fois.</p><button class="btn sm" onclick="payer(this,true)">Ajouter la mise en service</button></div>`;
  return `<div class="card" style="${left<=0?'background:#FEF2F2;border-color:#FCA5A5':'background:#FFF7ED;border-color:#FDBA74'}"><b>${left<=0?'⏰ Votre essai gratuit est terminé':'💳 Gardez votre assistant après l\'essai'}</b>
  <p class="hint">Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.</p>
  <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="abMes" style="width:auto;margin-top:3px"><span>Ajouter la <b>mise en service clé en main</b> (290 € HT, une seule fois) : on branche vos mails, votre logiciel de devis et votre téléphonie.</span></label>
  <button class="btn" onclick="payer(this)">S'abonner — ${T.p} € HT / mois</button></div>`}
+(function(){const m=location.search.match(/[?&]ftest=([a-f0-9]{32,})/);if(m){S.ftest=m[1];delete S.ref;try{localStorage.removeItem('map_ref')}catch(e){}save();history.replaceState(null,'',location.pathname)}if(S.ftest||S.testFL)delete S.ref})();
 (function(){const m=location.search.match(/[?&]cle=([a-f0-9]{20,})/);if(m){S.cle=m[1];save();history.replaceState(null,'',location.pathname)}})();
 let D=null,Dload=false;
 /* ===== Comptes : connexion par code e-mail, état sauvegardé (15/11/2026) ===== */
@@ -701,7 +783,8 @@ function etatPropre(){const e=JSON.parse(JSON.stringify(S));delete e.cle;return 
 function syncEtat(now){if(!S.cle||S.step<5)return Promise.resolve();clearTimeout(_syncT);if(now)return rpcP('map_etat_sauver',{p_cle:S.cle,p_etat:etatPropre()}).catch(()=>{});_syncT=setTimeout(()=>{rpcP('map_etat_sauver',{p_cle:S.cle,p_etat:etatPropre()}).catch(()=>{})},1500);return Promise.resolve()}
 async function restaurer(cle){try{const r=await rpcP('map_etat_lire',{p_cle:cle});if(r&&r.etat){const keep=S.cle;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,r.etat);S.cle=cle||keep;if(!S.step||S.step<5)S.step=5;localStorage.setItem(KEY,JSON.stringify(S));render();return true}}catch(e){}return false}
 if(S.cle&&(!S.step||S.step<5))restaurer(S.cle);
-async function creerCompteServeur(){if(S.cle)return;try{const r=await rpcP('map_compte_creer',{p_siret:S.co.siret||'',p_nom:S.co.name||'',p_email:S.co.mail||'',p_etat:etatPropre()});if(r&&r.ok){S.cle=r.cle;save()}else if(r&&r.existe){S.compteExiste=true;save()}}catch(e){}}
+async function creerCompteServeur(){if(S.cle)return;try{const r=await rpcP('map_compte_creer',{p_siret:S.co.siret||'',p_nom:S.co.name||'',p_email:S.co.mail||'',p_etat:etatPropre()});if(r&&r.ok){S.cle=r.cle;save();if(S.ftest)await activerTestFreelance()}else if(r&&r.existe){S.compteExiste=true;save()}}catch(e){}}
+async function activerTestFreelance(){try{const r=await fetch('/api/map-test-freelance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle,jeton:S.ftest})}).then(x=>x.json());if(r&&r.ok){S.testFL=true;S.essaiFin=r.essai_fin;S.feed=S.feed||[];S.feed.unshift(['🧪','Compte test freelance activé : 30 jours, toutes les fonctions'])}else if(r&&r.erreur){(S.feed=S.feed||[]).unshift(['⚠️',r.erreur])}}catch(e){}delete S.ftest;save();if(S.step>=5&&typeof render==='function')render()}
 function loginHTML(){return`<div class="card" id="loginBox" style="background:#EEF2FF;border-color:#C7D2FE"><b>Déjà un compte ? Connectez-vous</b><p class="hint">Entrez l'e-mail de votre compte : je vous envoie un code à 6 chiffres.</p>
  <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgMail" type="email" autocomplete="email" placeholder="votre@email.fr" style="flex:1;min-width:200px"><button class="btn sm dark" onclick="loginCode(this)">Recevoir mon code</button></div>
  <div id="lgStep2" style="display:none;margin-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres" style="flex:1;min-width:160px;letter-spacing:4px;font-size:18px" onkeydown="if(event.key==='Enter')loginOk(this)"><button class="btn sm" onclick="loginOk(this)">Se connecter</button></div></div>
@@ -887,9 +970,9 @@ function vDocs(p){
 }
 function vDash(){
  document.body.classList.add('dash');{const d=$('btnDeco');if(d)d.style.display=''}appliquerFond();
- const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=new Date(d.getTime()+7*864e5);
+ const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=S.essaiFin?new Date(S.essaiFin):new Date(d.getTime()+7*864e5);
  const left=Math.max(0,Math.ceil((end-Date.now())/864e5));
- $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`essai gratuit : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
+ $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`${S.testFL?'🧪 compte test freelance':'essai gratuit'} : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
  <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()">${l}</button>`).join('')}</div>
  <div style="text-align:right;margin:-4px 0 8px"><a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
  <div id="pane"></div>`;
@@ -898,7 +981,7 @@ function vDash(){
  if(tab==='mkt'&&D){vMktR(p);return}
  if(tab==='jour')vJour(p);
  else if(tab==='chat'){
-  p.innerHTML=`<div class="chat"><div class="msgs" id="msgs"></div><div id="pjZone"></div><div class="chatin"><input type="file" id="pjInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="onFichierChoisi(this)"><button class="btn sm light" id="pjBtn" type="button" title="Joindre un document (devis, facture, photo…)" onclick="$('pjInput').click()">📎</button><input id="q" placeholder="Dictez votre devis…"><button class="btn sm light" id="micBtn" type="button" title="Parler au lieu d'écrire">🎤</button><button class="btn sm" onclick="send()">Envoyer</button></div></div><p class="hint">Essayez : « Devis pour Mme Le Gall à Vannes, terrasse 30 m² à 90 € le m², et 500 € de préparation ». Avec vos produits : « Devis pour M. Durand à Auray, 12 RES-EPDM-25 ». Vous pouvez aussi joindre 📎 un document (devis reçu, facture, photo de chantier…) et poser une question dessus.</p>`;
+  p.innerHTML=`<button class="btn" type="button" id="chantierBtn" onclick="modeChantier()" style="width:100%;margin-bottom:10px;padding:14px;font-size:16px">🎤 Je suis chez un client : je dicte le devis</button><div class="chat"><div class="msgs" id="msgs"></div><div id="pjZone"></div><div class="chatin"><input type="file" id="pjInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="onFichierChoisi(this)"><button class="btn sm light" id="pjBtn" type="button" title="Joindre un document (devis, facture, photo…)" onclick="$('pjInput').click()">📎</button><input id="q" placeholder="Dictez votre devis…"><button class="btn sm light" id="micBtn" type="button" title="Parler au lieu d'écrire">🎤</button><button class="btn sm" onclick="send()">Envoyer</button></div></div><p class="hint">Essayez : « Devis pour Mme Le Gall à Vannes, terrasse 30 m² à 90 € le m², et 500 € de préparation ». Avec vos produits : « Devis pour M. Durand à Auray, 12 RES-EPDM-25 ». Vous pouvez aussi joindre 📎 un document (devis reçu, facture, photo de chantier…) et poser une question dessus.</p>`;
   add('Je vous écoute. Dictez-moi ce qui doit apparaître dans le devis : je le prépare, vous vérifiez, puis vous l\'envoyez. Vous pouvez aussi joindre 📎 un document et me poser une question dessus.','a');
   $('q').onkeydown=e=>{if(e.key==='Enter')send()};
   initMic();
@@ -982,12 +1065,22 @@ function renderDevisBox(quote){
  ok.onclick=async()=>{ok.parentElement.remove();if(quote.pennylane){await envoyerPennylaneReel(quote)}else{await confirmerEnvoi(quote,quote.canal||'mail')}};
  ed.onclick=()=>{$('q').focus();say('Dites-moi ce qu\'il faut changer : une ligne, un prix, une remise, la TVA… je mets le devis à jour.')};
 }
+async function creerDansPennylane(quote){
+ if(!quote.email)await demanderContactClient(quote,'mail');
+ await say('Je crée le devis dans Pennylane…',300);
+ const r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_creer_pennylane:true,siret:(S.co&&S.co.siret)||'',client:quote.client,email:quote.email,adresse:quote.adresse||'',ville:quote.ville||'',lignes:quote.lines,tva:quote.tva||20})}).then(x=>x.json()).catch(()=>null);
+ if(r&&r.success){quote.pennylane=true;quote.pennylane_id=r.pennylane_id;quote.numero=r.numero;quote.statut=r.envoye?'envoye':'brouillon';save();add(r.reponse,'s');log('📄','Devis Pennylane '+(r.numero||'')+' : '+afficheNom(quote));return 'ok'}
+ add((r&&r.error)||'Pennylane ne répond pas.','a');return r&&r.repli?'repli':'echec'}
 async function confirmerEnvoi(quote,canal){
+ if(!S.cle){add('Créez votre compte pour envoyer de vrais devis.','a');return}
+ if(S.bot.soft==='Pennylane'&&S.conn.soft===true&&canal!=='sms'){const p=await creerDansPennylane(quote);if(p==='ok')return;if(p!=='repli')return;await say("J'utilise le logiciel de devis intégré à la place.",300)}
+ if(!(await envoyerDevisIntegre(quote,canal)))return;
  quote.statut='envoye';quote.canal=canal;
  S.pending=(S.pending||[]).filter(x=>x!==afficheNom(quote));save();
  const ht=devisHT(quote),tva=quote.tva||20,ttc=ht*(1+tva/100);
  const parSms=canal==='sms';
- add('Devis envoyé '+(parSms?'par SMS ✓':'par mail avec signature électronique ✓'),'s');
+ add('Devis '+(quote.numero||'')+' envoyé '+(parSms?'par SMS ✓':'par mail avec signature électronique ✓'),'s');
+ if(quote.pdf){const a=document.createElement('a');a.href=quote.pdf;a.target='_blank';a.rel='noopener';a.className='btn sm light';a.style.alignSelf='flex-start';a.textContent='📄 Voir le PDF envoyé';$('msgs').appendChild(a)}
  log('📄','Devis envoyé : '+afficheNom(quote)+' ('+eur(ttc)+' TTC)');
  await say((parSms?'Le client a reçu le devis par SMS avec un lien pour le signer.':"Le client a reçu le devis par mail avec le bouton « Signer mon devis ».")+" Je le relancerai dans 7 jours s'il n'a pas signé."+(S.pay?" Dès qu'il signe, il reçoit la demande d'acompte de "+S.pay.pct+" % ("+eur(ttc*S.pay.pct/100)+")"+(S.pay.link?" avec votre lien de paiement.":" avec votre IBAN."):""));
  const num='F-'+new Date().getFullYear()+'-'+String(S.docs.length+1).padStart(3,'0');
@@ -1020,8 +1113,12 @@ async function traiterSansIA(q){
  renderDevisBox(quote);
  log('📝','Brouillon de devis créé : '+afficheNom(quote));S.pending=(S.pending||[]).concat([afficheNom(quote)]);save();
 }
+let HIST=[];
+function modeChantier(){add("Je vous écoute. Décrivez le chantier comme à un collègue : le nom du client, ce qu'il faut faire, les mesures (ex. « M. Durand à Auray, une haie à tailler, 20 mètres de long sur 3 mètres de haut, avec évacuation des déchets »). Je calcule les quantités, je reprends vos prix, et je vous demande ceux qui me manquent.",'a');const b=$('micBtn');if(b&&b.style.display!=='none'&&!_recoEcoute)b.click();else $('q').focus()}
+function retenirPrix(np){(np||[]).forEach(([n,pr,u])=>{if(S.products.some(x=>x.name.toLowerCase()===String(n).toLowerCase()))return;let c=String(n).normalize('NFD').replace(/[^A-Za-z0-9 ]/g,'').trim().toUpperCase().split(/\s+/).slice(0,2).join('-').slice(0,14)||'PRIX';let k=c,i=2;while(S.products.some(x=>x.code===k))k=c+'-'+i++;S.products.push({code:k,name:n,price:pr,unit:u||'u',stock:0,min:0});log('💶','Prix retenu : '+n+' – '+eur(pr)+' / '+(u||'u'))});save()}
 async function send(){
  const q=$('q').value.trim();if(!q)return;$('q').value='';add(q,'u');
+ const histo=HIST.slice(-12);HIST.push({role:'user',content:q});
  if(_pj){await demanderSurDocument(q);return}
  let r=null;
  try{
@@ -1029,10 +1126,14 @@ async function send(){
    message:q,
    devis:S.quotes.map(dv=>({id:dv.id,client:dv.client,ville:dv.ville||'',ttc:devisHT(dv)*(1+(dv.tva||20)/100),tva:dv.tva||20,statut:dv.statut})),
    produits:S.products.map(p=>({code:p.code,name:p.name,price:p.price,unit:p.unit})),
-   siret:(S.co&&S.co.siret)||''
+   siret:(S.co&&S.co.siret)||'',
+   historique:histo
   })}).then(x=>x.json());
  }catch(e){r=null}
  if(!r||!r.success){await traiterSansIA(q);return}
+ if(r.reponse)HIST.push({role:'assistant',content:r.reponse});
+ if(r.nouveaux_prix&&r.nouveaux_prix.length)retenirPrix(r.nouveaux_prix);
+ if(r.action==='creer_devis')HIST=[];
 
  if(r.action==='creer_devis'){
   const lignes=r.lignes&&r.lignes.length?r.lignes:parseDevis(q).lines;

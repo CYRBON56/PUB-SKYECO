@@ -221,9 +221,38 @@ function signup(){
 const SOFTS=['Pennylane','Evoliz','Axonaut','Sellsy','Tiime','Obat','Aucun logiciel','Autre'];
 function vBot(){
  $('app').innerHTML=`<h1>Faisons connaissance</h1><p class="sub">Votre assistant vous pose quelques questions pour s'adapter à votre entreprise.</p>
- <div class="chat"><div class="msgs" id="msgs"></div><div class="chips" id="chips"></div></div>
+ <div class="chat"><div class="msgs" id="msgs"></div><div class="chips" id="chips"></div><div id="botMic" style="padding:8px 12px 12px;display:none"><button class="btn sm light" type="button" id="botMicBtn" onclick="botEcouter()" style="width:100%">🎤 Répondre à la voix</button></div></div>
  <div class="actions"><button class="btn light" onclick="go(0)">Retour</button><button class="btn" id="nx" onclick="go(2)" disabled>Continuer</button></div>`;
+ if(window.SpeechRecognition||window.webkitSpeechRecognition)$('botMic').style.display='';
  runBot();
+}
+/* Réponse à la voix pendant « Faisons connaissance » : on écoute, puis on choisit le bouton
+   qui correspond le mieux à ce qui a été dit (ou on remplit le nombre demandé). */
+let _botReco=null,_botEcoute=false;
+const _norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ');
+const _NOMBRES={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+function botRepondre(dit){
+ const box=$('chips');if(!box)return;const n=_norm(dit);
+ const nb=$('nb');
+ if(nb){const m=n.match(/\d+/);let v=m?parseInt(m[0]):null;if(v==null)for(const w of n.split(' '))if(w in _NOMBRES){v=_NOMBRES[w];break}
+  if(v==null){add('« '+dit+" » : je n'ai pas entendu de nombre — redites-le, par exemple « dix ».",'a');return}nb.value=v;$('nbok').click();return}
+ const VIDES=['les','des','une','pour','avec','votre','vous','mes','mon','suis','que','qui','dans','sur','pas','est','plus','tout','tous','fais','fait','aussi'];const utile=w=>w.length>2&&!VIDES.includes(w);
+ const mots=n.split(' ').filter(utile);
+ const btns=[...box.querySelectorAll('button')].filter(b=>b.textContent.trim()!=='Valider');
+ const score=b=>{const l=_norm(b.textContent).split(' ').filter(utile);return l.filter(w=>mots.some(m=>m.startsWith(w.slice(0,5))||w.startsWith(m.slice(0,5)))).length};
+ const notes=btns.map(b=>[b,score(b)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ if(!notes.length){add('« '+dit+" » : je n'ai pas trouvé la réponse correspondante — redites-le ou touchez un bouton.",'a');return}
+ const valider=[...box.querySelectorAll('button')].find(b=>b.textContent.trim()==='Valider');
+ if(valider){notes.forEach(x=>x[0].click());valider.click()}else notes[0][0].click();
+}
+function botEcouter(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const b=$('botMicBtn');if(!SR||!b)return;
+ if(_botEcoute&&_botReco){_botReco.stop();return}
+ _botReco=new SR();_botReco.lang='fr-FR';_botReco.interimResults=false;_botReco.maxAlternatives=1;
+ _botReco.onresult=e=>{botRepondre(e.results[0][0].transcript)};
+ _botReco.onend=()=>{_botEcoute=false;b.textContent='🎤 Répondre à la voix';b.classList.remove('dark')};
+ _botReco.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')add("Le micro est bloqué pour ce site : autorisez-le (cadenas à côté de l'adresse), puis réessayez.",'a')};
+ try{_botEcoute=true;b.textContent='🔴 Je vous écoute… (touchez pour arrêter)';b.classList.add('dark');_botReco.start()}catch(err){_botEcoute=false}
 }
 function add(t,w){const d=document.createElement('div');d.className='m '+w;d.textContent=t;$('msgs').appendChild(d);d.scrollIntoView({block:'nearest'});return d}
 let _reco=null,_recoEcoute=false,_recoErreur=false;

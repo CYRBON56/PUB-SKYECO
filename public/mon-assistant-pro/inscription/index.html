@@ -170,8 +170,8 @@ function vSignup(){
  $('app').innerHTML=loginHTML()+`
  <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit, sans carte bancaire."}</p>
  <div class="card">
-  <label>Numéro de SIRET <small>(facultatif, il remplit le reste pour vous)</small></label>
-  <div class="inl"><input id="siret" inputmode="numeric" placeholder="14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
+  <label>SIREN (9 chiffres) ou SIRET (14 chiffres) <small>(facultatif, il remplit le reste pour vous)</small></label>
+  <div class="inl"><input id="siret" inputmode="numeric" placeholder="9 ou 14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
   <div id="sirmsg"></div>
   <label>Nom de l'entreprise</label><input id="name" value="${esc(c.name)}" placeholder="Ex. RMS EcoSky">
   <label>Adresse</label><input id="addr" value="${esc(c.addr)}">
@@ -190,14 +190,14 @@ function vSignup(){
 }
 async function lookup(){
  const v=$('siret').value.replace(/\s/g,'');const m=$('sirmsg');
- if(!/^\d{14}$/.test(v)){m.innerHTML='<div class="err">Le SIRET doit faire 14 chiffres.</div>';return}
+ if(!/^(\d{9}|\d{14})$/.test(v)){m.innerHTML='<div class="err">Tapez le SIREN (9 chiffres) ou le SIRET (14 chiffres).</div>';return}
  if(!luhn(v)&&!v.startsWith('356000000'))m.innerHTML='<div class="err">Ce numéro semble incorrect, vérifiez-le.</div>';
  m.innerHTML='<div class="hint">Recherche en cours…</div>';
  try{
   const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+v);const j=await r.json();const e=j.results&&j.results[0];
   if(!e)throw 0;
-  const et=(e.matching_etablissements&&e.matching_etablissements[0])||e.siege||{};
-  $('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';
+  const et=(v.length===9?e.siege:(e.matching_etablissements&&e.matching_etablissements[0]))||e.siege||{};
+  $('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';if(v.length===9&&(et.siret||(e.siege&&e.siege.siret)))$('siret').value=et.siret||e.siege.siret;
   m.innerHTML='<div class="okmsg">✓ Entreprise trouvée, vérifiez les informations.</div>';
  }catch(err){m.innerHTML='<div class="hint">Recherche automatique indisponible ici : remplissez les champs à la main.</div>'}
 }

@@ -351,9 +351,25 @@ async function runBot(){
  S.vol.factures=await askNum('',S.vol.factures);
  await say('Combien de rendez-vous ou visites de chantier par mois ?');
  S.vol.rdv=await askNum('',S.vol.rdv);
- await say('Parfait, j\'ai tout ce qu\'il me faut. Prochaine étape : connecter vos outils pour que je puisse travailler 🔌',700);
+ await choisirForfaitBot();
+ await say('Parfait, j\'ai tout ce qu\'il me faut. Prochaine étape : connecter vos outils pour que je puisse travailler 🔌 Je ne vous montre que ce qui est inclus dans votre forfait.',700);
  save();$('chips').innerHTML='';$('nx').disabled=false;
 }
+
+/* Forfait choisi AVANT les connexions : l'artisan sait tout de suite ce qu'il aura et à quel prix */
+const FORFAIT_RESUME={1:'la secrétaire : téléphone, devis à la voix, factures, relances, synthèse des mails',2:'tout le Starter + les réseaux sociaux (Facebook, Instagram, TikTok), les avis Google et les factures d\'achat',3:'tout le Pro + la publicité (Google Ads, Facebook) et la prospection par mail'};
+function forfaitConseille(){const p=S.bot.pain||[];let t=1;if(p.includes('Les réseaux sociaux'))t=2;if(p.includes('Trouver des clients'))t=3;const acts=S.vol.devis*2.2+S.vol.factures*1.4+S.vol.rdv+30;if(t<2&&acts>300*0.8)t=2;if(t<3&&acts>800*0.8)t=3;return t}
+async function choisirForfaitBot(){
+ if(S.ftest||S.testFL||isFree()){S.tier=3;save();await say('Votre compte comprend toutes les fonctions (forfait Premium) : vous pourrez tout connecter.',600);return}
+ const c=forfaitConseille();
+ await say(`Je vous conseille le forfait ${TIERS[c].n} à ${TIERS[c].p} € HT/mois : ${FORFAIT_RESUME[c]}.`,700);
+ await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (7 jours gratuits, vous pourrez changer à tout moment)`,900);
+ const lib=i=>`${TIERS[i].n} – ${TIERS[i].p} €${i===c?' (conseillé)':''}`;
+ const r=await ask([1,2,3].map(lib));
+ S.tier=[1,2,3].find(i=>r.startsWith(TIERS[i].n))||c;save();
+}
+const NIVEAU={Pro:2,Premium:3};
+function connAccessible(c){return !c.tier||(S.tier||1)>=NIVEAU[c.tier]}
 
 /* ---------- 3. connexions ---------- */
 const CONN=[
@@ -426,13 +442,14 @@ function invHTML(){const O=S.outils||{};
   <div style="background:#F0FDF4;border-radius:12px;padding:12px"><b>À connecter (${oui.length})</b>${cnx||'<div class="hint">Rien pour l\'instant.</div>'}</div>
   <div style="background:#FFFBEB;border-radius:12px;padding:12px"><b>🆕 À créer (${non.length})</b>${cre||'<div class="hint">Rien à créer.</div>'}</div></div>
   <p class="hint" style="margin-top:8px">${rep} réponse${rep>1?'s':''} sur ${all.length}. Vous pourrez modifier ces choix plus tard dans Réglages.</p>`:''}</div>`}
+function changerForfaitConn(){const t=prompt('Quel forfait ? Tapez 1 pour Starter (89 €), 2 pour Pro (159 €), 3 pour Premium (279 €)',String(S.tier||1));const n=parseInt(t);if(n>=1&&n<=3){S.tier=n;save();vConn()}}
 function vConn(){
  const n=CONN.filter(c=>S.conn[c.id]===true).length;
  $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard.</p>
  ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
  ${invHTML()}
- <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><div class="card">${CONN.map(c=>`<div class="conn"><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
- ${pillConn(c.id)}</div>`).join('')}</div>
+ <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a></p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
+ ${connAccessible(c)?pillConn(c.id):`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
  <p class="hint">${n} outil${n>1?'s':''} connecté${n>1?'s':''} sur ${CONN.length}.</p>
  <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
 }
@@ -639,7 +656,7 @@ function vTasks(){
  <label class="task"><input type="checkbox" ${S.tasks[t.id]?'checked':''} onchange="S.tasks['${t.id}']=this.checked;save();est()"><div class="t">${t.t}${t.tier>1?`<span class="tag">${tierName[t.tier]}</span>`:''}<small>${t.d}</small></div><div class="n">≈ ${t.n(S.vol)}/mois</div></label>`).join('')}</div>`).join('')}
  <div class="card"><label>Publications par semaine souhaitées <small>(si réseaux sociaux)</small></label><input type="number" min="0" value="${S.vol.posts}" onchange="S.vol.posts=Math.max(0,+this.value||0);save();vTasks()"></div>
  <div class="card" id="est"></div>
- <div class="actions"><button class="btn light" onclick="go(2)">Retour</button><button class="btn" onclick="S.tier=null;go(4)">Voir mon tarif</button></div>`;
+ <div class="actions"><button class="btn light" onclick="go(2)">Retour</button><button class="btn" onclick="go(4)">Voir mon tarif</button></div>`;
  est();
 }
 
@@ -1026,7 +1043,7 @@ function vDash(){
  else if(tab==='plus')vPlus(p);
  else vReg(p);
 }
-function vConnInto(p){p.innerHTML=`<div class="card">${CONN.map(c=>`<div class="conn"><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}</b><small>${c.desc}</small></div>${pillConn(c.id)}</div>`).join('')}</div>`;}
+function vConnInto(p){p.innerHTML=`<div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}</b><small>${c.desc}</small></div>${connAccessible(c)?pillConn(c.id):`<span class="pill">🔒 Forfait ${c.tier}</span>`}</div>`).join('')}</div>`;}
 // recharger le bon écran après connexion depuis le tableau de bord
 const _doConn=doConn;doConn=async function(id){await _doConn(id);if(S.step===5){tab='reg';vDash()}};
 

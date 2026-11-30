@@ -171,13 +171,13 @@ export default async function handler(req, res) {
       const au = await freelanceAuth(q.c, req.headers['x-code']);
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
       const f = au.f;
-      let r = supabase.from('freelance_prospects').select('id,nom,entreprise,telephone,ville,departement,region,metier,statut,note,siret,email,adresse,site_web', { count: 'exact' }).eq('freelance_id', f.id);
+      let r = supabase.from('freelance_prospects').select('id,nom,entreprise,telephone,ville,departement,region,metier,statut,note,siret,email,adresse,site_web,google_note,google_avis,google_maps', { count: 'exact' }).eq('freelance_id', f.id);
       if (q.statut && STATUTS.includes(q.statut)) r = r.eq('statut', q.statut);
       else r = r.neq('statut', 'archive');
       if (q.q) { const t = String(q.q).replace(/[%,()*]/g, ' ').trim(); if (t) r = r.or(`entreprise.ilike.*${t}*,ville.ilike.*${t}*,metier.ilike.*${t}*,departement.eq.${t}`); }
       const page = Math.max(0, Number(q.page || 0));
       const [{ data: pros, count }, { count: actifs }, { data: crit }] = await Promise.all([
-        r.order('departement').order('ville').range(page * 50, page * 50 + 49),
+        r.order('google_avis', { ascending: false, nullsFirst: false }).order('departement').order('ville').range(page * 50, page * 50 + 49),
         supabase.from('freelance_prospects').select('id', { count: 'exact', head: true }).eq('freelance_id', f.id).not('statut', 'in', '(termine,archive,pas_interesse,client)'),
         supabase.rpc('freelance_criteres'),
       ]);

@@ -443,11 +443,23 @@ function invHTML(){const O=S.outils||{};
   <div style="background:#F0FDF4;border-radius:12px;padding:12px"><b>À connecter (${oui.length})</b>${cnx||'<div class="hint">Rien pour l\'instant.</div>'}</div>
   <div style="background:#FFFBEB;border-radius:12px;padding:12px"><b>🆕 À créer (${non.length})</b>${cre||'<div class="hint">Rien à créer.</div>'}</div></div>
   <p class="hint" style="margin-top:8px">${rep} réponse${rep>1?'s':''} sur ${all.length}. Vous pourrez modifier ces choix plus tard dans Réglages.</p>`:''}</div>`}
+/* « Tout connecter » : chaque service s'ouvre dans un onglet, l'artisan déjà connecté clique « Autoriser » */
+const OAUTH=[{p:'google',ico:'🟦',nom:'Google : Drive et Agenda',conn:['docs','cal'],tier:1},{p:'dropbox',ico:'📦',nom:'Dropbox (si vous l\'utilisez à la place de Google Drive)',conn:['docs'],tier:1,option:true},{p:'facebook',ico:'📘',nom:'Facebook et Instagram',conn:['fb'],tier:2}];
+function oauthOuvrir(p){if(!S.cle){toutConnecterPrepare();return}window.open('/api/map-oauth?p='+p+'&cle='+encodeURIComponent(S.cle),'_blank')}
+async function toutConnecterPrepare(){await creerCompteServeur();if(!S.cle){alert("Je n'arrive pas à créer votre compte pour l'instant. Réessayez dans un instant.");return}vConn()}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.map_oauth||!e.data.ok)return;const o=OAUTH.find(x=>x.p===e.data.map_oauth);if(!o)return;S.oauth=S.oauth||{};S.oauth[o.p]=true;o.conn.forEach(c=>S.conn[c]=true);if(o.p==='google')S.docs={prov:'Google Drive'};if(o.p==='dropbox')S.docs={prov:'Dropbox'};save();if(S.step===2)vConn();else if(S.step>=5&&typeof render==='function')render()});
+function toutConnecterHTML(){
+ const t=S.tier||1,liste=OAUTH.filter(o=>o.tier<=t),fait=o=>S.oauth&&S.oauth[o.p];
+ const suivant=liste.find(o=>!fait(o)&&!o.option);
+ return `<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>⚡ Tout connecter en 1 minute</b><p class="hint">Ouvrez vos comptes dans ce navigateur (Gmail, Facebook…), puis touchez chaque bouton : un onglet s'ouvre, vous cliquez <b>« Autoriser »</b>, il se referme. Aucun mot de passe à taper.</p>
+ ${S.cle?liste.map(o=>`<div class="conn" style="padding:6px 0"><div class="ico">${o.ico}</div><div class="t"><b>${o.nom}</b></div>${fait(o)?'<span class="pill ok">Connecté ✓</span>':`<button class="btn sm ${o===suivant?'':'light'}" onclick="oauthOuvrir('${o.p}')">${o===suivant?'👉 ':''}Autoriser</button>`}</div>`).join(''):`<button class="btn sm" onclick="toutConnecterPrepare()">Commencer</button>`}
+ <p class="hint" style="margin-top:6px">Pennylane et la messagerie se connectent juste en dessous (code à coller).</p></div>`}
 function changerForfaitConn(){const t=prompt('Quel forfait ? Tapez 1 pour Starter (89 €), 2 pour Pro (159 €), 3 pour Premium (279 €)',String(S.tier||1));const n=parseInt(t);if(n>=1&&n<=3){S.tier=n;save();vConn()}}
 function vConn(){
  const n=CONN.filter(c=>S.conn[c.id]===true).length;
  $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard.</p>
  ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
+ ${toutConnecterHTML()}
  ${invHTML()}
  <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a></p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
  ${connAccessible(c)?pillConn(c.id):`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
@@ -456,6 +468,9 @@ function vConn(){
 }
 function connect(id){
  if(id==='tel')return telConnect();
+ if(id==='cal')return oauthOuvrir('google');
+ if(id==='fb')return oauthOuvrir('facebook');
+ if(id==='docs'){const prov=(S.docs&&S.docs.prov)||'';return oauthOuvrir(/dropbox/i.test(prov)?'dropbox':'google')}
  const c=CONN.find(x=>x.id===id);const nm=c.name();let body='';
  const soft=S.bot.soft;
  if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
@@ -997,7 +1012,7 @@ function vReg(p){
  p.innerHTML=ecranHTML()+fondHTML()+invHTML()+`<div class="card"><b>Se déconnecter</b><p class="hint">Ferme votre session sur cet appareil. Vos données réelles (appels, devis, documents) restent enregistrées chez Skyeco.</p><button class="btn sm dark" onclick="deconnexion(this)">Se déconnecter</button></div>`+`<div class="stats"><div class="stat"><b>${S.used}/${T.q}</b><small>actions ce mois</small><div class="meter"><div class="${pct>=80?'hot':''}" style="width:${Math.max(2,pct)}%"></div></div></div><div class="stat"><b>${nconn}/${CONN.length}</b><small>outils connectés</small></div><div class="stat"><b>${TASKS.filter(t=>S.tasks[t.id]&&t.tier<=S.tier).length}</b><small>tâches actives</small></div></div>
  ${pct>=80?'<div class="card" style="margin-top:14px;background:#FFFBEB;border-color:#F5B700"><b>Vous avez utilisé '+pct+' % de vos actions.</b><div class="hint">Passez au forfait supérieur ou attendez le mois prochain.</div></div>':''}
  <div class="card" style="margin-top:14px"><b>Dernières actions</b><div class="feed">${S.feed.slice().reverse().map(f=>`<div><span>${f[0]}</span><span>${esc(f[1])}</span></div>`).join('')}</div></div>
- <h2>Connexions</h2><div id="regConn"></div>
+ <h2>Connexions</h2>${toutConnecterHTML()}<div id="regConn"></div>
  <h2>Tâches & forfait</h2><div class="card"><b>Forfait ${T.n} : ${isFree()?'offert (0 €)':T.p+' € HT/mois'}</b><div class="hint">${T.q} actions et ${T.c} appels inclus · appel en plus : 0,50 € HT</div></div>`+TASKS.map(t=>`<label class="task card" style="margin-bottom:8px"><input type="checkbox" ${S.tasks[t.id]?'checked':''} onchange="S.tasks['${t.id}']=this.checked;save()"><div class="t">${t.t}${t.tier>S.tier?'<span class="tag">'+TIERS[t.tier].n+'</span>':''}<small>${t.d}</small></div></label>`).join('')+`<button class="btn full dark" onclick="go(4)">Recalculer mon forfait</button>`;
  vConnInto($('regConn'));
 }

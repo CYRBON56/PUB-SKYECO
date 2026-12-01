@@ -1,4 +1,4 @@
-// Commissions des freelances Mon Assistant Pro (contrat freelance, nov. 2026).
+// Commissions des freelances Skyeco l’assistant pro (contrat freelance, nov. 2026).
 //  - Prime de signature : 30 € HT, une fois, au 1er mois payé.
 //  - Mise en service : 30 % de 290 € HT = 87 € HT, une fois, quand le client la paie.
 //  - Récurrente : 15 % / 20 % / 25 % / 30 % du HT de l'abonnement selon le nombre
@@ -44,7 +44,7 @@ export const moisDe = (d = new Date()) => {
   return p.slice(0, 7);
 };
 
-// Enregistre les commissions d'un paiement Stripe pour un compte Mon Assistant Pro.
+// Enregistre les commissions d'un paiement Stripe pour un compte Skyeco l’assistant pro.
 // sbFetch(path, init) : fetch vers Supabase REST avec la clé service.
 export async function enregistrerCommissionsPaiement({ sbFetch, compte, invoiceId, lignes, date }) {
   if (!compte?.freelance_id) return [];

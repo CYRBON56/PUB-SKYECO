@@ -1,4 +1,4 @@
-// /api/_lib/map-mail.js — outils communs à la boîte mail des artisans (Mon Assistant Pro)
+// /api/_lib/map-mail.js — outils communs à la boîte mail des artisans (Skyeco l’assistant pro)
 import crypto from 'crypto';
 import { ImapFlow } from 'imapflow';
 

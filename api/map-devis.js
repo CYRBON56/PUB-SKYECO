@@ -1,5 +1,5 @@
 // /api/map-devis.js
-// Logiciel de devis INTÉGRÉ à Mon Assistant Pro, pour les artisans sans logiciel compatible.
+// Logiciel de devis INTÉGRÉ à Skyeco l’assistant pro, pour les artisans sans logiciel compatible.
 // Les mentions légales et le logo viennent du questionnaire « Mes devis » (etat.factu du compte).
 //  POST { action:'envoyer', cle, devis:{ client, email, telephone, adresse, ville, lignes, tva }, canal:'mail'|'sms' }
 //       → numérote (D-AAAA-NNN), enregistre dans map_devis, envoie au client le lien de signature
@@ -169,7 +169,7 @@ async function mail({ to, sujet, html, replyTo, fromNom, pj }) {
   if (!process.env.RESEND_API_KEY || !to) return false;
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST', headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: `${propre(fromNom, 60).replace(/[<>"]/g, '')} via Mon Assistant Pro <contact@ecoskybyrms.fr>`, to: [to], reply_to: replyTo || undefined, subject: sujet, html, attachments: pj ? [pj] : undefined }),
+    body: JSON.stringify({ from: `${propre(fromNom, 60).replace(/[<>"]/g, '')} via Skyeco <contact@ecoskybyrms.fr>`, to: [to], reply_to: replyTo || undefined, subject: sujet, html, attachments: pj ? [pj] : undefined }),
   }).catch(() => null);
   return !!(r && r.ok);
 }
@@ -215,7 +215,7 @@ export default async function handler(req, res) {
       if (!maj) return res.status(200).json({ ok: true, deja: true });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(d.compte_cle)}&select=etat`))[0];
       const telArtisan = toE164(c?.etat?.co?.tel);
-      await sms(telArtisan, `Mon Assistant Pro : ✍️ ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
+      await sms(telArtisan, `Skyeco l’assistant pro : ✍️ ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
       if (d.client_email) {
         const pdf = await fabriquerPdf(maj);
         await mail({ to: d.client_email, fromNom: d.emetteur?.raison, replyTo: d.emetteur?.email, sujet: `Devis ${d.numero} signé`, html: `<p>Bonjour,</p><p>Merci, votre signature du devis <b>${echap(d.numero)}</b> (${eur(d.total_ttc)} TTC) est bien enregistrée. Vous trouverez le devis signé en pièce jointe.</p><p>${echap(d.emetteur?.raison)}</p>`, pj: { filename: `Devis-${d.numero}-signe.pdf`, content: pdf.toString('base64') } });

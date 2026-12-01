@@ -1,5 +1,5 @@
 // /api/assistant-chat.js
-// 16/11/2026 — Dans l'onglet "Assistant" de Mon Assistant Pro, l'artisan parle
+// 16/11/2026 — Dans l'onglet "Assistant" de Skyeco l’assistant pro, l'artisan parle
 // librement à l'assistant (créer un devis, modifier ou renvoyer un devis déjà
 // fait, relancer un client, ou poser n'importe quelle autre question). Avant,
 // seule une reconnaissance par mots-clés (quantité + prix) fonctionnait ; tout
@@ -87,7 +87,7 @@ function systemPrompt(devis, produits) {
     ? produits.map((p) => `- ${p.code} : ${p.name} — ${p.price} € HT / ${p.unit}`).join('\n')
     : '(aucun produit au catalogue)';
 
-  return `Tu es l'assistant IA d'un artisan dans l'application "Mon Assistant Pro". L'artisan te parle librement dans un chat pour gérer ses devis.
+  return `Tu es l'assistant IA d'un artisan dans l'application "Skyeco l’assistant pro". L'artisan te parle librement dans un chat pour gérer ses devis.
 
 Devis déjà existants, créés précédemment dans cette conversation :
 ${listeDevis}

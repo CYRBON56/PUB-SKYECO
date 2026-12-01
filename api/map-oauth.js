@@ -1,4 +1,4 @@
-// /api/map-oauth.js — connexions « Autoriser » en un clic de Mon Assistant Pro
+// /api/map-oauth.js — connexions « Autoriser » en un clic de Skyeco l’assistant pro
 // L'artisan, déjà connecté à ses comptes dans son navigateur, n'a qu'à cliquer « Autoriser ».
 //   GET  ?p=google|facebook|dropbox&cle=CLE  → envoie vers l'écran d'autorisation du service
 //   GET  ?code=…&state=…  (retour du service)   → enregistre la connexion (jetons chiffrés), ferme l'onglet
@@ -58,7 +58,7 @@ function page(res, titre, texte, p, ok) {
   return res.status(200).send(`<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(titre)}</title>
 <body style="font-family:system-ui,sans-serif;background:#F6F7FB;display:grid;place-items:center;min-height:100vh;margin:0"><div style="background:#fff;border-radius:16px;padding:28px;max-width:420px;text-align:center;border:1px solid #E3E6EE">
 <div style="font-size:42px">${ok ? '✅' : '⚠️'}</div><h2 style="color:#14213D">${esc(titre)}</h2><p style="color:#5B6476">${esc(texte)}</p>
-<button onclick="window.close()" style="background:#14213D;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700">Fermer et revenir à Mon Assistant Pro</button></div>
+<button onclick="window.close()" style="background:#14213D;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700">Fermer et revenir à Skyeco l’assistant pro</button></div>
 <script>try{window.opener&&window.opener.postMessage({map_oauth:${JSON.stringify(p || '')},ok:${ok ? 'true' : 'false'}},'https://www.skyeco.fr')}catch(e){}${ok ? 'setTimeout(function(){window.close()},1500)' : ''}</script></body></html>`);
 }
 
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       if (!F[p] || !/^[a-f0-9]{20,}$/.test(cle)) return page(res, 'Lien invalide', 'Ce lien de connexion est incomplet.', p, false);
       if (!F[p].id()) return page(res, 'Bientôt disponible', `La connexion ${F[p].nom} n'est pas encore activée chez Skyeco.`, p, false);
       const c = (await sb(`map_comptes?cle=eq.${cle}&select=cle`))[0];
-      if (!c) return page(res, 'Compte introuvable', 'Reconnectez-vous à Mon Assistant Pro puis réessayez.', p, false);
+      if (!c) return page(res, 'Compte introuvable', 'Reconnectez-vous à Skyeco l’assistant pro puis réessayez.', p, false);
       const u = new URL(F[p].auth);
       u.searchParams.set('client_id', F[p].id());
       u.searchParams.set('redirect_uri', RETOUR);
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
     }
     // 2) Retour du service
     const etat = lireEtat(q.state);
-    if (!etat) return page(res, 'Lien expiré', 'Recommencez la connexion depuis Mon Assistant Pro.', '', false);
+    if (!etat) return page(res, 'Lien expiré', 'Recommencez la connexion depuis Skyeco l’assistant pro.', '', false);
     if (q.error || !q.code) return page(res, 'Connexion annulée', "Vous n'avez pas autorisé l'accès. Vous pourrez recommencer quand vous voulez.", etat.p, false);
     const f = F[etat.p];
     const r = await fetch(f.token, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -104,7 +104,7 @@ export default async function handler(req, res) {
     } catch { /* l'adresse est juste informative */ }
     await sb('map_oauth?on_conflict=compte_cle,fournisseur', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
       body: JSON.stringify({ compte_cle: etat.cle, fournisseur: etat.p, jetons_chiffres: chiffrer(JSON.stringify({ access_token: j.access_token, refresh_token: j.refresh_token || null })), compte_email: email, expire_le: j.expires_in ? new Date(Date.now() + j.expires_in * 1000).toISOString() : null, maj: new Date().toISOString() }) });
-    return page(res, `${f.nom} connecté`, 'C\'est fait ! Cet onglet va se fermer, revenez sur Mon Assistant Pro pour la suite.', etat.p, true);
+    return page(res, `${f.nom} connecté`, 'C\'est fait ! Cet onglet va se fermer, revenez sur Skyeco l’assistant pro pour la suite.', etat.p, true);
   } catch (e) {
     console.error('map-oauth :', e.message);
     return page(res, 'Souci technique', 'Réessayez dans un instant.', '', false);

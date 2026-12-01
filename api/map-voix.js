@@ -1,5 +1,5 @@
 // /api/map-voix.js
-// Secrétaire téléphonique de Mon Assistant Pro, UNE PAR CLIENT.
+// Secrétaire téléphonique de Skyeco l’assistant pro, UNE PAR CLIENT.
 // Tous les numéros de la réserve (table map_numeros) pointent ici dans Twilio :
 //   A call comes in  → POST https://www.skyeco.fr/api/map-voix
 //   Call status changes (Completed) → POST https://www.skyeco.fr/api/map-voix?etape=fin
@@ -114,7 +114,7 @@ async function cloturer(appel) {
   const texte = aParle
     ? [`📞 ${f.urgent === 'oui' ? 'URGENT – ' : ''}Appel manqué : ${f.nom || 'inconnu'}`, f.type && `(${f.type})`, `Tél : ${tel}`, f.objet, f.commune, f.description, f.delai && `Délai : ${f.delai}`, f.quand_rappeler && `Rappeler : ${f.quand_rappeler}`].filter(Boolean).join(' · ')
     : `📞 Appel manqué de ${appel.appelant || 'numéro masqué'}, sans message.`;
-  await sms(dest, ('Mon Assistant Pro – ' + texte).slice(0, 600));
+  await sms(dest, ('Skyeco l’assistant pro – ' + texte).slice(0, 600));
 }
 
 export default async function handler(req, res) {

@@ -1,4 +1,4 @@
-// Événements Stripe de Mon Assistant Pro (metadata.service = 'mon-assistant-pro'),
+// Événements Stripe de Skyeco l’assistant pro (metadata.service = 'mon-assistant-pro'),
 // appelé depuis api/stripe-webhook.js avant le switch général.
 // Met à jour map_comptes et enregistre les commissions du freelance qui a apporté le client.
 import { enregistrerCommissionsPaiement, MISE_EN_SERVICE_HT, TVA } from './commissions-freelance.js';
@@ -75,7 +75,7 @@ export async function traiterMonAssistantPro(event, stripe) {
     const lignes = await sbFetch(`freelance_commissions?stripe_invoice=in.(${ids.map(encodeURIComponent).join(',')})&type=neq.regularisation&annulee=eq.false&select=*`).then((r) => r.json());
     if (!Array.isArray(lignes) || !lignes.length) return false;
     if (event.type === 'charge.refunded' && !charge.refunded) {
-      await alerterAdmin(`Skyeco : remboursement PARTIEL de ${(charge.amount_refunded / 100).toFixed(2)} € chez ${lignes[0].entreprise || 'un client'} (Mon Assistant Pro). Commission freelance à ajuster à la main si besoin.`);
+      await alerterAdmin(`Skyeco : remboursement PARTIEL de ${(charge.amount_refunded / 100).toFixed(2)} € chez ${lignes[0].entreprise || 'un client'} (Skyeco l’assistant pro). Commission freelance à ajuster à la main si besoin.`);
       return true;
     }
     const motif = event.type === 'charge.refunded' ? 'remboursement' : 'litige bancaire';
@@ -93,7 +93,7 @@ export async function traiterMonAssistantPro(event, stripe) {
       }
       total += Number(l.montant || 0);
     }
-    await alerterAdmin(`Skyeco : ${motif} sur un client Mon Assistant Pro (${lignes[0].entreprise || ''}). Commission freelance annulée : ${total.toFixed(2)} € HT.`);
+    await alerterAdmin(`Skyeco : ${motif} sur un client Skyeco l’assistant pro (${lignes[0].entreprise || ''}). Commission freelance annulée : ${total.toFixed(2)} € HT.`);
     return true;
   }
 

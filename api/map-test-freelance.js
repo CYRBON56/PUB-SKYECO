@@ -1,5 +1,5 @@
 // /api/map-test-freelance.js
-// Compte TEST gratuit de Mon Assistant Pro pour un commercial freelance (30 jours, toutes
+// Compte TEST gratuit de Skyeco l’assistant pro pour un commercial freelance (30 jours, toutes
 // les fonctions), pour qu'il l'essaie sur sa propre entreprise avant de le vendre.
 // Le freelance obtient un jeton depuis son espace (api/standard-freelance?action=compte_test),
 // s'inscrit normalement, puis l'inscription appelle :

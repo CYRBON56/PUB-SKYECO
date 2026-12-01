@@ -1,4 +1,4 @@
-// /api/map-mail.js — branchement de la boîte mail de l'artisan (Mon Assistant Pro)
+// /api/map-mail.js — branchement de la boîte mail de l'artisan (Skyeco l’assistant pro)
 // Connexion IMAP par CODE D'APPLICATION (pas le mot de passe habituel) : marche avec
 // Gmail, IONOS, Orange, Free, SFR, Yahoo, iCloud… sans validation Google.
 //  POST { action:'connecter', cle, fournisseur, email, code, hote? }  → teste la connexion, enregistre (chiffré)

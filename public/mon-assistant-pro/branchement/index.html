@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Branchement de votre assistant – Mon Assistant Pro</title>
+<title>Branchement de votre assistant – Skyeco l’assistant pro</title>
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -50,7 +50,7 @@ footer{text-align:center;font-size:13px;color:var(--muted);padding:0 0 30px}
 <body>
 <header>
  <div class="wrap">
-  <a class="logo" href="/mon-assistant-pro/"><i>✓</i>Mon Assistant Pro</a>
+  <a class="logo" href="/mon-assistant-pro/"><i>✓</i>Skyeco l’assistant pro</a>
   <h1>On branche votre assistant ensemble</h1>
   <p>Suivez les étapes pendant notre appel. Comptez environ 1 heure. Cochez chaque étape une fois faite : votre progression est gardée sur cet appareil.</p>
   <div class="bar"><b id="bar"></b></div>
@@ -83,7 +83,7 @@ footer{text-align:center;font-size:13px;color:var(--muted);padding:0 0 30px}
   <button class="btn dark" id="fin" type="button">Envoyer le récapitulatif</button>
  </div>
 </main>
-<footer>Mon Assistant Pro · Skyeco by RMS — RESINE MARBRE SOL, 23 route de Corn er Hoet, 56400 Brech</footer>
+<footer>Skyeco l’assistant pro · Skyeco by RMS — RESINE MARBRE SOL, 23 route de Corn er Hoet, 56400 Brech</footer>
 
 <script>
 const STEPS=[
@@ -109,7 +109,7 @@ document.getElementById('steps').addEventListener('change',e=>{const i=e.target.
 document.getElementById('fin').onclick=()=>{
  const lignes=STEPS.map((s,i)=>`${st[i]?'✅':'⬜'} ${s.t}`).join('\n');
  const body=`Bonjour,\n\nVoici où j'en suis dans le branchement de mon assistant :\n\n${lignes}\n\nMon entreprise : \nMon téléphone : \n`;
- location.href='mailto:infos@ecosky.fr?subject='+encodeURIComponent('Branchement Mon Assistant Pro')+'&body='+encodeURIComponent(body);
+ location.href='mailto:infos@ecosky.fr?subject='+encodeURIComponent('Branchement Skyeco l’assistant pro')+'&body='+encodeURIComponent(body);
 };
 render();
 </script>

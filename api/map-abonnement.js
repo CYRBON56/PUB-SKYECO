@@ -1,5 +1,5 @@
 // /api/map-abonnement.js
-// Paiement Stripe de Mon Assistant Pro, depuis l'espace client (inscription/).
+// Paiement Stripe de Skyeco l’assistant pro, depuis l'espace client (inscription/).
 //  - body { cle, forfait: 1|2|3, mise_en_service: bool } → abonnement mensuel
 //    (+ mise en service 290 € HT payée une seule fois sur la 1re facture)
 //  - body { cle, seulement_mise_en_service: true } → paiement unique de la mise
@@ -28,7 +28,7 @@ export default async function handler(req, res) {
     const c = rows && rows[0];
     if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
     const meta = { service: 'mon-assistant-pro', cle: c.cle };
-    const mesLigne = { price_data: { currency: 'eur', unit_amount: ttc(MES_HT), product_data: { name: 'Mon Assistant Pro — mise en service clé en main', description: 'Paiement unique : branchement de vos mails, logiciel de devis et téléphonie. Prix TTC (TVA 20 % incluse).' } }, quantity: 1 };
+    const mesLigne = { price_data: { currency: 'eur', unit_amount: ttc(MES_HT), product_data: { name: 'Skyeco l’assistant pro — mise en service clé en main', description: 'Paiement unique : branchement de vos mails, logiciel de devis et téléphonie. Prix TTC (TVA 20 % incluse).' } }, quantity: 1 };
     const base = { locale: 'fr', success_url: RETOUR + '?abonnement=ok', cancel_url: RETOUR + '?abonnement=annule' };
     if (c.stripe_customer) base.customer = c.stripe_customer; else if (c.email) base.customer_email = c.email;
 
@@ -40,7 +40,7 @@ export default async function handler(req, res) {
 
     if (c.stripe_subscription && ['active', 'past_due', 'trialing'].includes(c.abonnement_statut)) return res.status(400).json({ erreur: 'Vous êtes déjà abonné.' });
     const f = FORFAITS[Number(req.body?.forfait)] || FORFAITS[2];
-    const items = [{ price_data: { currency: 'eur', unit_amount: ttc(f.ht), recurring: { interval: 'month' }, product_data: { name: `Mon Assistant Pro — forfait ${f.nom}`, description: 'Sans engagement, résiliable à tout moment. Prix TTC (TVA 20 % incluse).' } }, quantity: 1 }];
+    const items = [{ price_data: { currency: 'eur', unit_amount: ttc(f.ht), recurring: { interval: 'month' }, product_data: { name: `Skyeco l’assistant pro — forfait ${f.nom}`, description: 'Sans engagement, résiliable à tout moment. Prix TTC (TVA 20 % incluse).' } }, quantity: 1 }];
     if (req.body?.mise_en_service && !c.mise_en_service_payee) items.push(mesLigne);
     const m = { ...meta, forfait: f.nom };
     const s = await stripe.checkout.sessions.create({ ...base, mode: 'subscription', line_items: items, metadata: m, subscription_data: { metadata: m } });

@@ -1,5 +1,5 @@
 // /api/assistant-document-qa.js
-// 16/11/2026 — Dans l'onglet "Assistant" de Mon Assistant Pro, l'artisan peut
+// 16/11/2026 — Dans l'onglet "Assistant" de Skyeco l’assistant pro, l'artisan peut
 // joindre un document (devis, facture, photo de chantier, contrat...) à la
 // conversation et poser une question dessus. Claude lit vraiment le document
 // (PDF ou image) et répond à la question, en se basant uniquement sur son
@@ -18,7 +18,7 @@ export const config = { api: { bodyParser: { sizeLimit: '4.5mb' } } };
 const TYPES_ACCEPTES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
 const TAILLE_MAX = 4_400_000; // ~4.4 Mo en base64, cohérent avec prix-travaux-analyser-devis.js
 
-const SYSTEM_PROMPT = `Tu es l'assistant de Mon Assistant Pro, un outil qui aide les artisans (BTP, paysagisme, bâtiment) à gérer leurs devis, factures, contrats et documents de chantier au quotidien.
+const SYSTEM_PROMPT = `Tu es l'assistant de Skyeco l’assistant pro, un outil qui aide les artisans (BTP, paysagisme, bâtiment) à gérer leurs devis, factures, contrats et documents de chantier au quotidien.
 
 On te transmet un document (devis, facture, contrat, photo de chantier, document administratif...) joint par l'artisan à la conversation, ainsi que sa question.
 

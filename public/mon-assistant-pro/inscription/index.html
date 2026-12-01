@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon Assistant Pro – application</title>
+<title>Skyeco l’assistant pro – application</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%2314213D%22/%3E%3Cpath%20d%3D%22M13%2032v4M19%2027v14M25%2030v8%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M31%2033l7%207%2014-17%22%20fill%3D%22none%22%20stroke%3D%22%23F5B700%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -135,7 +135,7 @@ body.dash .card{background:rgba(255,255,255,.93);backdrop-filter:blur(3px)}
 <style>h1,h2,h3{font-family:Archivo,Manrope,system-ui,sans-serif}</style>
 </head>
 <body>
-<div class="top"><div class="in"><a class="logo" href="/mon-assistant-pro/" style="color:#fff;text-decoration:none"><span style="display:flex"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F5B700"/><path d="M13 32v4M19 27v14M25 30v8" stroke="#14213D" stroke-width="4" stroke-linecap="round"/><path d="M31 33l7 7 14-17" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Mon Assistant Pro</a><div class="who" id="who"></div><button id="btnDeco" onclick="deconnexion(this)" style="display:none;margin-left:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer">⏻ Se déconnecter</button></div><div class="prog" id="prog"></div></div>
+<div class="top"><div class="in"><a class="logo" href="/mon-assistant-pro/" style="color:#fff;text-decoration:none"><span style="display:flex"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F5B700"/><path d="M13 32v4M19 27v14M25 30v8" stroke="#14213D" stroke-width="4" stroke-linecap="round"/><path d="M31 33l7 7 14-17" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Skyeco l’assistant pro</a><div class="who" id="who"></div><button id="btnDeco" onclick="deconnexion(this)" style="display:none;margin-left:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer">⏻ Se déconnecter</button></div><div class="prog" id="prog"></div></div>
 <main id="app"></main>
 <div class="ov" id="ov"><div class="modal" id="modal"></div></div>
 
@@ -418,7 +418,7 @@ function choisirTier(boxId,key,val,apres){
 // Pour IONOS, on donne quand même les vrais paramètres techniques (utiles
 // si l'artisan veut configurer cette boîte ailleurs en attendant).
 const MAIL_AIDE={
- Gmail:"Gmail : activez la <b>validation en 2 étapes</b> sur votre compte Google, puis ouvrez <a href='https://myaccount.google.com/apppasswords' target='_blank' rel='noopener'>myaccount.google.com/apppasswords</a>, tapez « Mon Assistant Pro » et copiez le code de 16 lettres.",
+ Gmail:"Gmail : activez la <b>validation en 2 étapes</b> sur votre compte Google, puis ouvrez <a href='https://myaccount.google.com/apppasswords' target='_blank' rel='noopener'>myaccount.google.com/apppasswords</a>, tapez « Skyeco l’assistant pro » et copiez le code de 16 lettres.",
  IONOS:"IONOS : utilisez le mot de passe de cette adresse mail (celui défini dans votre Espace Client IONOS, rubrique E-mail), pas celui de l'Espace Client.",
  Orange:"Orange : utilisez le mot de passe de votre adresse Orange (Espace client › Messagerie › Sécurité).",
  Free:"Free : utilisez le mot de passe de votre adresse Free.",
@@ -487,7 +487,7 @@ ${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Penny
  else if(id==='docs'){const D=S.docs||{};body=`<p class="sub">Je range automatiquement vos documents dans <b>votre</b> espace : ils restent à vous, même si vous arrêtez l'abonnement.</p>
 <label>Votre espace de stockage</label><select id="dProv">${['Dropbox','Google Drive'].map(o=>`<option ${D.prov===o?'selected':''}>${o}</option>`).join('')}</select>
 <p class="hint">Pas encore de compte ? Ils sont gratuits pour commencer : <a href="https://www.dropbox.com/basic" target="_blank" rel="noopener">Dropbox</a> (2 Go) ou <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a> (15 Go, partagés avec Gmail). Vous passerez à l'offre payante seulement si vous manquez de place.</p>
-<div class="card" style="font-size:14px;line-height:1.55;margin-top:10px"><b>Mon Assistant Pro</b><br>
+<div class="card" style="font-size:14px;line-height:1.55;margin-top:10px"><b>Skyeco l’assistant pro</b><br>
 &nbsp;&nbsp;📂 Clients › <i>Nom – Commune</i> › Devis · Factures · Mails · Photos chantier · Notes vocales<br>
 &nbsp;&nbsp;📂 Fournisseurs › <i>Nom</i> › Factures<br>
 &nbsp;&nbsp;📂 Administratif › Assurances · URSSAF · Contrats<br>
@@ -502,7 +502,7 @@ ${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Penny
 <div class="row"><div><label>Acompte (%)</label><input id="pPct" type="number" min="1" max="100" value="${P.pct||30}"></div><div><label>Envoi</label><select id="pAuto"><option value="1" ${P.auto!==false?'selected':''}>Automatique à la signature</option><option value="0" ${P.auto===false?'selected':''}>Je valide avant</option></select></div></div>
 <p class="hint">Je ne vois ni ne touche votre compte : le client paie directement chez vous.</p><div id="pErr"></div>`;setTimeout(bankHint,0)}
  else if(id==='sms')body=`<p class="sub">Je vous enverrai les devis à valider au <b>${esc(S.co.tel)}</b>. Répondez « OK » pour envoyer, ou dictez vos modifications.</p><label>Code reçu par SMS</label><input placeholder="6 chiffres" inputmode="numeric">`;
- else body=`<p class="sub">Vous allez être redirigé pour autoriser Mon Assistant Pro à accéder à votre compte ${esc(nm)}.</p><ol><li>Connectez-vous.</li><li>Choisissez la page ou le compte à relier.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
+ else body=`<p class="sub">Vous allez être redirigé pour autoriser Skyeco l’assistant pro à accéder à votre compte ${esc(nm)}.</p><ol><li>Connectez-vous.</li><li>Choisissez la page ou le compte à relier.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
  const estReel=id==='bank'||id==='mail'||(id==='soft'&&(soft==='Pennylane'||!['Evoliz','Axonaut','Sellsy'].includes(soft)));
  const avertissement=estReel?'':`<div class="demo">Cette connexion n'est pas encore branchée techniquement : je note vos informations, mais je ne peux pas encore agir réellement sur ${esc(nm)} à votre place.</div>`;
  $('modal').innerHTML=`<h3>${c.ico} ${esc(nm)}</h3>${body}${avertissement}<div class="actions"><button class="btn light" onclick="closeM()">Annuler</button><button class="btn" onclick="doConn('${id}')">Connecter</button></div>`;
@@ -556,7 +556,7 @@ async function doConn(id){
    $('modal').innerHTML=`<h3>🧾 ${esc(S.bot.soft)}</h3><p class="sub">C'est noté. ${esc(S.bot.soft)} n'est pas encore branché techniquement aujourd'hui (seul Pennylane l'est) : je ne peux pas encore créer ou modifier vos devis là-dedans. Elle restera affichée « ⏳ Pas encore connecté » jusqu'à ce que ce soit prêt.</p><div class="actions"><button class="btn" onclick="closeM();vConn()">Compris</button></div>`;
    return
   }
-  // Facturation intégrée à Mon Assistant Pro (pas de logiciel externe cité) :
+  // Facturation intégrée à Skyeco l’assistant pro (pas de logiciel externe cité) :
   // c'est une fonctionnalité réelle de l'application, pas une fausse connexion.
   const man=factuLire();
   if(man.length){S.conn.soft='attente';save();$('fErr').innerHTML='<div class="err">Enregistré. Pour envoyer de vrais devis, il manque encore : '+man.join(', ')+'.</div>';return}
@@ -936,10 +936,10 @@ function ctrlOuvrir(){$('ctrlBox').innerHTML=`<ol class="hint" style="padding-le
  <input id="ctrlCode" inputmode="numeric" placeholder="1234 5678 9012" style="width:100%"><input id="ctrlTel" type="tel" placeholder="Votre téléphone (facultatif)" style="width:100%;margin-top:6px">
  <button class="btn sm" style="margin-top:8px" onclick="ctrlEnvoyer(this)">Envoyer le code à Skyeco</button><div class="hint">Ensuite, laissez la page Chrome ouverte et cliquez « Partager » quand le conseiller Skyeco se connecte. Vous pouvez arrêter à tout moment.</div>`}
 async function ctrlEnvoyer(b){const c=$('ctrlCode').value.replace(/\D/g,'');if(c.length!==12){b.insertAdjacentHTML('afterend','<div class="hint" style="color:#B91C1C">Le code fait 12 chiffres.</div>');return}
- b.disabled=true;b.textContent='Envoi…';const r=await rpcA('map_controle_demander',{p_nom:((S.co&&S.co.name)||'Client')+(S.co&&S.co.first?' – '+S.co.first:''),p_code:c,p_tel:$('ctrlTel').value||(S.co&&S.co.tel)||null,p_app:'Mon Assistant Pro'});
+ b.disabled=true;b.textContent='Envoi…';const r=await rpcA('map_controle_demander',{p_nom:((S.co&&S.co.name)||'Client')+(S.co&&S.co.first?' – '+S.co.first:''),p_code:c,p_tel:$('ctrlTel').value||(S.co&&S.co.tel)||null,p_app:'Skyeco l’assistant pro'});
  b.textContent=r&&r.ok?'✓ Code envoyé : un conseiller Skyeco va se connecter':'Erreur, réessayez';if(!(r&&r.ok))b.disabled=false;else log('🖱️','Prise en main demandée')}
 function rdvOuvrir(){$('rdvBox').innerHTML=`<input id="rvTel" type="tel" placeholder="Votre téléphone" value="${esc((S.co&&S.co.tel)||'')}" style="width:100%;margin-top:8px"><select id="rvCr" style="width:100%;margin-top:6px"><option>Dès que possible</option><option>Demain matin</option><option>Demain après-midi</option><option>En fin de journée (après 18 h)</option><option>Samedi matin</option></select><button class="btn sm" style="margin-top:8px" onclick="rdvEnvoyer(this)">Demander le rendez-vous</button>`}
-async function rdvEnvoyer(b){b.disabled=true;const r=await rpcA('map_demande_rappel',{p_nom:(S.co&&S.co.first)||'Client',p_entreprise:(S.co&&S.co.name)||'',p_telephone:$('rvTel').value,p_creneau:$('rvCr').value,p_message:'Rendez-vous d\'installation Mon Assistant Pro (branchements)',p_source:'installation'});
+async function rdvEnvoyer(b){b.disabled=true;const r=await rpcA('map_demande_rappel',{p_nom:(S.co&&S.co.first)||'Client',p_entreprise:(S.co&&S.co.name)||'',p_telephone:$('rvTel').value,p_creneau:$('rvCr').value,p_message:'Rendez-vous d\'installation Skyeco l’assistant pro (branchements)',p_source:'installation'});
  b.textContent=r&&r.ok?'✓ Demande envoyée : l\'équipe Skyeco vous rappelle':'Erreur : '+((r&&r.erreur)||'réessayez');if(!(r&&r.ok))b.disabled=false}
 function ecranMaj(){const b=$('ecBox');if(b)b.outerHTML=ecranHTML()}
 // Applique une action de contrôle reçue de Skyeco via le canal de données
@@ -1032,7 +1032,7 @@ function vDocs(p){
   ['14/11 · 14:06','Note vocale chantier (0:42) · M. et Mme Riou','Clients › Riou – Auray › Notes vocales','téléphone'],
   ['14/11 · 17:20','Vidéo de chantier · terrassement Pluvigner','Clients › Morvan – Pluvigner › Photos chantier','téléphone'],
   ['13/11 · 18:02','Attestation décennale 2027','Administratif › Assurances','mail']];
- p.innerHTML=`<div class="card"><b>${esc(prov||'Documents')} · rangement automatique</b><div class="hint">Tout est dans le dossier « Mon Assistant Pro » de votre ${esc(prov||'espace')}. Les fichiers restent à vous.</div></div>
+ p.innerHTML=`<div class="card"><b>${esc(prov||'Documents')} · rangement automatique</b><div class="hint">Tout est dans le dossier « Skyeco l’assistant pro » de votre ${esc(prov||'espace')}. Les fichiers restent à vous.</div></div>
  <div class="card"><b>Vos dossiers</b><div style="font-size:14px;line-height:1.7;margin-top:6px">📂 Clients <span class="hint">· 23 dossiers</span><br>📂 Fournisseurs <span class="hint">· 9 dossiers</span><br>📂 Administratif<br>📂 Compta › 2026 › Novembre <span class="hint">· envoyé à Pennylane</span></div></div>
  <div class="card"><b>Journal : ce que j'ai rangé</b>${J.map(j=>`<div style="padding:9px 0;border-bottom:1px solid #E5E7EB"><b style="font-size:14px">${esc(j[1])}</b><div class="hint">${esc(j[0])} · reçu par ${esc(j[3])} → ${esc(j[2])}</div></div>`).join('')}</div>
  <div class="card"><b>Pubs « À supprimer »</b><div class="hint">47 mails publicitaires mis de côté ce mois-ci, effacés automatiquement au bout de 30 jours. Récap envoyé chaque lundi.</div></div>

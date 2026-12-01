@@ -110,7 +110,7 @@ async function finaliser(appelId) {
       headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({
         model: MODELE, max_tokens: 500,
-        messages: [{ role: 'user', content: `Voici la transcription automatique (elle peut contenir des erreurs) d'un appel de prospection d'un commercial Skyeco (applications pour artisans : Mon Assistant Pro, Contact Chantier, Estimateur BTP…) vers un prospect.\n\n${texte}\n\nRéponds UNIQUEMENT en JSON : {"interet":"fort|moyen|faible|aucun|inconnu","resume":"3 à 5 phrases courtes en français : qui est le prospect, son besoin, ses objections, ce qui a été convenu, la suite à donner, et un mot sur la qualité du discours du commercial"}` }],
+        messages: [{ role: 'user', content: `Voici la transcription automatique (elle peut contenir des erreurs) d'un appel de prospection d'un commercial Skyeco (applications pour artisans : Skyeco l’assistant pro, Contact Chantier, Estimateur BTP…) vers un prospect.\n\n${texte}\n\nRéponds UNIQUEMENT en JSON : {"interet":"fort|moyen|faible|aucun|inconnu","resume":"3 à 5 phrases courtes en français : qui est le prospect, son besoin, ses objections, ce qui a été convenu, la suite à donner, et un mot sur la qualité du discours du commercial"}` }],
       }),
     });
     const j = await r.json();
@@ -139,7 +139,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true });
     }
     if (action === 'compte_test' && req.method === 'POST') {
-      // Compte test gratuit de Mon Assistant Pro (30 jours) pour essayer sur sa propre entreprise
+      // Compte test gratuit de Skyeco l’assistant pro (30 jours) pour essayer sur sa propre entreprise
       const au = await freelanceAuth(b.c, req.headers['x-code']);
       if (au.refus) return res.status(au.refus.status).json(au.refus.corps);
       const { data: deja } = await supabase.from('map_comptes').select('cle,essai_fin').eq('test_freelance_id', au.f.id).maybeSingle();

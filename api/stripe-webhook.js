@@ -233,12 +233,12 @@ export default async function handler(req, res) {
     return res.status(400).send(`Webhook signature invalide : ${err.message}`);
   }
 
-  // Mon Assistant Pro (abonnements + commissions freelances) : traité à part,
+  // Skyeco l’assistant pro (abonnements + commissions freelances) : traité à part,
   // sans jamais bloquer le traitement des autres produits ci-dessous.
   try {
     await traiterMonAssistantPro(event, stripe);
   } catch (e) {
-    console.error('Webhook Mon Assistant Pro :', e.message);
+    console.error('Webhook Skyeco l’assistant pro :', e.message);
   }
 
   try {

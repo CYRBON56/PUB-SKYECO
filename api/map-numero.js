@@ -1,5 +1,5 @@
 // /api/map-numero.js
-// Réserve de numéros de la secrétaire téléphonique de Mon Assistant Pro.
+// Réserve de numéros de la secrétaire téléphonique de Skyeco l’assistant pro.
 // POST { cle } → attribue au compte un numéro LIBRE de la réserve (table map_numeros),
 // ou renvoie celui qu'il a déjà. Aucun numéro n'est acheté ici : on ne puise que dans
 // la réserve achetée à l'avance par Skyeco. Le coût des essais (gratuits et sans carte)
@@ -70,7 +70,7 @@ export default async function handler(req, res) {
     for (let essai = 0; essai < 3; essai++) {
       const libre = (await sb('map_numeros?statut=eq.libre&compte_cle=is.null&select=numero&order=libere_le.asc.nullsfirst&limit=1').then((r) => r.json()))[0];
       if (!libre) {
-        await smsAdmin(`Skyeco : la réserve de numéros Mon Assistant Pro est VIDE. ${c.nom || 'Un client'} attend son numéro de secrétaire. Achetez un numéro Twilio et ajoutez-le dans map_numeros.`);
+        await smsAdmin(`Skyeco : la réserve de numéros Skyeco l’assistant pro est VIDE. ${c.nom || 'Un client'} attend son numéro de secrétaire. Achetez un numéro Twilio et ajoutez-le dans map_numeros.`);
         return res.status(200).json({ ok: false, attente: true, message: "Votre numéro est en cours de préparation : vous le recevrez par SMS et par mail dans la journée." });
       }
       const pris = await sb(`map_numeros?numero=eq.${encodeURIComponent(libre.numero)}&statut=eq.libre&compte_cle=is.null`, {
@@ -81,7 +81,7 @@ export default async function handler(req, res) {
         if (!(await brancherSurSecretaire(libre.numero))) await smsAdmin(`Skyeco : le numéro ${affiche(libre.numero)} (attribué à ${c.nom || 'un client'}) n'a pas pu être branché automatiquement sur la secrétaire. Dans Twilio, mettez « A call comes in » sur https://www.skyeco.fr/api/map-voix`);
         const restants = await sb('map_numeros?statut=eq.libre&select=numero', { headers: { Prefer: 'count=exact', Range: '0-0' } });
         const total = Number((restants.headers.get('content-range') || '').split('/')[1] || 0);
-        if (total < SEUIL_ALERTE) await smsAdmin(`Skyeco : plus que ${total} numéro(s) libre(s) dans la réserve Mon Assistant Pro. Pensez à en racheter un chez Twilio.`);
+        if (total < SEUIL_ALERTE) await smsAdmin(`Skyeco : plus que ${total} numéro(s) libre(s) dans la réserve Skyeco l’assistant pro. Pensez à en racheter un chez Twilio.`);
         return res.status(200).json({ ok: true, numero: libre.numero, affiche: affiche(libre.numero) });
       }
     }

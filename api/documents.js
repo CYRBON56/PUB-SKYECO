@@ -1,4 +1,4 @@
-// /api/documents.js — Mon Assistant Pro : rangement automatique des documents
+// /api/documents.js — Skyeco l’assistant pro : rangement automatique des documents
 // dans le Dropbox de l'artisan (14/11/2026, premier test sur RMS).
 //
 //   GET  ?action=connecter&compte=rms   → envoie vers Dropbox pour autoriser l'accès
@@ -60,7 +60,7 @@ const page = (res, titre, texte) => res.status(200).setHeader('Content-Type', 't
   `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${titre}</title>
 <body style="font-family:system-ui,sans-serif;max-width:520px;margin:60px auto;padding:0 20px;color:#14304A">
 <h1 style="font-size:24px">${titre}</h1><p style="font-size:17px;line-height:1.5">${texte}</p>
-<p><a href="/mon-assistant-pro/inscription/" style="color:#E8622C;font-weight:700">Retour à Mon Assistant Pro</a></p></body>`);
+<p><a href="/mon-assistant-pro/inscription/" style="color:#E8622C;font-weight:700">Retour à Skyeco l’assistant pro</a></p></body>`);
 
 async function connexion(compte) {
   const r = await sb(`connexions_stockage?compte=eq.${encodeURIComponent(compte)}&select=*`);
@@ -118,7 +118,7 @@ export default async function handler(req, res) {
 
     if (action === 'retour') {
       const compte = lireEtat(req.query.state);
-      if (!compte) return page(res, 'Lien expiré', 'La connexion a pris trop de temps ou le lien est invalide. Recommencez depuis Mon Assistant Pro.');
+      if (!compte) return page(res, 'Lien expiré', 'La connexion a pris trop de temps ou le lien est invalide. Recommencez depuis Skyeco l’assistant pro.');
       if (req.query.error) return page(res, 'Connexion annulée', "Vous n'avez pas autorisé l'accès à Dropbox. Rien n'a été modifié.");
       const r = await fetch('https://api.dropboxapi.com/oauth2/token', {
         method: 'POST',
@@ -142,7 +142,7 @@ export default async function handler(req, res) {
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({ compte, fournisseur: 'Dropbox', refresh_token: j.refresh_token, compte_email: email, racine: cle, updated_at: new Date().toISOString() }),
       });
-      return page(res, 'Dropbox connecté ✅', `Votre Dropbox${email ? ' (' + email + ')' : ''} est relié à Mon Assistant Pro. Vos devis, factures et documents y seront rangés automatiquement, et chaque rangement sera noté dans le journal.`);
+      return page(res, 'Dropbox connecté ✅', `Votre Dropbox${email ? ' (' + email + ')' : ''} est relié à Skyeco l’assistant pro. Vos devis, factures et documents y seront rangés automatiquement, et chaque rangement sera noté dans le journal.`);
     }
 
     if (action === 'ranger' && req.method === 'POST') {

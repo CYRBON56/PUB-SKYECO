@@ -1,5 +1,5 @@
 // /api/cron-map-numeros.js — tous les jours (vercel.json)
-// Gère la réserve de numéros de la secrétaire téléphonique de Mon Assistant Pro :
+// Gère la réserve de numéros de la secrétaire téléphonique de Skyeco l’assistant pro :
 //  1) essai terminé (7 jours + 2 jours de grâce) sans abonnement → le numéro est repris ;
 //  2) abonnement résilié ou impayé définitif → le numéro est repris ;
 //  3) client qui s'abonne pendant l'essai → le numéro passe en « abonne » (il le garde) ;
@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       const reprendre = async (raison) => {
         await maj(n.numero, { statut: 'quarantaine', compte_cle: null, ancien_compte_cle: n.compte_cle, libere_le: iso, note: raison });
         const tel = c?.etat?.co?.tel;
-        const envoye = !simu && tel && (await smsClient(tel, `Mon Assistant Pro : votre secrétaire téléphonique est désactivée (${raison}). Pensez à couper le renvoi d'appel : tapez ##61# sur votre portable puis appuyez sur Appeler. Pour la réactiver, abonnez-vous sur skyeco.fr/mon-assistant-pro/inscription/`));
+        const envoye = !simu && tel && (await smsClient(tel, `Skyeco l’assistant pro : votre secrétaire téléphonique est désactivée (${raison}). Pensez à couper le renvoi d'appel : tapez ##61# sur votre portable puis appuyez sur Appeler. Pour la réactiver, abonnez-vous sur skyeco.fr/mon-assistant-pro/inscription/`));
         journal.push(`${affiche(n.numero)} repris à ${c?.nom || 'compte supprimé'} (${raison})${envoye ? ', SMS ##61# envoyé' : ''}`);
       };
       if (!c) { await reprendre('compte supprimé'); continue; }
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
     }
 
     const libres = numeros.filter((n) => n.statut === 'libre').length + journal.filter((j) => j.includes('de nouveau libre')).length;
-    if (journal.length && !simu) await smsAdmin(`Skyeco — réserve de numéros Mon Assistant Pro :\n${journal.join('\n')}\nNuméros libres : ${libres}.`);
+    if (journal.length && !simu) await smsAdmin(`Skyeco — réserve de numéros Skyeco l’assistant pro :\n${journal.join('\n')}\nNuméros libres : ${libres}.`);
     return res.status(200).json({ ok: true, simulation: simu, journal, libres });
   } catch (e) {
     console.error('cron-map-numeros :', e.message);

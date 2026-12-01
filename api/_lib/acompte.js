@@ -59,7 +59,7 @@ ${iban ? `<p style="font-size:14px;line-height:22px;margin:0 0 6px 0;">${lien ? 
 <p style="font-size:13px;line-height:20px;color:#555;margin:0;">Une question ? Répondez directement à cet email.</p>
 </td></tr>
 <tr><td style="padding:16px 32px;border-top:1px solid #eee;font-family:Arial,sans-serif;">
-<p style="font-size:11px;color:#888;margin:0;">Demande envoyée via Mon Assistant Pro pour le compte de ${echapper(entreprise)}.</p>
+<p style="font-size:11px;color:#888;margin:0;">Demande envoyée via Skyeco l’assistant pro pour le compte de ${echapper(entreprise)}.</p>
 </td></tr></table></td></tr></table></body></html>`;
 
   await envoyerResend({
@@ -79,7 +79,7 @@ export async function notifierSignature(devis, draft, acompte) {
   const html = `<p style="font-family:Arial,sans-serif;font-size:15px;line-height:23px;">Bonne nouvelle : <b>${echapper(devis.client_nom || 'votre client')}</b> vient de signer le devis n° ${echapper(devis.numero)} (${euros(devis.total_ttc)} TTC).</p>
 ${acompte ? `<p style="font-family:Arial,sans-serif;font-size:15px;line-height:23px;">La demande d'acompte de ${acompte.pct} % (${euros(acompte.montant)}) lui a été envoyée automatiquement par mail.</p>` : `<p style="font-family:Arial,sans-serif;font-size:15px;line-height:23px;">Pensez à lui demander l'acompte depuis votre espace Devis &amp; factures.</p>`}`;
   await envoyerResend({
-    from: 'Mon Assistant Pro <contact@ecoskybyrms.fr>',
+    from: 'Skyeco l’assistant pro <contact@ecoskybyrms.fr>',
     to: draft.email,
     subject: `✅ Devis n° ${devis.numero} signé`,
     html,

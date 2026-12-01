@@ -712,7 +712,7 @@ function vQuote(){
   ${sel.filter(x=>x.tier<=t).map(x=>`<tr><td>${x.t}</td><td>≈ ${x.n(S.vol)}</td></tr>`).join('')}
   <tr class="tot"><td>Total actions estimées</td><td>≈ ${sel.filter(x=>x.tier<=t).reduce((s,x)=>s+x.n(S.vol),0)}</td></tr></table>
   <p class="hint" style="margin-top:8px">Une action = un devis, une facture, une relance, une publication, un résumé de mails…</p></div>
- <div class="card"><h2 style="margin-top:0">Comparé à une embauche</h2><div class="vs"><div><small>Secrétaire à mi-temps</small><b>+ de 1 000 €/mois</b><small>charges comprises, 20 h par semaine</small></div><div class="g"><small>Votre assistant ${T.n}</small><b>${T.p} €/mois</b><small>disponible 24h/24, 7j/7</small></div></div></div>
+ <div class="card"><h2 style="margin-top:0">Comparé à une embauche</h2><div class="vs"><div><small>Secrétaire à mi-temps</small><b>+ de 1 000 €/mois</b><small>charges comprises, 20 h par semaine</small></div><div class="g"><small>Votre assistant ${T.n}</small><b>${T.p} €/mois</b><small>disponible du matin au soir, sans congés</small></div></div></div>
  <div class="actions"><button class="btn light" onclick="go(3)">Modifier mes tâches</button><button class="btn" onclick="startTrial(${t})">${isFree()?'Activer mon compte offert':"Démarrer l'essai gratuit"}</button></div>`;
 }
 function startTrial(t){S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}

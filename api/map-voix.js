@@ -9,6 +9,7 @@
 // (Twilio Gather + Claude Haiku). Conversation gardée dans map_appels.
 // Essai gratuit (sans carte) : plafond d'appels pour borner le coût.
 import crypto from 'crypto';
+import { creneauxLibres } from './_lib/map-agenda.js';
 
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -63,7 +64,7 @@ async function artisanDuNumero(to) {
 
 const accueil = (a) => `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
 
-const consignes = (a) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es ${a.femme ? 'une femme, chaleureuse, polie, efficace (accorde tes phrases au féminin)' : 'un homme, chaleureux, poli, efficace'}. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
+const consignes = (a, creneaux = []) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es ${a.femme ? 'une femme, chaleureuse, polie, efficace (accorde tes phrases au féminin)' : 'un homme, chaleureux, poli, efficace'}. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
 
 TON BUT : prendre un message complet pour que ${a.prenom || 'l\'artisan'} puisse rappeler.
 1. Comprends l'objet : nouveau projet / demande de devis, devis ou chantier en cours, urgence (fuite, panne…), fournisseur, proche (famille, ami), démarcheur.
@@ -73,18 +74,18 @@ TON BUT : prendre un message complet pour que ${a.prenom || 'l\'artisan'} puisse
 5. Tu ne donnes JAMAIS de prix, de date d'intervention ni d'engagement : tu dis que ${a.prenom || 'l\'artisan'} rappellera pour en parler.
 6. Urgence : rassure, prends l'adresse et le numéro, dis que tu le préviens tout de suite.
 7. Quand tu as l'essentiel, résume en une phrase, dis que ${a.prenom || 'l\'artisan'} rappelle au plus vite, dis au revoir et mets "termine": true.
-BRUIT : si une phrase n'a aucun rapport (télé, radio), dis « Pardon, je n'ai pas bien entendu » et repose ta question. Une réponse incompréhensible est sûrement une erreur de reconnaissance vocale : fais répéter ou épeler.
+${creneaux.length ? `CRÉNEAUX DE RAPPEL : l'agenda de ${a.prenom || "l'artisan"} est libre ${creneaux.join(', ')}. Pour un client, propose un de ces créneaux pour qu'il soit rappelé (sans promettre : ${a.prenom || "l'artisan"} confirmera) et note celui choisi dans "quand_rappeler". Pour un proche, contente-toi de demander quand rappeler.\n` : ''}BRUIT : si une phrase n'a aucun rapport (télé, radio), dis « Pardon, je n'ai pas bien entendu » et repose ta question. Une réponse incompréhensible est sûrement une erreur de reconnaissance vocale : fais répéter ou épeler.
 
 RÉPONDS UNIQUEMENT avec un objet JSON valide :
 {"reponse": "ce que tu dis à voix haute", "termine": true ou false,
  "fiche": {"nom": "", "telephone": "", "objet": "", "type": "", "commune": "", "description": "", "delai": "", "urgent": "", "quand_rappeler": ""}}
 "type" vaut "nouveau projet", "en cours", "urgence", "fournisseur", "proche", "démarcheur" ou "autre". "urgent" vaut "oui" ou "non". Remets à chaque fois TOUT ce que tu sais déjà dans "fiche".`;
 
-async function claude(a, historique) {
+async function claude(a, creneaux, historique) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODELE, max_tokens: 800, system: consignes(a), messages: historique }),
+    body: JSON.stringify({ model: MODELE, max_tokens: 800, system: consignes(a, creneaux), messages: historique }),
   });
   if (!r.ok) throw new Error(`Claude ${r.status}: ${await r.text()}`);
   const texte = ((await r.json()).content || []).map((c) => c.text || '').join('');
@@ -109,10 +110,11 @@ async function cloturer(appel) {
   const dest = toE164(c?.etat?.co?.tel);
   if (!dest) return;
   const f = appel.fiche || {};
+  if (f.type === 'démarcheur') return; // démarcheur : on ne dérange pas l'artisan
   const aParle = (appel.historique || []).some((m) => m.role === 'user');
   const tel = toE164(f.telephone) || appel.appelant || '?';
   const texte = aParle
-    ? [`📞 ${f.urgent === 'oui' ? 'URGENT – ' : ''}Appel manqué : ${f.nom || 'inconnu'}`, f.type && `(${f.type})`, `Tél : ${tel}`, f.objet, f.commune, f.description, f.delai && `Délai : ${f.delai}`, f.quand_rappeler && `Rappeler : ${f.quand_rappeler}`].filter(Boolean).join(' · ')
+    ? [`📞 ${f.urgent === 'oui' ? 'URGENT – ' : ''}Appel manqué : ${f.nom || 'inconnu'}`, f.type && `(${f.type})`, `Tél : ${tel}`, f.objet, f.commune, f.description, f.delai && `Délai : ${f.delai}`, f.quand_rappeler && `Rappeler : ${f.quand_rappeler}${f._creneaux?.length ? ' (créneau proposé, à confirmer)' : ''}`].filter(Boolean).join(' · ')
     : `📞 Appel manqué de ${appel.appelant || 'numéro masqué'}, sans message.`;
   await sms(dest, ('Skyeco l’assistant pro – ' + texte).slice(0, 600));
 }
@@ -132,6 +134,14 @@ export default async function handler(req, res) {
     if (etape === 'debut') {
       const a = await artisanDuNumero(p.To);
       if (!a) return res.status(200).send(fin("Bonjour, ce numéro n'est plus attribué. Merci de rappeler la personne directement sur son numéro habituel. Au revoir."));
+      // Numéro déjà reconnu comme démarcheur chez cet artisan : bloqué d'office, sans SMS.
+      if (p.From) {
+        const deja = await sb(`map_appels?compte_cle=eq.${encodeURIComponent(a.cle)}&appelant=eq.${encodeURIComponent(p.From)}&fiche->>type=eq.${encodeURIComponent('démarcheur')}&select=call_sid&limit=1`).catch(() => []);
+        if (deja?.length) {
+          await sauver({ call_sid: p.CallSid, compte_cle: a.cle, numero_appele: p.To || null, appelant: p.From, historique: [], fiche: { type: 'démarcheur', bloque: true }, termine: true, notifie: true }).catch(() => {});
+          return res.status(200).send(fin(`Bonjour. ${a.entreprise} ne donne pas suite aux sollicitations commerciales. Merci, au revoir.`, a));
+        }
+      }
       if (!a.abonne) {
         const finEssai = a.essai_fin ? new Date(a.essai_fin).getTime() : new Date(a.cree_le).getTime() + ESSAI_JOURS * 86400000;
         const nb = await fetch(SB + `map_appels?compte_cle=eq.${encodeURIComponent(a.cle)}&select=call_sid`, { headers: { apikey: K, Authorization: `Bearer ${K}`, Prefer: 'count=exact', Range: '0-0' } });
@@ -139,7 +149,9 @@ export default async function handler(req, res) {
         if (Date.now() > finEssai || total >= PLAFOND_ESSAI) return res.status(200).send(fin(`Bonjour, vous êtes bien chez ${a.entreprise}. Personne ne peut vous répondre pour le moment, merci de rappeler un peu plus tard. Au revoir.`));
       }
       const texte = accueil(a);
-      await sauver({ call_sid: p.CallSid, compte_cle: a.cle, numero_appele: p.To || null, appelant: p.From || null, historique: [{ role: 'assistant', content: JSON.stringify({ reponse: texte, termine: false, fiche: {} }) }], fiche: {} });
+      // Créneaux libres de l'agenda Google (si connecté), sans retarder l'accueil plus de 3 s
+      const creneaux = await Promise.race([creneauxLibres(a.cle).catch(() => []), new Promise((r) => setTimeout(() => r([]), 3000))]);
+      await sauver({ call_sid: p.CallSid, compte_cle: a.cle, numero_appele: p.To || null, appelant: p.From || null, historique: [{ role: 'assistant', content: JSON.stringify({ reponse: texte, termine: false, fiche: {} }) }], fiche: creneaux.length ? { _creneaux: creneaux } : {} });
       return res.status(200).send(ecoute(req, texte, a));
     }
 
@@ -157,7 +169,7 @@ export default async function handler(req, res) {
     appel.historique = [...(appel.historique || []), { role: 'user', content: parole }];
     let ia;
     try {
-      ia = await claude(a, [{ role: 'user', content: "[l'appel commence]" }, ...appel.historique]);
+      ia = await claude(a, appel.fiche?._creneaux || [], [{ role: 'user', content: "[l'appel commence]" }, ...appel.historique]);
     } catch (e) {
       console.error('map-voix Claude :', e.message);
       ia = { reponse: `C'est noté, ${a.prenom || 'on'} vous rappelle au plus vite. Au revoir !`, termine: true, fiche: {} };

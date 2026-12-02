@@ -84,7 +84,10 @@ async function traiterCompte(m, compte) {
   const artisan = { entreprise: co.name || compte.nom || 'votre entreprise', metier: etat.bot?.job || 'artisan', prenom: co.first || '', email: co.mail || compte.email, tel: toE164(co.tel) };
   const forfait = String(compte.forfait || '').toLowerCase();
   const tier = Number(etat.tier) || 1;
-  const achatsActifs = forfait === 'pro' || forfait === 'premium' || (!compte.forfait && tier >= 2) || !!etat.options?.factures_achat || !!compte.test_freelance_id || !!compte.offert;
+  // Pendant l'essai gratuit, seul le Starter tourne : les factures d'achat (Pro, ou option payante)
+  // ne s'activent qu'une fois abonné.
+  const abonne = ABONNE.includes(compte.abonnement_statut);
+  const achatsActifs = !!compte.test_freelance_id || !!compte.offert || (abonne && (forfait === 'pro' || forfait === 'premium' || (!compte.forfait && tier >= 2) || !!etat.options?.factures_achat));
   const depuis = m.dernier_releve ? new Date(m.dernier_releve) : new Date(Date.now() - 86400000);
   const debut = new Date();
 

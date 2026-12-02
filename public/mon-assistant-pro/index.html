@@ -84,6 +84,20 @@ h2{font-size:30px;line-height:1.2;margin:6px 0 10px}
 .price .q{color:var(--muted);font-size:14px;margin-bottom:14px}
 .price ul{list-style:none;display:grid;gap:8px;font-size:14.5px;flex:1}
 .price li:before{content:"✓ ";color:var(--ok);font-weight:800}
+.tbl-wrap{overflow-x:auto;background:#fff;border:1px solid var(--line);border-radius:18px}
+.cmp{width:100%;border-collapse:collapse;font-size:14.5px;min-width:620px}
+.cmp th,.cmp td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:center}
+.cmp tbody th{text-align:left;font-weight:500}
+.cmp thead th{vertical-align:bottom;padding:16px 10px}
+.cmp thead b{display:block;font-size:17px}.cmp .pr{display:block;font-size:28px;font-weight:800}
+.cmp thead small{display:block;color:var(--muted);font-size:12.5px}.cmp .eq{color:#166534;font-weight:700;margin-top:4px}
+.cmp thead th.hl{background:#FFFBEB;border-top:3px solid var(--yellow)}
+.cmp td:nth-child(3){background:#FFFDF5}
+.cmp .y{color:var(--ok);font-weight:800;font-size:18px}.cmp .n{color:#C0C4CC}.cmp .o{font-weight:700;font-size:13.5px}
+.cmp .g th{background:#F4F6FA;text-align:left;font-weight:800;font-size:13.5px;letter-spacing:.3px}
+.soon{display:inline-block;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:4px}
+.noninclus{margin-top:16px;background:#FFF7ED;border:1px solid #FDBA74;border-radius:18px;padding:18px 22px}
+.noninclus ul{margin:8px 0 0 18px;display:grid;gap:6px;font-size:14.5px;color:#4B5563}
 .vs{margin-top:24px;background:var(--navy);color:#fff;border-radius:18px;padding:24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .vs div{background:rgba(255,255,255,.07);border-radius:14px;padding:18px}
 .vs b{font-size:26px;display:block;margin:4px 0}
@@ -208,13 +222,19 @@ footer{text-align:center;color:var(--muted);font-size:13px;padding:0 0 40px}
   <div class="kicker">Tarifs</div>
   <h2>Un forfait clair, sans mauvaise surprise</h2>
   <p class="lead">Chaque forfait comprend un nombre d'actions (un devis, une relance, une publication…) et d'appels pris par votre secrétaire au téléphone. Appel supplémentaire : 0,50 € HT. On vous prévient à 80 %, et vous choisissez : passer au forfait du dessus ou attendre le mois suivant. Repère : 300 actions, c'est environ 15 par jour ouvré, de quoi couvrir un artisan seul.</p>
-  <div class="prices">
-   <div class="price"><h3>Starter</h3><div class="amt">89 €<small> HT/mois</small></div><div class="q">La secrétaire · 300 actions + 50 appels/mois</div>
-    <ul><li>Répond au téléphone quand vous ne pouvez pas</li><li>Devis et factures à la voix</li><li>Relances devis et impayés</li><li>Tri des mails et alertes</li><li>Agenda et rappels</li><li>Réponses aux demandes</li></ul></div>
-   <div class="price hl"><h3>Pro</h3><div class="amt">159 €<small> HT/mois</small></div><div class="q">Secrétaire + marketing · 800 actions + 120 appels/mois</div>
-    <ul><li>Tout le Starter</li><li>Facebook, Instagram, TikTok</li><li>Demandes et réponses aux avis Google</li><li>Idées de publications chaque semaine</li></ul></div>
-   <div class="price"><h3>Premium</h3><div class="amt">279 €<small> HT/mois</small></div><div class="q">L'équipe complète · 2 000 actions + 300 appels/mois</div>
-    <ul><li>Tout le Pro</li><li>Campagnes Facebook et Google Ads</li><li>Prospection par mail</li><li>Rapport mensuel</li><li>Tâches sur mesure</li></ul></div>
+  <div class="tbl-wrap"><table class="cmp">
+   <thead><tr><th></th><th><b>Starter</b><span class="pr">89 €</span><small>HT/mois</small><small class="eq">moins d'1 jour de SMIC</small></th><th class="hl"><b>Pro</b><span class="pr">159 €</span><small>HT/mois</small><small class="eq">moins de 2 jours de SMIC</small></th><th><b>Premium</b><span class="pr">279 €</span><small>HT/mois</small><small class="eq">moins de 3 jours de SMIC</small></th></tr></thead>
+   <tbody><tr class="g"><th colspan="4">📞 Secrétaire téléphonique</th></tr><tr><th>Répond à vos appels comme une vraie secrétaire, 24 h/24</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Voix de femme ou d'homme, au choix</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Tri des appels : clients, proches, fournisseurs</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Démarcheurs remerciés et bloqués</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Compte rendu par SMS après chaque appel</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Créneau de rappel proposé selon votre agenda Google</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Appels pris par mois</th><td class="o">50</td><td class="o">120</td><td class="o">300</td></tr><tr class="g"><th colspan="4">📝 Administratif</th></tr><tr><th>Synthèse de vos mails chaque matin</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Devis dictés à la voix (Pennylane ou outil de devis intégré)</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Factures et acomptes dès qu'un devis est signé</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Rangement dans Google Drive ou Dropbox</th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Factures d'achat envoyées à Pennylane</th><td class="o">option 9 €/mois</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Relances des devis non signés et des impayés <span class="soon">bientôt</span></th><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Actions par mois (un devis, une relance, un tri…)</th><td class="o">300</td><td class="o">800</td><td class="o">2 000</td></tr><tr class="g"><th colspan="4">📣 Marketing</th></tr><tr><th>Demandes d'avis Google et réponses aux avis</th><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Publications Facebook, Instagram, TikTok préparées <span class="soon">bientôt</span></th><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr><tr><th>Idées de publications chaque semaine</th><td class="n">—</td><td class="y">✓</td><td class="y">✓</td></tr><tr class="g"><th colspan="4">🚀 Trouver des clients</th></tr><tr><th>Campagnes Google Ads et Facebook pilotées <span class="soon">bientôt</span></th><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr><tr><th>Prospection par mail (architectes, syndics, anciens clients)</th><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr><tr><th>Rapport du mois : chiffre, devis signés, impayés</th><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr><tr><th>Tâches sur mesure</th><td class="n">—</td><td class="n">—</td><td class="y">✓</td></tr></tbody>
+  </table></div>
+  <p class="note">« Jours de SMIC » : coût d'un salarié au SMIC en 2026, charges patronales comprises, rapporté aux jours réellement travaillés (environ 107 à 111 € par jour). « Bientôt » : fonction en cours de mise en service, incluse dans le forfait dès sa sortie.</p>
+  <div class="noninclus">
+   <b>Pour être clair : ce qui n'est pas compris dans le forfait</b>
+   <ul>
+    <li><b>Le branchement fait par nous</b> : vous branchez vous-même vos outils en suivant le guide pas à pas. Si vous préférez qu'on le fasse à votre place, c'est l'option mise en place à 290 € HT, une seule fois.</li>
+    <li><b>Les appels au-delà du forfait</b> : 0,50 € HT par appel. On vous prévient à 80 %.</li>
+    <li><b>Votre budget publicité</b> (Premium) : il est payé directement à Google ou Meta, en plus du forfait.</li>
+    <li><b>L'essai gratuit de 7 jours</b> se fait sur le Starter. Les fonctions Pro et Premium s'activent dès l'abonnement.</li>
+   </ul>
   </div>
   <div class="setup" style="margin-top:18px;background:#fff;border:2px dashed var(--yellow);border-radius:18px;padding:22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between">
    <div style="flex:1;min-width:240px"><b style="font-size:18px">Option : mise en place clé en main</b> <span style="font-weight:800;white-space:nowrap">· 290 € HT, une seule fois, déduits de votre abonnement si vous continuez après l'essai</span>

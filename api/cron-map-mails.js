@@ -10,6 +10,7 @@
 // Test manuel : GET avec Authorization: Bearer CRON_SECRET (&cle=… pour un seul compte).
 import { simpleParser } from 'mailparser';
 import { client, dechiffrer, sb } from './_lib/map-mail.js';
+import { smsCourt } from './_lib/sms-court.js';
 
 export const config = { maxDuration: 300 };
 const MODELE = 'claude-haiku-5-5';
@@ -133,7 +134,9 @@ async function traiterCompte(m, compte) {
   const achats = facturesTraitees.length ? `<h3 style="margin:18px 0 6px;font-size:16px;color:#14213D">🧾 Factures d'achat traitées</h3><ul style="padding-left:18px;margin:0">${facturesTraitees.map((f) => `<li>${echap(f)}</li>`).join('')}</ul>` : '';
   const html = `<div style="font-family:Arial,sans-serif;max-width:620px;color:#1A1F2E"><h2 style="color:#14213D;margin:0 0 4px">Bonjour ${echap(artisan.prenom)} ☀️</h2><p style="color:#5B6476;margin:0 0 10px">Synthèse de vos ${mails.length} mail${mails.length > 1 ? 's' : ''} reçus depuis hier.</p><p style="background:#F6F7FB;border-radius:10px;padding:10px 12px"><b>${echap(ia.sms || '')}</b></p>${blocs}${achats}${nbPub ? `<p style="color:#6B7280;margin-top:16px">+ ${nbPub} publicité${nbPub > 1 ? 's' : ''} ou newsletter${nbPub > 1 ? 's' : ''} sans importance.</p>` : ''}<p style="color:#9CA3AF;font-size:12px;margin-top:20px">Skyeco l’assistant pro lit votre boîte en lecture seule : rien n'a été supprimé, déplacé ni marqué comme lu.</p></div>`;
   await mail({ to: artisan.email, sujet: `☀️ Vos mails du jour : ${ia.sms ? String(ia.sms).slice(0, 90) : mails.length + ' messages'}`, html, pj: joindre });
-  if (artisan.tel && ia.sms) await sms(artisan.tel, ('Skyeco l’assistant pro ☀️ ' + ia.sms + (facturesTraitees.length ? ` · ${facturesTraitees.length} facture(s) d'achat traitée(s).` : '') + ' Détail dans vos mails.').slice(0, 320));
+  // SMS seulement s'il y a une demande de devis ou une urgence (le reste est dans le mail, gratuit)
+  const important = mails.some((x) => x.cat === 'devis' || x.cat === 'urgence');
+  if (artisan.tel && ia.sms && important) await sms(artisan.tel, smsCourt('Skyeco: ' + ia.sms + ' Detail dans vos mails.', 1));
 
   await sb(`map_mail?compte_cle=eq.${encodeURIComponent(m.compte_cle)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ dernier_releve: debut.toISOString(), derniere_erreur: null }) });
   return bilan;
@@ -159,7 +162,7 @@ export default async function handler(req, res) {
         await sb(`map_mail?compte_cle=eq.${encodeURIComponent(m.compte_cle)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify({ derniere_erreur: msg }) }).catch(() => {});
         if (nouvelle && /auth|login|credential|password|invalid/i.test(msg)) {
           const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(m.compte_cle)}&select=etat`).catch(() => []))[0];
-          await sms(toE164(c?.etat?.co?.tel), "Skyeco l’assistant pro : je n'arrive plus à lire vos mails (code d'application refusé). Reconnectez votre messagerie dans l'appli : skyeco.fr/mon-assistant-pro/inscription/");
+          await sms(toE164(c?.etat?.co?.tel), "Skyeco l'assistant pro : je n'arrive plus à lire vos mails (code d'application refusé). Reconnectez votre messagerie dans l'appli : skyeco.fr/mon-assistant-pro/inscription/");
         }
         resultats.push({ cle: m.compte_cle, erreur: msg });
       }

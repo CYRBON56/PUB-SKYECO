@@ -10,6 +10,7 @@
 // Essai gratuit (sans carte) : plafond d'appels pour borner le coût.
 import crypto from 'crypto';
 import { creneauxLibres } from './_lib/map-agenda.js';
+import { smsCourt } from './_lib/sms-court.js';
 
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -114,9 +115,9 @@ async function cloturer(appel) {
   const aParle = (appel.historique || []).some((m) => m.role === 'user');
   const tel = toE164(f.telephone) || appel.appelant || '?';
   const texte = aParle
-    ? [`📞 ${f.urgent === 'oui' ? 'URGENT – ' : ''}Appel manqué : ${f.nom || 'inconnu'}`, f.type && `(${f.type})`, `Tél : ${tel}`, f.objet, f.commune, f.description, f.delai && `Délai : ${f.delai}`, f.quand_rappeler && `Rappeler : ${f.quand_rappeler}${f._creneaux?.length ? ' (créneau proposé, à confirmer)' : ''}`].filter(Boolean).join(' · ')
-    : `📞 Appel manqué de ${appel.appelant || 'numéro masqué'}, sans message.`;
-  await sms(dest, ('Skyeco l’assistant pro – ' + texte).slice(0, 600));
+    ? [`${f.urgent === 'oui' ? 'URGENT - ' : ''}Appel manqué : ${f.nom || 'inconnu'}`, f.type && `(${f.type})`, `Tél : ${tel}`, f.objet, f.commune, f.description, f.delai && `Délai : ${f.delai}`, f.quand_rappeler && `Rappeler : ${f.quand_rappeler}${f._creneaux?.length ? ' (créneau proposé, à confirmer)' : ''}`].filter(Boolean).join(' · ')
+    : `Appel manqué de ${appel.appelant || 'numéro masqué'}, sans message.`;
+  await sms(dest, smsCourt('Skyeco: ' + texte, 2));
 }
 
 export default async function handler(req, res) {

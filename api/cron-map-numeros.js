@@ -10,6 +10,7 @@
 // SMS récapitulatif à Cyrille s'il s'est passé quelque chose, et alerte si la réserve baisse.
 // Test manuel : GET avec Authorization: Bearer CRON_SECRET (?simulation=1 pour ne rien modifier).
 import { smsAdmin } from './map-numero.js';
+import { smsCourt } from './_lib/sms-court.js';
 
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -27,7 +28,7 @@ async function smsClient(tel, texte) {
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: e164, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: texte }),
+    body: new URLSearchParams({ To: e164, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: smsCourt(texte, 2) }),
   }).catch(() => null);
   return !!(r && r.ok);
 }

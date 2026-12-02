@@ -173,7 +173,7 @@ function luhn(s){let sum=0;for(let i=0;i<s.length;i++){let d=+s[s.length-1-i];if
 function vSignup(){
  const c=S.co;
  $('app').innerHTML=loginHTML()+`
- <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit, sans carte bancaire."}</p>
+ <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit du Starter, tout branché, sans carte bancaire."}</p>
  <div class="card">
   <label>SIREN (9 chiffres) ou SIRET (14 chiffres) <small>(facultatif, il remplit le reste pour vous)</small></label>
   <div class="inl"><input id="siret" inputmode="numeric" placeholder="9 ou 14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
@@ -369,13 +369,18 @@ async function choisirForfaitBot(){
  if(S.ftest||S.testFL)await say("🧪 Compte test : je vous fais choisir un forfait exactement comme à un client. Quel que soit votre choix, tout reste gratuit pendant 30 jours.",600);
  const c=forfaitConseille();
  await say(`Je vous conseille le forfait ${TIERS[c].n} à ${TIERS[c].p} € HT/mois : ${FORFAIT_RESUME[c]}.`,700);
- await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (7 jours gratuits, vous pourrez changer à tout moment)`,900);
+ await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (vous pourrez changer à tout moment)`,900);
+ if(!(S.ftest||S.testFL))await say("Les 7 jours gratuits se font sur le Starter, avec tout branché : téléphone, mails, agenda, devis. Les fonctions Pro et Premium (réseaux, avis, publicité) demandent des branchements spécifiques : elles s'activent dès votre abonnement. Commencez doucement, vous ajouterez le reste ensuite.",900);
  const lib=i=>`${TIERS[i].n} – ${TIERS[i].p} €${i===c?' (conseillé)':''}`;
  const r=await ask([1,2,3].map(lib));
  S.tier=[1,2,3].find(i=>r.startsWith(TIERS[i].n))||c;save();
 }
 const NIVEAU={Pro:2,Premium:3};
-function connAccessible(c){return !c.tier||(S.tier||1)>=NIVEAU[c.tier]}
+/* Essai gratuit (7 jours) = le Starter, tout branché. Les fonctions Pro/Premium demandent des branchements
+   spécifiques : elles s'activent dès l'abonnement (02/12/2026). */
+function enEssai(){return !isFree()&&!S.abonne&&!S.testFL&&!S.ftest}
+function tierEffectif(){return enEssai()?1:(S.tier||1)}
+function connAccessible(c){return !c.tier||tierEffectif()>=NIVEAU[c.tier]}
 
 /* ---------- 3. connexions ---------- */
 const CONN=[
@@ -454,7 +459,7 @@ function oauthOuvrir(p){if(!S.cle){toutConnecterPrepare();return}window.open('/a
 async function toutConnecterPrepare(){await creerCompteServeur();if(!S.cle){alert("Je n'arrive pas à créer votre compte pour l'instant. Réessayez dans un instant.");return}vConn()}
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.map_oauth||!e.data.ok)return;const o=OAUTH.find(x=>x.p===e.data.map_oauth);if(!o)return;S.oauth=S.oauth||{};S.oauth[o.p]=true;o.conn.forEach(c=>S.conn[c]=true);if(o.p==='google')S.docs={prov:'Google Drive'};if(o.p==='dropbox')S.docs={prov:'Dropbox'};save();if(S.step===2)vConn();else if(S.step>=5&&typeof render==='function')render()});
 function toutConnecterHTML(){
- const t=S.tier||1,liste=OAUTH.filter(o=>o.tier<=t),fait=o=>S.oauth&&S.oauth[o.p];
+ const t=tierEffectif(),liste=OAUTH.filter(o=>o.tier<=t),fait=o=>S.oauth&&S.oauth[o.p];
  const suivant=liste.find(o=>!fait(o)&&!o.option);
  return `<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>⚡ Tout connecter en 1 minute</b><p class="hint">Ouvrez vos comptes dans ce navigateur (Gmail, Facebook…), puis touchez chaque bouton : un onglet s'ouvre, vous cliquez <b>« Autoriser »</b>, il se referme. Aucun mot de passe à taper.</p>
  ${S.cle?liste.map(o=>`<div class="conn" style="padding:6px 0"><div class="ico">${o.ico}</div><div class="t"><b>${o.nom}</b></div>${fait(o)?'<span class="pill ok">Connecté ✓</span>':`<button class="btn sm ${o===suivant?'':'light'}" onclick="oauthOuvrir('${o.p}')">${o===suivant?'👉 ':''}Autoriser</button>`}</div>`).join(''):`<button class="btn sm" onclick="toutConnecterPrepare()">Commencer</button>`}
@@ -466,8 +471,8 @@ function vConn(){
  ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
  ${toutConnecterHTML()}
  ${invHTML()}
- <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a></p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
- ${connAccessible(c)?pillConn(c.id):`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
+ <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a>${enEssai()?'<br>Essai gratuit : vous testez le <b>Starter</b>, tout branché. Les fonctions Pro et Premium s\'activent dès l\'abonnement.':''}</p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
+ ${connAccessible(c)?pillConn(c.id):(enEssai()&&(S.tier||1)>=NIVEAU[c.tier])?`<span class="tag" style="white-space:nowrap">🔒 Dès l'abonnement</span>`:`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
  <p class="hint">${n} outil${n>1?'s':''} connecté${n>1?'s':''} sur ${CONN.length}.</p>
  <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
 }
@@ -481,7 +486,7 @@ function connect(id){
  if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
  else if(id==='soft'&&['Evoliz','Axonaut','Sellsy'].includes(soft))body=`<p class="sub">Vous allez être redirigé vers ${soft} pour autoriser l'accès.</p><ol><li>Connectez-vous à votre compte ${soft}.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
  else if(id==='soft')body=factuForm();
- else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${S.tier>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
+ else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${tierEffectif()>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
 ${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Pennylane › Paramètres : elle se termine par @suppliers.pennylane.com)</small></label><input id="mPl" type="email" value="${esc(S.plAchats||'')}" placeholder="xxxx@suppliers.pennylane.com">`:''}
 <p class="hint">🔒 Lecture seule : je ne supprime, ne déplace et ne marque rien comme lu. Votre code est chiffré et ne s'affiche jamais. Vous pouvez le révoquer à tout moment depuis votre messagerie.</p><div id="mErr"></div>`}
  else if(id==='docs'){const D=S.docs||{};body=`<p class="sub">Je range automatiquement vos documents dans <b>votre</b> espace : ils restent à vous, même si vous arrêtez l'abonnement.</p>
@@ -839,7 +844,7 @@ async function payer(b,seulMes){const mes=seulMes||!!($('abMes')&&$('abMes').che
 function blocAbonnement(left,T){if(isFree())return'';if(S.testFL)return`<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>🧪 Compte test freelance</b><p class="hint">Gratuit pendant 30 jours, toutes les fonctions du forfait Premium, sans paiement. Testez-le sur votre propre entreprise pour bien le présenter à vos clients.</p></div>`;
  if(S.abonne)return S.mes?'':`<div class="card" style="background:#F8FAFC"><b>🔌 Mise en service clé en main</b><p class="hint">On branche pour vous vos mails, votre logiciel de devis et votre téléphonie. 290 € HT, une seule fois.</p><button class="btn sm" onclick="payer(this,true)">Ajouter la mise en service</button></div>`;
  return `<div class="card" style="${left<=0?'background:#FEF2F2;border-color:#FCA5A5':'background:#FFF7ED;border-color:#FDBA74'}"><b>${left<=0?'⏰ Votre essai gratuit est terminé':'💳 Gardez votre assistant après l\'essai'}</b>
- <p class="hint">Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.</p>
+ <p class="hint">${left<=0?"Votre assistante est en pause : vos réglages sont gardés 30 jours. Abonnez-vous et elle reprend tout de suite. ":""}Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.${T.n!=='Starter'?" Les fonctions "+T.n+" s'activent dès l'abonnement.":""}</p>
  <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="abMes" style="width:auto;margin-top:3px"><span>Ajouter la <b>mise en service clé en main</b> (290 € HT, une seule fois) : on branche vos mails, votre logiciel de devis et votre téléphonie.</span></label>
  <button class="btn" onclick="payer(this)">S'abonner — ${T.p} € HT / mois</button></div>`}
 (function(){const m=location.search.match(/[?&]ftest=([a-f0-9]{32,})/);if(m){S.ftest=m[1];delete S.ref;try{localStorage.removeItem('map_ref')}catch(e){}save();history.replaceState(null,'',location.pathname)}if(S.ftest||S.testFL)delete S.ref})();

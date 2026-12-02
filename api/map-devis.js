@@ -10,6 +10,7 @@
 //         SMS à l'artisan, mail de confirmation au client.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { smsCourt } from './_lib/sms-court.js';
 
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -178,7 +179,7 @@ async function sms(to, body) {
   if (!sid || !tok || !to) return false;
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
     method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: body }),
+    body: new URLSearchParams({ To: to, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: smsCourt(body, 2) }),
   }).catch(() => null);
   return !!(r && r.ok);
 }
@@ -215,7 +216,7 @@ export default async function handler(req, res) {
       if (!maj) return res.status(200).json({ ok: true, deja: true });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(d.compte_cle)}&select=etat`))[0];
       const telArtisan = toE164(c?.etat?.co?.tel);
-      await sms(telArtisan, `Skyeco l’assistant pro : ✍️ ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
+      await sms(telArtisan, `Skyeco : ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
       if (d.client_email) {
         const pdf = await fabriquerPdf(maj);
         await mail({ to: d.client_email, fromNom: d.emetteur?.raison, replyTo: d.emetteur?.email, sujet: `Devis ${d.numero} signé`, html: `<p>Bonjour,</p><p>Merci, votre signature du devis <b>${echap(d.numero)}</b> (${eur(d.total_ttc)} TTC) est bien enregistrée. Vous trouverez le devis signé en pièce jointe.</p><p>${echap(d.emetteur?.raison)}</p>`, pj: { filename: `Devis-${d.numero}-signe.pdf`, content: pdf.toString('base64') } });

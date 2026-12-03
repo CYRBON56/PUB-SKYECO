@@ -3,57 +3,174 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Skyeco l’assistant pro – la démo</title>
-<meta name="description" content="Une journée avec Skyeco l’assistant pro : votre secrétaire, votre commercial et votre agent marketing, dans votre téléphone.">
-<meta property="og:title" content="Skyeco l’assistant pro – une journée avec votre assistant">
+<title>Skyeco – Recrutez votre secrétaire pour 89 € par mois</title>
+<meta name="description" content="Nos secrétaires virtuelles cherchent un employeur : 89 € par mois, 7 jours sur 7, 24 heures sur 24. Faites-leur passer un entretien au téléphone.">
+<meta property="og:title" content="Recrutez votre secrétaire : 89 € par mois, 7 jours sur 7">
 <meta property="og:image" content="https://www.skyeco.fr/mon-assistant-pro/demo-poster.jpg">
-<style>
-  *{box-sizing:border-box;margin:0}
-  html,body{height:100%;background:#0E1830;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif}
-  .retour{display:block;background:#14213D;color:#fff;font:600 14px/1.2 system-ui,sans-serif;padding:9px 16px;text-decoration:none}
-  .page{min-height:calc(100dvh - 34px);display:flex;flex-direction:column}
-  .stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
-  video{width:100%;height:100%;max-height:calc(100dvh - 130px);object-fit:contain;background:#0E1830;display:block}
-  .son{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);border:0;border-radius:999px;background:#F5B700;color:#14213D;font:800 17px/1 inherit;padding:15px 24px;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer;display:none;white-space:nowrap}
-  .son.on{display:block}
-  .bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:14px 16px calc(14px + env(safe-area-inset-bottom));background:#14213D}
-  .bar a{display:inline-block;border-radius:12px;padding:13px 18px;font-weight:800;font-size:15.5px;text-decoration:none}
-  .j{background:#F5B700;color:#14213D}
-  .b{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.7)}
-</style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<style>h1,h2,h3{font-family:Archivo,Manrope,system-ui,sans-serif}</style>
+<style>
+:root{--navy:#14213D;--navy2:#1E3160;--yellow:#F5B700;--bg:#F6F7FB;--text:#1A1F2E;--muted:#5B6476;--line:#E3E6EE;--ok:#16A34A}
+*{box-sizing:border-box;margin:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+h1,h2,h3{font-family:Archivo,Manrope,system-ui,sans-serif;line-height:1.15}
+.retour{display:block;background:var(--navy);color:#fff;font:600 14px/1.2 system-ui,sans-serif;padding:9px 16px;text-decoration:none}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+.hero{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:42px 0 46px}
+.tag{display:inline-block;background:rgba(245,183,0,.15);color:var(--yellow);border:1px solid rgba(245,183,0,.5);border-radius:999px;padding:5px 12px;font-weight:700;font-size:13px;letter-spacing:.3px}
+.hero h1{font-size:clamp(30px,5.4vw,50px);margin:14px 0 12px}
+.hero h1 span{color:var(--yellow)}
+.hero p.lead{font-size:18px;color:#D6DCEA;max-width:680px}
+.salaire{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 26px}
+.salaire div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:12px 16px}
+.salaire b{display:block;font-family:Archivo,sans-serif;font-size:24px;color:var(--yellow)}
+.salaire small{color:#C9D1E3;font-size:13px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-block;border-radius:12px;padding:14px 20px;font-weight:800;font-size:16px;text-decoration:none}
+.j{background:var(--yellow);color:var(--navy)}
+.v{background:#2F9E6A;color:#fff}
+.b{border:2px solid rgba(255,255,255,.75);color:#fff}
+section{padding:40px 0}
+section h2{font-size:clamp(24px,3.6vw,32px);margin-bottom:8px}
+.sous{color:var(--muted);margin-bottom:22px;max-width:700px}
+.cvs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.cv{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.cv .tete{display:flex;align-items:center;gap:12px}
+.av{width:50px;height:50px;border-radius:50%;background:var(--yellow);display:grid;place-items:center;color:var(--navy);font:800 21px Archivo,sans-serif}
+.cv h3{font-size:20px}
+.cv .poste{color:var(--muted);font-size:14px}
+.dispo{display:inline-block;background:#E8F7EE;color:var(--ok);font-weight:700;font-size:12.5px;border-radius:999px;padding:3px 10px}
+.cv p{font-size:15px}
+.cv .btn{text-align:center;font-size:15px;padding:12px 14px;margin-top:auto}
+.cv .j2{background:var(--navy);color:#fff}
+.cv .g{background:#F1F3F8;color:var(--navy)}
+.liste{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.item{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.item h3{font-size:17px;margin-bottom:6px}
+.item p{color:var(--muted);font-size:15px}
+.prix{background:#fff;border:2px solid var(--yellow);border-radius:20px;padding:24px;display:grid;gap:10px}
+.prix .gros{font:800 clamp(34px,6vw,48px) Archivo,sans-serif;color:var(--navy)}
+.prix ul{padding-left:20px;display:grid;gap:4px}
+.etapes{counter-reset:e;display:grid;gap:12px}
+.etape{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px 16px 62px;position:relative}
+.etape:before{counter-increment:e;content:counter(e);position:absolute;left:16px;top:16px;width:32px;height:32px;border-radius:50%;background:var(--navy);color:var(--yellow);display:grid;place-items:center;font:800 16px Archivo,sans-serif}
+.etape b{display:block}
+.fin{background:var(--navy);color:#fff;text-align:center;padding:40px 18px}
+.fin h2{margin-bottom:10px}
+.fin p{color:#D6DCEA;margin-bottom:18px}
+.fin .btns{justify-content:center}
+footer{text-align:center;font-size:11px;color:#9AA7BD;background:var(--navy);padding:0 12px 12px}
+footer a{color:inherit}
+</style>
 </head>
 <body>
 <a class="retour" href="/">← Skyeco · toutes les applis</a>
-<div class="page">
-  <div class="stage">
-    <video id="v" src="/mon-assistant-pro/demo.mp4?v=4" poster="/mon-assistant-pro/demo-poster.jpg" playsinline autoplay muted controls preload="auto"></video>
-    <button class="son" id="son" type="button">🔊 Touchez pour activer le son</button>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">AGENCE DE RECRUTEMENT SKYECO · SECRÉTAIRES VIRTUELLES</span>
+    <h1>Elles cherchent un employeur.<br><span>Faites-leur passer l'entretien.</span></h1>
+    <p class="lead">Nos secrétaires virtuelles sont prêtes à rejoindre votre entreprise. Femme ou homme, vous choisissez. Appelez-les, posez-leur vos questions sur votre métier, et voyez si elles ont leur place dans votre équipe.</p>
+    <div class="salaire">
+      <div><b>89 € / mois</b><small>hors taxes, sans engagement</small></div>
+      <div><b>7 j / 7</b><small>24 heures sur 24, même la nuit</small></div>
+      <div><b>&lt; 1 jour de SMIC</b><small>pour un mois entier de travail</small></div>
+    </div>
+    <div class="btns">
+      <a class="btn v" href="tel:+33219121448" id="telHaut">☎️ Faire passer l'entretien à Léa · 02 19 12 14 48</a>
+      <a class="btn b" href="/mon-assistant-pro/rappel.html" id="rdvHaut">📅 Prendre rendez-vous pour un entretien</a>
+    </div>
   </div>
-  <div class="bar">
-    <a class="j" id="go" href="/mon-assistant-pro/">Je découvre mon assistant ›</a>
-    <a class="j" id="tel" href="tel:+33219121448" style="background:#2F9E6A;color:#fff">☎️ Essayer en appelant · 02 19 12 14 48</a>
-    <a class="b" id="rap" href="/mon-assistant-pro/rappel.html">📞 Être rappelé ›</a>
+</header>
+
+<section>
+  <div class="wrap">
+    <h2>Les candidates disponibles</h2>
+    <p class="sous">Nous avons autant de secrétaires que vous voulez. Chaque candidate a sa voix et son caractère, et toutes savent faire le même travail. Préférez-vous une voix d'homme ? C'est possible aussi, au moment de l'embauche.</p>
+    <div class="cvs">
+      <div class="cv">
+        <div class="tete"><div class="av">L</div><div><h3>Léa</h3><div class="poste">Secrétaire, dynamique et souriante</div></div></div>
+        <span class="dispo">● Disponible tout de suite</span>
+        <p>« Je ne suis jamais en grève, et je fais ce que vous me dites, quand vous me le dites. Une fois que j'aurai bien appris votre métier, je pourrai même vous donner des conseils et vous apporter des affaires. »</p>
+        <a class="btn j2" href="tel:+33219121448">☎️ Appeler Léa · 02 19 12 14 48</a>
+      </div>
+      <div class="cv">
+        <div class="tete"><div class="av">C</div><div><h3>Camille</h3><div class="poste">Secrétaire, posée et rigoureuse</div></div></div>
+        <span class="dispo">● Disponible tout de suite</span>
+        <p>« J'écoute plus que je ne parle. Expliquez-moi comment vous travaillez : vos devis, vos clients, vos fournisseurs. Je m'occupe de la paperasse, et vous gardez le chantier. »</p>
+        <a class="btn j2" href="tel:+33219124453">☎️ Appeler Camille · 02 19 12 44 53</a>
+      </div>
+      <div class="cv">
+        <div class="tete"><div class="av">+</div><div><h3>D'autres profils</h3><div class="poste">Voix d'homme, ton plus formel…</div></div></div>
+        <span class="dispo">● Sur demande</span>
+        <p>Vous avez une idée précise de la personne qu'il vous faut ? Dites-le-nous pendant votre rendez-vous : nous vous présentons la candidate ou le candidat qui colle à votre entreprise.</p>
+        <a class="btn g" href="/mon-assistant-pro/rappel.html">📅 Prendre rendez-vous</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Ce qu'elle fait pour vous dès le premier jour</h2>
+    <p class="sous">Le poste de départ, pour 89 € par mois. Vous n'êtes pas obligé de tout lui confier.</p>
+    <div class="liste">
+      <div class="item"><h3>☎️ Elle répond au téléphone</h3><p>Quand vous êtes sur le chantier, elle décroche comme une vraie secrétaire et vous envoie un SMS : qui a appelé, pourquoi, quand rappeler.</p></div>
+      <div class="item"><h3>📅 Elle prend vos rendez-vous</h3><p>Elle les note dans votre agenda, et c'est vous qui confirmez.</p></div>
+      <div class="item"><h3>📬 Elle trie vos mails</h3><p>Chaque matin, un petit résumé de ce qui est important. Le reste attend.</p></div>
+      <div class="item"><h3>📝 Elle prépare vos devis</h3><p>Vous lui dictez votre devis sur le chantier, elle le construit. Vous le modifiez comme vous voulez, et c'est vous qui décidez quand l'envoyer.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Simple employée aujourd'hui, votre bras droit demain</h2>
+    <p class="sous">C'est vous qui la formez. Plus vous lui transmettez d'informations, plus elle connaît votre façon de travailler. L'administratif et le pratique, c'est elle. Le terrain, c'est votre métier : ça, personne ne vous le prendra.</p>
+    <div class="prix">
+      <div class="gros">89 € par mois</div>
+      <div>Moins d'une journée de travail d'un salarié au SMIC, charges comprises… pour un mois entier, 7 jours sur 7, 24 heures sur 24.</div>
+      <ul>
+        <li>Pas de congés, pas d'arrêt maladie, pas de contrat à l'année</li>
+        <li>Vous l'arrêtez quand vous voulez, d'un simple bouton</li>
+        <li>Quand elle sera devenue votre bras droit, elle pourra prendre plus de missions : l'équivalent de deux ou trois jours de SMIC par mois</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <h2>Comment se passe la période d'essai</h2>
+    <p class="sous">7 jours gratuits, sans carte bancaire. On commence par vos devis.</p>
+    <div class="etapes">
+      <div class="etape"><b>L'entretien</b>Appelez-la, ou prenez rendez-vous. Posez-lui vos questions sur votre métier.</div>
+      <div class="etape"><b>Vous lui donnez ses premières infos</b>Votre logo, votre SIRET, vos coordonnées, vos mentions légales, et une dizaine de vos devis déjà faits.</div>
+      <div class="etape"><b>Elle apprend votre façon de faire</b>Elle analyse vos devis : vos prestations, vos prix, votre présentation.</div>
+      <div class="etape"><b>Vous lui dictez un devis</b>Elle le construit, vous le corrigez, vous changez vos tarifs quand vous voulez. Au bout de 7 jours, vous décidez si vous l'embauchez.</div>
+    </div>
+  </div>
+</section>
+
+<div class="fin">
+  <h2>Faites-lui passer l'entretien</h2>
+  <p>Elle répond tout de suite, à n'importe quelle heure.</p>
+  <div class="btns">
+    <a class="btn v" href="tel:+33219121448" id="telBas">☎️ Appeler Léa · 02 19 12 14 48</a>
+    <a class="btn j" href="/mon-assistant-pro/" id="go">Voir le poste en détail ›</a>
+    <a class="btn b" href="/mon-assistant-pro/rappel.html" id="rap">📅 Prendre rendez-vous</a>
   </div>
 </div>
+<footer><a href="/mentions-legales.html">Mentions légales</a> · <a href="/politique-confidentialite.html">Confidentialité</a> · <a href="/cgv.html">CGV</a></footer>
+
 <script>
-  // Garde le suivi (src, t) sur les boutons
+  // Garde le suivi (src, t) sur les liens internes
   var qs = location.search;
-  document.getElementById('go').href += qs; document.getElementById('rap').href += qs;
-  var v = document.getElementById('v'), son = document.getElementById('son');
-  function avecSon(){ v.muted = false; v.volume = 1; son.classList.remove('on'); if(v.paused) v.play().catch(function(){}); }
-  // 1) on tente avec le son ; 2) si le navigateur refuse, on démarre sans le son et on propose de l'activer
-  v.muted = false;
-  v.play().then(function(){ if(v.muted) son.classList.add('on'); }).catch(function(){ v.muted = true; v.play().catch(function(){}); son.classList.add('on'); });
-  son.addEventListener('click', function(e){ e.stopPropagation(); avecSon(); });
-  document.addEventListener('pointerdown', function(e){ if(v.muted && !e.target.closest('a')) avecSon(); });
+  if (qs) document.querySelectorAll('a[href^="/mon-assistant-pro/"]').forEach(function(a){ a.href += qs; });
   (function(){ try{
     var q = new URLSearchParams(location.search), t = q.get('t');
     fetch('https://wklddwumirkdjkbxvzyj.supabase.co/rest/v1/rpc/visite', {method:'POST', keepalive:true, headers:{'apikey':'sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO','Content-Type':'application/json'},
       body: JSON.stringify({p_page: location.pathname, p_src: q.get('src'), p_ref: null, p_appareil: /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'ordinateur', p_t: /^[0-9a-f-]{36}$/i.test(t||'') && t !== '00000000-0000-0000-0000-000000000000' ? t : null})}).catch(function(){});
   }catch(e){} })();
 </script>
-<div style="text-align:center;font-size:11px;color:#9AA7BD;background:#14213D;padding:0 12px 10px;font-family:Manrope,Arial,sans-serif"><a href="/mentions-legales.html" style="color:inherit">Mentions légales</a> · <a href="/politique-confidentialite.html" style="color:inherit">Confidentialité</a> · <a href="/cgv.html" style="color:inherit">CGV</a></div>
 </body>
 </html>

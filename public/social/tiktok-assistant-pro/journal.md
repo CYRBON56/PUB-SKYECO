@@ -1,0 +1,10 @@
+# Journal des vidéos TikTok — Skyeco, l'Assistant Pro
+
+Une vidéo différente par jour (motion design, sans voix off). Ne pas réutiliser une accroche déjà listée ; alterner les angles.
+
+| Date | Angle | Accroche (écran 1) | Question de fin | Fichier | Publication |
+|---|---|---|---|---|---|
+| 2026-12-03 | appel raté sur chantier | « Vous êtes sur le toit. Le téléphone sonne. » | « Vous ratez combien d'appels par semaine ? » | 2026-12-03_tiktok_appel-rate-chantier.mp4 | 03/12 19:12 (Paris) |
+
+## Bilan des performances (mis à jour le lundi)
+_Aucun bilan pour l'instant._

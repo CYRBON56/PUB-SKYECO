@@ -23,7 +23,7 @@ SITES = {
     "carte_class": "resin-card",
   },
   "skyeco": {
-    "blog": "public/blog", "sitemap": "public/sitemap.xml", "base": "https://www.skyeco.fr",
+    "blog": "public/blog", "sitemap": "public/skyeco-geo/sitemap.xml", "base": "https://www.skyeco.fr",
     "nom": "Skyeco", "titre_blog": "Le blog des artisans qui gagnent du temps",
     "intro": "Conseils concrets pour les artisans et les petites entreprises : téléphone, devis, mails, organisation et IA utile au quotidien. Par Cyrille Bon, artisan pendant 20 ans et dirigeant de Skyeco.",
     "cta": '<a class="btn" href="/assistant-pro/">Essayer Skyeco, l\'Assistant Pro, 7 jours gratuits</a>',

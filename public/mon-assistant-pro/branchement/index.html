@@ -54,7 +54,7 @@ footer{text-align:center;font-size:13px;color:var(--muted);padding:0 0 30px}
   <h1>On branche votre assistant ensemble</h1>
   <p>Suivez les étapes pendant notre appel. Comptez environ 1 heure. Cochez chaque étape une fois faite : votre progression est gardée sur cet appareil.</p>
   <div class="bar"><b id="bar"></b></div>
-  <div class="pct" id="pct">0 étape sur 7</div>
+  <div class="pct" id="pct">0 étape sur 9</div>
  </div>
 </header>
 
@@ -91,7 +91,9 @@ const STEPS=[
  {t:"Vos mails",w:"Pour que l'assistant trie vos mails, repère les demandes de devis et vous alerte.",l:["On vous envoie un lien de connexion","Vous vous connectez à votre boîte (Gmail, Outlook ou autre)","Vous cliquez sur « Autoriser »"]},
  {t:"Pennylane",w:"Pour que vos devis et factures dictés à la voix arrivent directement dans votre comptabilité.",l:["Connectez-vous à Pennylane","Dans les paramètres, on vous guide jusqu'à la rubrique qui permet de créer une clé d'accès","On la saisit ensemble pendant l'appel (jamais par mail)"]},
  {t:"Dropbox ou Google Drive",w:"Pour que l'assistant range vos factures, devis et photos de chantier au bon endroit.",l:["Dites-nous lequel vous utilisez","Vous vous connectez, puis vous cliquez sur « Autoriser »","On choisit ensemble le dossier de rangement"]},
- {t:"Réseaux sociaux et avis Google",w:"Pour les publications et les réponses aux avis (forfaits Pro et Premium).",l:["Facebook et Instagram : une seule autorisation pour les deux","Votre fiche Google (avis clients) : vous vous connectez et vous autorisez","TikTok si vous l'utilisez"]},
+ {t:"Relances de vos devis",w:"Un devis pas signé au bout de 7 jours ? L'assistant relance votre client à votre nom, une 2e fois 7 jours plus tard, puis s'arrête. Vous recevez un récapitulatif.",l:["On active les relances ensemble (vous pouvez les couper à tout moment)","On choisit le délai : 7 jours par défaut","Seuls les devis faits avec l'assistant sont relancés"]},
+ {t:"Réseaux sociaux et avis Google",w:"Pour les publications et les réponses aux avis (forfaits Pro et Premium). Prêt à brancher : on l'active dès que votre accès est donné.",l:["Facebook et Instagram : dans Meta Business Suite, Paramètres, Partenaires, ajoutez Skyeco comme partenaire de votre Page (accès « Contenu » et « Messages ») : vous gardez la main et pouvez retirer l'accès à tout moment","Votre fiche Google (avis clients) : dans votre fiche, Paramètres, Gestionnaires, ajoutez infos@ecosky.fr comme gestionnaire","TikTok si vous l'utilisez : on vous guide pendant l'appel"]},
+ {t:"Vos publicités (forfait Premium)",w:"Pour que l'assistant crée et suive vos pubs. Prêt à brancher : le budget pub reste sur votre propre compte, réglé par vous.",l:["Facebook / Instagram : dans Meta Business Suite, Paramètres, Partenaires, donnez à Skyeco l'accès à votre compte publicitaire","Google Ads : acceptez l'invitation de Skyeco à gérer votre compte (Outils, Accès et sécurité)","Pas encore de compte publicitaire ? On le crée ensemble pendant l'appel"]},
  {t:"Votre téléphone : renvoi d'appel",w:"Quand vous ne décrochez pas, la secrétaire répond à votre place.",l:["On vous donne le numéro de votre secrétaire","Sur votre portable, tapez <code>**61*</code> puis ce numéro, puis <code>#</code>, et appuyez sur Appeler","Pour couper le renvoi plus tard : tapez <code>##61#</code> et appuyez sur Appeler","On fait un appel test ensemble"]},
  {t:"Vos clients, vos prix et la prise en main",w:"Pour que l'assistant connaisse vos clients et chiffre avec vos tarifs.",l:["Envoyez votre fichier clients et prix à infos@ecosky.fr, ou montrez-le-nous à l'écran","On fait ensemble un premier devis dicté à la voix","On règle vos préférences : horaires, ton des messages, relances"]}
 ];

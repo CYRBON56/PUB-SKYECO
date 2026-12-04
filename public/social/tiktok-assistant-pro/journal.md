@@ -5,6 +5,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | Date | Angle | Accroche (écran 1) | Question de fin | Fichier | Publication |
 |---|---|---|---|---|---|
 | 2026-12-03 | appel raté sur chantier | « Vous êtes sur le toit. Le téléphone sonne. » | « Vous ratez combien d'appels par semaine ? » | 2026-12-03_tiktok_appel-rate-chantier.mp4 | 03/12 19:12 (Paris) |
+| 2026-12-04 | démarcheurs bloqués | « Bonjour, c'est pour vos panneaux solaires… » (11 h 04, sur l'échafaudage) | « Combien de démarcheurs vous appellent par semaine ? » | 2026-12-04_tiktok_demarcheurs-bloques.mp4 | 04/12 19:12 (Paris) |
 
 ## Bilan des performances (mis à jour le lundi)
 _Aucun bilan pour l'instant._

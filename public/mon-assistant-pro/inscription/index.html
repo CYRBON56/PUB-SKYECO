@@ -1208,7 +1208,7 @@ async function send(){
   })}).then(x=>x.json());
  }catch(e){r=null}
  if(!r||!r.success){await traiterSansIA(q);return}
- if(r.quota_devis_ia&&r.reponse)r.reponse+=` (devis IA ce mois-ci : ${r.quota_devis_ia.nb}/${r.quota_devis_ia.max})`;
+ if(r.quota_devis_ia&&r.reponse)r.reponse+=` (devis IA ${r.quota_devis_ia.essai?"aujourd'hui":'ce mois-ci'} : ${r.quota_devis_ia.nb}/${r.quota_devis_ia.max})`;
  if(r.reponse)HIST.push({role:'assistant',content:r.reponse});
  if(r.nouveaux_prix&&r.nouveaux_prix.length)retenirPrix(r.nouveaux_prix);
  if(r.action==='creer_devis')HIST=[];

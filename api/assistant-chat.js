@@ -79,21 +79,11 @@ async function trouverDevisPennylane(nomClient, token) {
   return { trouve: true, client, devis: devisComplet };
 }
 
-function systemPrompt(devis, produits) {
-  const listeDevis = devis.length
-    ? devis.map((d) => `- id="${d.id}" · client : ${d.client}${d.ville ? ' (' + d.ville + ')' : ''} · ${d.ttc != null ? Math.round(d.ttc) + ' € TTC' : ''} · TVA ${d.tva ?? 20} % · statut : ${d.statut}`).join('\n')
-    : "(aucun devis créé pour l'instant)";
-  const catalogue = produits.length
-    ? produits.map((p) => `- ${p.code} : ${p.name} — ${p.price} € HT / ${p.unit}`).join('\n')
-    : '(aucun produit au catalogue)';
-
-  return `Tu es l'assistant IA d'un artisan dans l'application "Skyeco l’assistant pro". L'artisan te parle librement dans un chat pour gérer ses devis.
-
-Devis déjà existants, créés précédemment dans cette conversation :
-${listeDevis}
-
-Catalogue de produits de l'artisan (code, désignation, prix HT, unité) :
-${catalogue}
+// 07/12/2026 — Mise en cache du prompt (prompt caching Anthropic) : les
+// règles fixes et le catalogue de l'artisan sont renvoyés à chaque message ;
+// en cache, ils coûtent environ 10 fois moins cher. Seule la liste des devis
+// de la conversation (qui change souvent) reste hors cache, en dernier.
+const REGLES = `Tu es l'assistant IA d'un artisan dans l'application "Skyeco l’assistant pro". L'artisan te parle librement dans un chat pour gérer ses devis. Plus bas te sont donnés le catalogue de produits de l'artisan et la liste des devis déjà existants, créés précédemment dans cette conversation.
 
 Réponds UNIQUEMENT avec un objet JSON strict, sans aucun texte autour, au format exact :
 {"action":"creer_devis|modifier_devis|envoyer_devis|relancer_devis|discussion","devis_id":null,"client":"","ville":"","lignes":[["désignation","quantité et unité ou 'forfait'",0,0]],"tva":20,"canal":null,"nouveaux_prix":[],"reponse":""}
@@ -109,12 +99,48 @@ Règles pour choisir l'action (après avoir vérifié qu'aucune clarification n'
    - S'il manque le nom du client, demande-le en même temps que les prix. La ville est facultative.
    - TVA : 10 % par défaut pour des travaux chez un particulier dans un logement de plus de 2 ans si l'artisan le précise, sinon 20 % ; si tu as un doute, demande.
    - Tiens compte de TOUT l'historique de la conversation : l'artisan complète souvent sa description en plusieurs messages.
-2. "modifier_devis" : l'artisan demande de refaire, changer ou corriger un devis qui existe DÉJÀ dans la liste ci-dessus (ex: changer la TVA, une ligne, un montant). Mets "devis_id" sur l'id exact du devis existant qui correspond SANS AMBIGUÏTÉ au client cité. Si plusieurs devis de la liste pourraient correspondre, ou si aucun ne correspond clairement, ne choisis pas au hasard : demande lequel (Règle 0). Ne remplis que ce qui doit changer : "tva" si elle doit changer (sinon null), "lignes" si des lignes doivent être remplacées (sinon tableau vide).
+2. "modifier_devis" : l'artisan demande de refaire, changer ou corriger un devis qui existe DÉJÀ dans la liste des devis existants (ex: changer la TVA, une ligne, un montant). Mets "devis_id" sur l'id exact du devis existant qui correspond SANS AMBIGUÏTÉ au client cité. Si plusieurs devis de la liste pourraient correspondre, ou si aucun ne correspond clairement, ne choisis pas au hasard : demande lequel (Règle 0). Ne remplis que ce qui doit changer : "tva" si elle doit changer (sinon null), "lignes" si des lignes doivent être remplacées (sinon tableau vide).
 3. "envoyer_devis" : l'artisan demande d'envoyer ou de renvoyer un devis déjà créé. "devis_id" sur le devis concerné (même exigence de non-ambiguïté qu'au point 2). "canal" = "sms" si un SMS est demandé, "mail" si un mail est demandé ou si les deux sont cités ou rien n'est précisé.
 4. "relancer_devis" : l'artisan demande de relancer un client qui n'a pas encore signé ou payé. "devis_id" si on peut identifier lequel sans ambiguïté, sinon demande (Règle 0).
-5. "discussion" : toute autre demande — question sur le fonctionnement de l'application, conseil, remarque générale, besoin de clarification (Règle 0), ou demande de modifier/envoyer/relancer un devis qui ne correspond à AUCUN de ceux listés ci-dessus (dans ce cas, dis-le clairement dans "reponse", par exemple « Je ne trouve pas de devis pour ce client, voulez-vous que j'en crée un ? »).
+5. "discussion" : toute autre demande — question sur le fonctionnement de l'application, conseil, remarque générale, besoin de clarification (Règle 0), ou demande de modifier/envoyer/relancer un devis qui ne correspond à AUCUN des devis existants listés (dans ce cas, dis-le clairement dans "reponse", par exemple « Je ne trouve pas de devis pour ce client, voulez-vous que j'en crée un ? »).
 
 "reponse" est TOUJOURS remplie : une ou deux phrases courtes, naturelles, en français, comme si tu parlais directement à l'artisan — y compris quand "reponse" est une question de clarification. Ne mentionne jamais le mot JSON ni la structure de données.`;
+
+function systemPrompt(devis, produits) {
+  const listeDevis = devis.length
+    ? devis.map((d) => `- id="${d.id}" · client : ${d.client}${d.ville ? ' (' + d.ville + ')' : ''} · ${d.ttc != null ? Math.round(d.ttc) + ' € TTC' : ''} · TVA ${d.tva ?? 20} % · statut : ${d.statut}`).join('\n')
+    : "(aucun devis créé pour l'instant)";
+  const catalogue = produits.length
+    ? produits.map((p) => `- ${p.code} : ${p.name} — ${p.price} € HT / ${p.unit}`).join('\n')
+    : '(aucun produit au catalogue)';
+  return [
+    { type: 'text', text: REGLES, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: `Catalogue de produits de l'artisan (code, désignation, prix HT, unité) :\n${catalogue}`, cache_control: { type: 'ephemeral' } },
+    { type: 'text', text: `Devis déjà existants, créés précédemment dans cette conversation :\n${listeDevis}` },
+  ];
+}
+
+// 07/12/2026 — Devis IA compris dans le forfait : 200 / mois en Starter,
+// 400 en Pro, 800 en Premium (compteur par SIRET, remis à zéro chaque mois,
+// voir db/2026-12-07-quota-devis-ia.sql). Seule la CRÉATION d'un devis compte :
+// les corrections et renvois du même devis sont gratuits. Si le compteur
+// n'est pas joignable (base non migrée, pas de SIRET), on laisse passer.
+async function compterDevisIA(siret) {
+  const SB = process.env.SUPABASE_URL;
+  const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!siret || !SB || !KEY) return { autorise: true };
+  try {
+    const r = await fetch(`${SB}/rest/v1/rpc/map_compter_devis_ia`, {
+      method: 'POST',
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_siret: String(siret).trim() }),
+    });
+    if (!r.ok) return { autorise: true };
+    const d = await r.json();
+    return d && d.compte && d.autorise === false ? d : { autorise: true, ...(d || {}) };
+  } catch (e) {
+    return { autorise: true };
+  }
 }
 
 export default async function handler(req, res) {
@@ -250,6 +276,17 @@ export default async function handler(req, res) {
       reponse: r.reponse || "D'accord.",
       nouveaux_prix: (Array.isArray(r.nouveaux_prix) ? r.nouveaux_prix : []).filter((x) => Array.isArray(x) && x[0] && Number(x[1]) > 0).slice(0, 20).map((x) => [String(x[0]).slice(0, 120), Number(x[1]), String(x[2] || 'u').slice(0, 20)]),
     };
+
+    if (sortie.action === 'creer_devis') {
+      const q = await compterDevisIA(siret);
+      if (q.autorise === false) {
+        sortie.action = 'discussion';
+        sortie.lignes = [];
+        sortie.reponse = `Vous avez utilisé vos ${q.max} devis IA compris ce mois-ci. Vous pouvez passer au forfait du dessus, ou faire ce devis à la main dans l'outil de devis : il reste illimité.`;
+        return res.status(200).json(sortie);
+      }
+      if (q.max && q.nb >= Math.round(q.max * 0.8)) sortie.quota_devis_ia = { nb: q.nb, max: q.max };
+    }
 
     // Quand Pennylane est connecté et que la demande porte sur un devis qui
     // existe réellement là-bas (plutôt qu'un des devis créés dans la

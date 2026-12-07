@@ -121,7 +121,8 @@ function systemPrompt(devis, produits) {
 }
 
 // 07/12/2026 — Devis IA compris dans le forfait : 200 / mois en Starter,
-// 400 en Pro, 800 en Premium (compteur par SIRET, remis à zéro chaque mois,
+// 400 en Pro, 800 en Premium ; pendant l'essai gratuit, 2 par jour (compteur
+// par SIRET, voir db/2026-12-07b-essai-2-devis-ia-par-jour.sql ; remis à zéro chaque mois,
 // voir db/2026-12-07-quota-devis-ia.sql). Seule la CRÉATION d'un devis compte :
 // les corrections et renvois du même devis sont gratuits. Si le compteur
 // n'est pas joignable (base non migrée, pas de SIRET), on laisse passer.
@@ -282,10 +283,12 @@ export default async function handler(req, res) {
       if (q.autorise === false) {
         sortie.action = 'discussion';
         sortie.lignes = [];
-        sortie.reponse = `Vous avez utilisé vos ${q.max} devis IA compris ce mois-ci. Vous pouvez passer au forfait du dessus, ou faire ce devis à la main dans l'outil de devis : il reste illimité.`;
+        sortie.reponse = q.essai
+          ? `Pendant l'essai gratuit, l'IA prépare ${q.max} devis par jour. Vous pourrez en faire d'autres demain, ou dès maintenant en prenant votre abonnement (200 devis IA par mois). Vous pouvez aussi faire ce devis à la main dans l'outil de devis : c'est illimité.`
+          : `Vous avez utilisé vos ${q.max} devis IA compris ce mois-ci. Vous pouvez passer au forfait du dessus, ou faire ce devis à la main dans l'outil de devis : il reste illimité.`;
         return res.status(200).json(sortie);
       }
-      if (q.max && q.nb >= Math.round(q.max * 0.8)) sortie.quota_devis_ia = { nb: q.nb, max: q.max };
+      if (q.max && q.nb >= Math.round(q.max * 0.8)) sortie.quota_devis_ia = { nb: q.nb, max: q.max, essai: !!q.essai };
     }
 
     // Quand Pennylane est connecté et que la demande porte sur un devis qui

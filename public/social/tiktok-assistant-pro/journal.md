@@ -8,6 +8,14 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-04 | démarcheurs bloqués | « Bonjour, c'est pour vos panneaux solaires… » (11 h 04, sur l'échafaudage) | « Combien de démarcheurs vous appellent par semaine ? » | 2026-12-04_tiktok_demarcheurs-bloques.mp4 | 05/12 19:12 (Paris) — 04/12 déjà pris par un autre TikTok |
 | 2026-12-05 | devis dicté à la voix | « 21 h 30. Le devis promis ce matin… toujours pas fait. » | « Combien de soirées par mois sur vos devis ? » | 2026-12-05_tiktok_devis-dicte-voix.mp4 | 06/12 19:12 (Paris) — 05/12 déjà pris |
 | 2026-12-06 | tri clients / proches / fournisseurs | « Un client. Votre mère. Un démarcheur. » | « Qui vous appelle le plus pendant que vous travaillez ? » | 2026-12-06_tiktok_tri-appels.mp4 | 07/12 19:12 (Paris) — 06/12 déjà pris par la vidéo du 05/12 |
+| 2026-12-07 | elle ne vous remplacera pas sur le terrain (humour) | « Elle ne posera JAMAIS votre carrelage. » | « Quelle corvée lui donneriez-vous en premier ? » | 2026-12-07_tiktok_humour-terrain.mp4 | 08/12 19:12 (Paris) — 07/12 déjà pris par la vidéo du 06/12 |
 
 ## Bilan des performances (mis à jour le lundi)
-_Aucun bilan pour l'instant._
+### Lundi 07/12 (vues relevées via Metricool)
+- Pub de l'appli, 01/12 : 1 512 vues (republication : 665).
+- Démarcheurs bloqués (publiée 05/12) : 673 vues, 2 j'aime.
+- Appel raté sur chantier (03/12) : 558 vues, 2 j'aime.
+- Devis dicté (06/12, environ 1 jour de recul) : 318 vues.
+- Aucun commentaire sur ces vidéos. Autres : secrétaire virtuelle 415, Contact Chantier 603.
+
+Cette semaine : privilégier les accroches « situation vécue » autour du téléphone (réplique entendue, appel sur chantier). Peu de données : tendance à confirmer.

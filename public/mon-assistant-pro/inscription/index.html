@@ -384,7 +384,7 @@ function connAccessible(c){return !c.tier||tierEffectif()>=NIVEAU[c.tier]}
 
 /* ---------- 3. connexions ---------- */
 const CONN=[
- {id:'soft',ico:'🧾',name:()=>S.bot.soft==='Pennylane'?'Pennylane (offre Essentiel)':S.bot.soft&&!['Aucun logiciel','Autre','Obat','Tiime'].includes(S.bot.soft)?S.bot.soft:'Devis et factures intégrés',desc:'Créer clients, devis, factures et relances',key:true,imp:true},
+ {id:'soft',ico:'🧾',name:()=>enEssai()?'Devis intégré (essai gratuit)':S.bot.soft==='Pennylane'?'Pennylane (offre Essentiel)':S.bot.soft&&!['Aucun logiciel','Autre','Obat','Tiime'].includes(S.bot.soft)?S.bot.soft:'Devis et factures intégrés',desc:'Créer clients, devis, factures et relances',key:true,imp:true},
  {id:'mail',ico:'📬',name:()=>'Messagerie (Gmail, Outlook, IONOS…)',desc:'Trier vos mails, alertes, réponses aux demandes',imp:true},
  {id:'docs',ico:'📁',name:()=>S.docs&&S.docs.prov?'Documents : '+S.docs.prov:'Documents (Dropbox ou Google Drive)',desc:'Ranger devis, factures, mails et photos par client, avec un journal',imp:true},
  {id:'cal',ico:'📅',name:()=>'Agenda (Google, Outlook)',desc:'Rendez-vous, visites, rappels'},
@@ -467,7 +467,7 @@ function toutConnecterHTML(){
 function changerForfaitConn(){const t=prompt('Quel forfait ? Tapez 1 pour Starter (89 €), 2 pour Pro (159 €), 3 pour Premium (279 €)',String(S.tier||1));const n=parseInt(t);if(n>=1&&n<=3){S.tier=n;save();vConn()}}
 function vConn(){
  const n=CONN.filter(c=>S.conn[c.id]===true).length;
- $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard.</p>
+ $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">${enEssai()?"Pendant les 7 jours d'essai, vos devis se font avec le <b>devis intégré</b> : remplissez une fois votre logo et vos mentions obligatoires. Connectez aussi votre messagerie. Le reste peut attendre.":"Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard."}</p>
  ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
  ${toutConnecterHTML()}
  ${invHTML()}
@@ -483,7 +483,9 @@ function connect(id){
  if(id==='docs'){const prov=(S.docs&&S.docs.prov)||'';return oauthOuvrir(/dropbox/i.test(prov)?'dropbox':'google')}
  const c=CONN.find(x=>x.id===id);const nm=c.name();let body='';
  const soft=S.bot.soft;
- if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
+ const essaiDevis=id==='soft'&&enEssai();
+ if(essaiDevis)body=`<div class="reco" style="margin-bottom:10px"><b>Essai gratuit : le devis intégré</b><div class="hint">Pendant les 7 jours, je fais vos devis avec le logiciel de devis intégré : votre logo et toutes les mentions obligatoires, remplis une seule fois.<br><b>Dès l'abonnement</b>, si votre logiciel est compatible (Pennylane, par exemple), on le branche : je lis tous vos devis déjà faits et je m'en sers comme base pour faire les suivants.</div></div>`+factuForm();
+ else if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
  else if(id==='soft'&&['Evoliz','Axonaut','Sellsy'].includes(soft))body=`<p class="sub">Vous allez être redirigé vers ${soft} pour autoriser l'accès.</p><ol><li>Connectez-vous à votre compte ${soft}.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
  else if(id==='soft')body=factuForm();
  else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${tierEffectif()>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
@@ -508,7 +510,7 @@ ${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Penny
 <p class="hint">Je ne vois ni ne touche votre compte : le client paie directement chez vous.</p><div id="pErr"></div>`;setTimeout(bankHint,0)}
  else if(id==='sms')body=`<p class="sub">Je vous enverrai les devis à valider au <b>${esc(S.co.tel)}</b>. Répondez « OK » pour envoyer, ou dictez vos modifications.</p><label>Code reçu par SMS</label><input placeholder="6 chiffres" inputmode="numeric">`;
  else body=`<p class="sub">Vous allez être redirigé pour autoriser Skyeco l’assistant pro à accéder à votre compte ${esc(nm)}.</p><ol><li>Connectez-vous.</li><li>Choisissez la page ou le compte à relier.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
- const estReel=id==='bank'||id==='mail'||(id==='soft'&&(soft==='Pennylane'||!['Evoliz','Axonaut','Sellsy'].includes(soft)));
+ const estReel=essaiDevis||id==='bank'||id==='mail'||(id==='soft'&&(soft==='Pennylane'||!['Evoliz','Axonaut','Sellsy'].includes(soft)));
  const avertissement=estReel?'':`<div class="demo">Cette connexion n'est pas encore branchée techniquement : je note vos informations, mais je ne peux pas encore agir réellement sur ${esc(nm)} à votre place.</div>`;
  $('modal').innerHTML=`<h3>${c.ico} ${esc(nm)}</h3>${body}${avertissement}<div class="actions"><button class="btn light" onclick="closeM()">Annuler</button><button class="btn" onclick="doConn('${id}')">Connecter</button></div>`;
  $('ov').classList.add('on');
@@ -516,7 +518,7 @@ ${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Penny
 async function doConn(id){
  // Pennylane : seule connexion aujourd'hui vraiment vérifiée côté serveur —
  // on ne marque "Connecté" que si Pennylane a réellement accepté le jeton.
- if(id==='soft'&&S.bot.soft==='Pennylane'){
+ if(id==='soft'&&S.bot.soft==='Pennylane'&&!enEssai()){
   const tok=($('tok')&&$('tok').value||'').trim();
   if(!tok){const e=$('tokErr');if(e)e.innerHTML='<div class="err">Collez votre jeton API Pennylane.</div>';return}
   $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Vérification du jeton auprès de Pennylane…</p>';
@@ -555,7 +557,7 @@ async function doConn(id){
  if(id==='soft'){
   // Pas de logiciel externe réellement branché (Evoliz/Axonaut/Sellsy : pas
   // encore d'intégration) → honnête : on note, sans dire "Connecté".
-  if(['Evoliz','Axonaut','Sellsy'].includes(S.bot.soft)){
+  if(!enEssai()&&['Evoliz','Axonaut','Sellsy'].includes(S.bot.soft)){
    $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
    await wait(600);S.conn.soft='attente';save();
    $('modal').innerHTML=`<h3>🧾 ${esc(S.bot.soft)}</h3><p class="sub">C'est noté. ${esc(S.bot.soft)} n'est pas encore branché techniquement aujourd'hui (seul Pennylane l'est) : je ne peux pas encore créer ou modifier vos devis là-dedans. Elle restera affichée « ⏳ Pas encore connecté » jusqu'à ce que ce soit prêt.</p><div class="actions"><button class="btn" onclick="closeM();vConn()">Compris</button></div>`;
@@ -594,7 +596,7 @@ function factuForm(){
  const co=S.co||{},F=Object.assign({raison:co.name||'',adresse:co.addr||'',siret:co.siret||'',tel:co.tel||'',email:co.mail||'',validite:30,acompte:30},S.factu||{});
  const ch=(k,lab,ph,aide)=>`<label>${lab}${aide?` <small>(${aide})</small>`:''}</label><input id="f_${k}" value="${esc(F[k]??'')}" placeholder="${esc(ph||'')}">`;
  return `<p class="sub">Je fais vos devis moi-même, avec <b>toutes les mentions obligatoires</b> du bâtiment. Remplissez une seule fois : elles s'ajouteront à chaque devis.</p>
- <label>Votre logo <small>(facultatif, PNG ou JPG)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
+ <label>Votre logo <small>(PNG ou JPG : il apparaîtra sur tous vos devis)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
  <b style="display:block;margin-top:10px">Votre entreprise</b>
  ${ch('raison',"Nom de l'entreprise",'Plomberie Riou')}
  <label>Forme juridique</label><select id="f_forme">${['Entreprise individuelle (EI)','Micro-entreprise','EURL','SARL','SASU','SAS','SA'].map(x=>{const v=x.replace(/ \(EI\)/,'').replace('Entreprise individuelle','EI');return`<option value="${v}" ${F.forme===v?'selected':''}>${x}</option>`}).join('')}</select>
@@ -1148,7 +1150,7 @@ async function creerDansPennylane(quote){
  add((r&&r.error)||'Pennylane ne répond pas.','a');return r&&r.repli?'repli':'echec'}
 async function confirmerEnvoi(quote,canal){
  if(!S.cle){add('Créez votre compte pour envoyer de vrais devis.','a');return}
- if(S.bot.soft==='Pennylane'&&S.conn.soft===true&&canal!=='sms'){const p=await creerDansPennylane(quote);if(p==='ok')return;if(p!=='repli')return;await say("J'utilise le logiciel de devis intégré à la place.",300)}
+ if(S.bot.soft==='Pennylane'&&S.conn.soft===true&&!enEssai()&&canal!=='sms'){const p=await creerDansPennylane(quote);if(p==='ok')return;if(p!=='repli')return;await say("J'utilise le logiciel de devis intégré à la place.",300)}
  if(!(await envoyerDevisIntegre(quote,canal)))return;
  quote.statut='envoye';quote.canal=canal;
  S.pending=(S.pending||[]).filter(x=>x!==afficheNom(quote));save();

@@ -354,6 +354,10 @@ async function runBot(){
  await say(`Bonjour ${S.co.first} 👋 Je suis votre assistant virtuel.\nJe peux être votre secrétaire, votre commercial et votre agent marketing. Vous choisirez ce que vous me confiez.`,500);
  await say('Quel est votre métier ?');
  b.job=await ask(['Plombier / chauffagiste','Électricien','Paysagiste / aménagement extérieur','Maçon / gros œuvre','Revêtements de sol','Menuisier','Autre artisan']);
+ /* 08/12/2026 : parcours gratuit — une seule question (le métier), puis essai Starter direct. Le reste se règle plus tard. */
+ if(!isFree()){S.tier=1;S.metier=b.job;
+  await say(`Parfait, ${b.job.split(' /')[0].toLowerCase()} 👍 Votre essai gratuit de 7 jours est prêt, sans carte bancaire.\nPendant l'essai, je réponds au téléphone pour vous et je prépare vos devis. Le reste, on le verra ensemble ensuite.`,600);
+  save();$('chips').innerHTML='';$('nx').disabled=false;return}
  await say("Qu'est-ce qui vous prend le plus de temps aujourd'hui ? (plusieurs choix possibles)");
  b.pain=await ask(['Les devis','Les factures','Les relances','Les mails','Les rendez-vous','Les réseaux sociaux','Trouver des clients'],true);
  await say('Quel logiciel utilisez-vous pour vos devis et factures ?\n(Nous conseillons Pennylane, offre Essentiel.)');

@@ -70,27 +70,54 @@ window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'aide'
 setInterval(()=>{if(PIN&&!cur&&Date.now()-ACT>30*60*1000)verrouiller()},30000);
 vue();charger();setInterval(charger,5000);
 
-let FQ='';
+let FQ='',INS=null,OUV=null;const FORF={1:'Starter',2:'Pro',3:'Premium'};
+async function chargerInscrits(){if(!PIN)return;const r=await rpc('skyeco_admin_inscrits',{p_admin:AUTH()});if(r&&!r.erreur){INS=r;if(T==='inscrits')vue()}}
+function nomForfait(c){return c.forfait||FORF[c.tier]||''}
 function statutCompte(c){const now=Date.now();
- if(c.offert)return['Offert','#DCFCE7','#166534'];
- if(c.abonnement&&/active|trialing|actif/i.test(c.abonnement))return['Abonné'+(c.forfait?' '+c.forfait:''),'#DCFCE7','#166534'];
+ if(c.arrete)return['⏸️ Arrêté','#FEE2E2','#991B1B'];
+ if(c.offert||c.siret==='93999787000018')return['Offert','#DCFCE7','#166534'];
+ if(c.abonnement&&/active|trialing|actif/i.test(c.abonnement))return['Abonné '+nomForfait(c),'#DCFCE7','#166534'];
  if(c.abonnement&&/cancel|annul|past_due|unpaid/i.test(c.abonnement))return['Abonnement : '+c.abonnement,'#FEE2E2','#991B1B'];
- if(c.essai_fin&&new Date(c.essai_fin).getTime()>now)return['Essai jusqu’au '+fd(c.essai_fin),'#FEF3C7','#92400E'];
- if(c.essai_fin)return['Essai terminé','#E5E7EB','#374151'];
+ const fin=c.essai_fin||(c.started?new Date(new Date(c.started).getTime()+7*864e5).toISOString():null);
+ if(fin&&new Date(fin).getTime()>now)return['Essai jusqu’au '+fd(fin),'#FEF3C7','#92400E'];
+ if(fin)return['Essai terminé','#E5E7EB','#374151'];
  return['Inscription commencée','#E0E7FF','#1E3160']}
-function comptesHTML(){const q=FQ.toLowerCase();const L=D.comptes.filter(c=>!q||[c.nom,c.siret,c.email,c.forfait].join(' ').toLowerCase().includes(q));
- const nAb=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Abonné')).length,nEs=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Essai jusqu')).length;
- return `<div class="card"><div class="row"><b>👥 Inscrits Skyeco l’assistant pro — ${D.comptes.length} compte(s) · ${nAb} abonné(s) · ${nEs} en essai</b>
- <input id="fq" placeholder="Rechercher (nom, SIRET, mail…)" value="${esc(FQ)}" oninput="FQ=this.value;vue();const i=$('fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div></div>`+
- (L.length?L.map(c=>{const st=statutCompte(c);return `<div class="card"><div class="row"><span><b style="font-size:17px">${esc(c.nom||'(sans nom)')}</b>
+function ligne(l,v){return v?`<div><span class="hint">${l} :</span> <b>${v}</b></div>`:''}
+function ficheHTML(c){const o=c.co||{};return `<div style="margin-top:12px;padding:12px;background:#F8FAFC;border-radius:10px;display:grid;gap:4px">
+ ${ligne('Entreprise',esc(o.name||c.nom))}${ligne('Contact',esc([o.first,o.last].filter(Boolean).join(' ')))}
+ ${ligne('Téléphone',o.tel?`<a href="tel:${esc(o.tel)}">${esc(o.tel)}</a>`:'')}${ligne('E-mail',(o.mail||c.email)?`<a href="mailto:${esc(o.mail||c.email)}">${esc(o.mail||c.email)}</a>`:'')}
+ ${ligne('Adresse',esc(o.addr))}${ligne('SIRET',esc(o.siret||c.siret))}${ligne('Métier',esc(c.metier))}
+ ${ligne('Forfait choisi',esc(nomForfait(c)))}${ligne('Étape atteinte',c.step!=null?esc(c.step)+' / 5':'')}
+ ${ligne('Essai démarré le',c.started?fd(c.started):'')}${ligne('Abonné le',c.abonne_le?fd(c.abonne_le):'')}
+ ${ligne('N° de secrétaire',esc(c.numero))}${ligne('Devis IA ce mois',c.devis_mois!=null?c.devis_mois:'')}
+ ${ligne('Apporté par',esc(c.freelance))}${ligne('Inscrit le',c.cree?fd(c.cree):'')}${ligne('Dernière activité',c.maj?fd(c.maj):'')}</div>`}
+function comptesHTML(){if(!INS){chargerInscrits();return '<div class="card hint">Chargement des inscrits…</div>'}
+ const q=FQ.toLowerCase(),m=c=>!q||JSON.stringify([c.nom,c.siret,c.email,c.co]).toLowerCase().includes(q);
+ const L=INS.comptes.filter(m),B=INS.brouillons.filter(m);
+ const nAb=INS.comptes.filter(c=>statutCompte(c)[0].startsWith('Abonné')).length,nEs=INS.comptes.filter(c=>statutCompte(c)[0].startsWith('Essai jusqu')).length;
+ let h=`<div class="card"><div class="row"><b>👥 Skyeco l’assistant pro — ${INS.comptes.length} compte(s) · ${nAb} abonné(s) · ${nEs} en essai · ${INS.brouillons.length} inscription(s) non terminée(s)</b>
+ <input id="fq" placeholder="Rechercher (nom, SIRET, mail, tél…)" value="${esc(FQ)}" oninput="FQ=this.value;vue();const i=$('fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
+ <div class="hint" style="margin-top:6px">Cliquez sur un nom pour ouvrir sa fiche.</div></div>`;
+ h+=L.length?L.map(c=>{const st=statutCompte(c),k='c'+c.siret;return `<div class="card"><div class="row"><span style="cursor:pointer" onclick="OUV=OUV==='${esc(k)}'?null:'${esc(k)}';vue()"><b style="font-size:17px">${OUV===k?'▾':'▸'} ${esc(c.nom||'(sans nom)')}</b>
  <span class="pill" style="background:${st[1]};color:${st[2]};margin-left:6px">${esc(st[0])}</span>${c.test_freelance?' <span class="pill">Compte test freelance</span>':''}
- <div class="hint">SIRET ${esc(c.siret)}${c.email?` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div>
- <div class="hint">Inscrit le ${fd(c.cree)}${c.maj?' · dernière activité '+fd(c.maj):''}${c.numero?' · n° secrétaire '+esc(c.numero):''} · ${c.devis_mois} devis IA ce mois${c.freelance?' · apporté par '+esc(c.freelance):''}${c.mise_en_service?' · mise en service payée':''}</div></span>
- <button class="btn l" style="color:#B91C1C;border-color:#FCA5A5" onclick="supprimerCompte('${esc(c.siret)}')">🗑️ Supprimer</button></div></div>`}).join(''):'<div class="card hint">Aucun inscrit'+(q?' pour cette recherche':'')+'.</div>')}
-async function supprimerCompte(siret){const c=D.comptes.find(x=>x.siret===siret);if(!c)return;
+ <div class="hint">SIRET ${esc(c.siret)}${c.email?' · '+esc(c.email):''} · inscrit le ${fd(c.cree)}</div></span>
+ <span style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn l" onclick="arreterCompte('${esc(c.siret)}',${!c.arrete})">${c.arrete?'▶️ Réactiver':'⏸️ Arrêter'}</button>
+ <button class="btn l" style="color:#B91C1C;border-color:#FCA5A5" onclick="supprimerCompte('${esc(c.siret)}')">🗑️ Supprimer</button></span></div>${OUV===k?ficheHTML(c):''}</div>`}).join(''):'<div class="card hint">Aucun compte'+(q?' pour cette recherche':'')+'.</div>';
+ h+=`<div class="card"><b>📝 Inscriptions non terminées</b><div class="hint">Personnes qui ont commencé à remplir l’inscription sans démarrer l’essai.</div></div>`;
+ h+=B.length?B.map(b=>{const o=b.co||{},k='b'+b.id;return `<div class="card"><div class="row"><span style="cursor:pointer" onclick="OUV=OUV==='${esc(k)}'?null:'${esc(k)}';vue()"><b>${OUV===k?'▾':'▸'} ${esc(o.name||[o.first,o.last].filter(Boolean).join(' ')||o.mail||'(sans nom)')}</b>
+ <div class="hint">${o.tel?esc(o.tel)+' · ':''}${o.mail?esc(o.mail)+' · ':''}dernière saisie ${fd(b.maj)}</div></span>
+ <button class="btn l" style="color:#B91C1C;border-color:#FCA5A5" onclick="supprimerBrouillon('${esc(b.id)}')">🗑️ Supprimer</button></div>${OUV===k?ficheHTML(Object.assign({},b,{cree:b.cree,maj:b.maj})):''}</div>`}).join(''):'<div class="card hint">Aucune.</div>';
+ return h}
+async function arreterCompte(siret,arret){const c=INS.comptes.find(x=>x.siret===siret);
+ if(!confirm((arret?'Arrêter':'Réactiver')+' le compte « '+(c&&c.nom||siret)+' » ?'+(arret?'\n\nIl ne pourra plus ouvrir l’appli (ses données sont gardées).'+(c&&c.stripe?'\n\n⚠️ Son abonnement Stripe continue : annulez-le aussi dans Stripe si besoin.':''):'')))return;
+ const r=await rpc('skyeco_admin_arreter_compte',{p_admin:AUTH(),p_siret:siret,p_arret:arret});if(r&&r.ok)chargerInscrits();else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
+async function supprimerCompte(siret){const c=INS.comptes.find(x=>x.siret===siret);if(!c)return;
  let m='Supprimer définitivement le compte « '+(c.nom||siret)+' » (SIRET '+siret+') ?\n\nSes devis, mails, appels et connexions seront effacés, et son numéro de secrétaire sera remis dans la réserve.';
  if(c.stripe)m+='\n\n⚠️ Ce compte a un abonnement Stripe : pensez à l’annuler aussi dans Stripe, sinon il continuera d’être prélevé.';
  if(!confirm(m))return;
- const r=await rpc('skyeco_admin_supprimer_compte',{p_admin:AUTH(),p_siret:siret});
- if(r&&r.ok){D.comptes=D.comptes.filter(x=>x.siret!==siret);vue();charger()}else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
+ const r=await rpc('skyeco_admin_supprimer_compte',{p_admin:AUTH(),p_siret:siret});if(r&&r.ok){chargerInscrits();charger()}else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
+async function supprimerBrouillon(id){if(!confirm('Supprimer cette inscription non terminée ?'))return;
+ const r=await rpc('skyeco_admin_supprimer_brouillon',{p_admin:AUTH(),p_id:id});if(r&&r.ok)chargerInscrits();else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
+setInterval(()=>{if(T==='inscrits')chargerInscrits()},20000);
+
 </script></body></html>

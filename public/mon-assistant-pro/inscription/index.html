@@ -1183,7 +1183,7 @@ function renderDevisBox(quote){
 async function creerDansPennylane(quote){
  if(!quote.email)await demanderContactClient(quote,'mail');
  await say('Je crée le devis dans Pennylane…',300);
- const r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_creer_pennylane:true,siret:(S.co&&S.co.siret)||'',client:quote.client,email:quote.email,adresse:quote.adresse||'',ville:quote.ville||'',lignes:quote.lines,tva:quote.tva||20})}).then(x=>x.json()).catch(()=>null);
+ const r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_creer_pennylane:true,siret:(S.co&&S.co.siret)||'',cle:S.cle||'',client:quote.client,email:quote.email,adresse:quote.adresse||'',ville:quote.ville||'',lignes:quote.lines,tva:quote.tva||20})}).then(x=>x.json()).catch(()=>null);
  if(r&&r.success){quote.pennylane=true;quote.pennylane_id=r.pennylane_id;quote.numero=r.numero;quote.statut=r.envoye?'envoye':'brouillon';save();add(r.reponse,'s');log('📄','Devis Pennylane '+(r.numero||'')+' : '+afficheNom(quote));return 'ok'}
  add((r&&r.error)||'Pennylane ne répond pas.','a');return r&&r.repli?'repli':'echec'}
 async function confirmerEnvoi(quote,canal){
@@ -1211,7 +1211,7 @@ async function envoyerPennylaneReel(quote){
  await say('Envoi en cours…',400);
  let r=null;
  try{
-  r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_envoi_pennylane:true,pennylane_id:quote.pennylane_id,canal:quote.canal||'mail',siret:(S.co&&S.co.siret)||''})}).then(x=>x.json());
+  r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_envoi_pennylane:true,pennylane_id:quote.pennylane_id,canal:quote.canal||'mail',siret:(S.co&&S.co.siret)||'',cle:S.cle||''})}).then(x=>x.json());
  }catch(e){r=null}
  if(r&&r.success){quote.statut='envoye';save();add(r.reponse,'s');log('📄','Devis Pennylane envoyé : '+afficheNom(quote))}
  else add((r&&r.error)||"L'envoi via Pennylane a échoué — réessayez dans un instant.",'a');
@@ -1241,7 +1241,7 @@ async function send(){
    message:q,
    devis:S.quotes.map(dv=>({id:dv.id,client:dv.client,ville:dv.ville||'',ttc:devisHT(dv)*(1+(dv.tva||20)/100),tva:dv.tva||20,statut:dv.statut})),
    produits:S.products.map(p=>({code:p.code,name:p.name,price:p.price,unit:p.unit})),
-   siret:(S.co&&S.co.siret)||'',
+   siret:(S.co&&S.co.siret)||'',cle:S.cle||'',
    historique:histo
   })}).then(x=>x.json());
  }catch(e){r=null}

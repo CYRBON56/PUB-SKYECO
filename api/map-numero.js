@@ -46,6 +46,22 @@ export async function brancherSurSecretaire(numero) {
   } catch (e) { console.error('brancherSurSecretaire :', e.message); return false; }
 }
 
+// SMS à l'artisan (08/12/2026) : dès que son numéro est attribué, il reçoit le numéro
+// et le code de renvoi, pour les avoir sous la main même s'il ferme l'appli.
+const versE164 = (t) => { const d = String(t || '').replace(/[^\d+]/g, ''); if (/^0[67]\d{8}$/.test(d)) return '+33' + d.slice(1); if (/^\+33[67]\d{8}$/.test(d)) return d; return null; };
+async function smsArtisan(tel, numero) {
+  try {
+    const to = versE164(tel), sid = process.env.TWILIO_ACCOUNT_SID, tok = process.env.TWILIO_AUTH_TOKEN, from = process.env.TWILIO_FROM_NUMBER;
+    if (!to || !sid || !tok || !from) return;
+    const brut = String(numero).replace(/^\+33/, '0');
+    const texte = `Skyeco l'assistant pro : le numéro de votre secrétaire est le ${affiche(numero)}.\nPour qu'elle réponde quand vous ne pouvez pas décrocher, tapez sur le clavier de votre portable : **004*${brut}# puis Appeler.\nPour couper : ##004# puis Appeler.`;
+    await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: 'POST',
+      headers: { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ To: to, From: from, Body: texte }),
+    });
+  } catch (e) { console.error('SMS artisan :', e.message); }
+}
 const affiche = (n) => String(n || '').replace(/^\+33/, '0').replace(/(\d{2})(?=\d)/g, '$1 ').trim();
 const abonne = (c) => !!c.offert || ['active', 'trialing', 'past_due'].includes(c.abonnement_statut);
 
@@ -55,7 +71,7 @@ export default async function handler(req, res) {
   const cle = String(req.body?.cle || '');
   if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
   try {
-    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut`).then((r) => r.json()))[0];
+    const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut,etat`).then((r) => r.json()))[0];
     if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
 
     // Déjà un numéro ?
@@ -82,6 +98,7 @@ export default async function handler(req, res) {
         const restants = await sb('map_numeros?statut=eq.libre&select=numero', { headers: { Prefer: 'count=exact', Range: '0-0' } });
         const total = Number((restants.headers.get('content-range') || '').split('/')[1] || 0);
         if (total < SEUIL_ALERTE) await smsAdmin(`Skyeco : plus que ${total} numéro(s) libre(s) dans la réserve Skyeco l’assistant pro. Pensez à en racheter un chez Twilio.`);
+        await smsArtisan(c.etat?.co?.tel, libre.numero);
         return res.status(200).json({ ok: true, numero: libre.numero, affiche: affiche(libre.numero) });
       }
     }

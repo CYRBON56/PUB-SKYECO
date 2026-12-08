@@ -112,7 +112,7 @@ export async function fabriquerPdf(d) {
   const enTete = () => {
     nouvellePageSi(22);
     page.drawRectangle({ x: M, y: y - 18, width: W - 2 * M, height: 18, color: navy });
-    [['Désignation', cols[0] + 6], ['Quantité', cols[1]], ['P.U. HT', cols[2]], ['Total HT', cols[3]]].forEach(([t, x]) => page.drawText(winAnsi(t), { x, y: y - 12.5, size: 8.5, font: bold, color: rgb(1, 1, 1) }));
+    [['Désignation', cols[0] + 6], ['Quantité', cols[1]], [f.franchise ? 'Prix unit.' : 'P.U. HT', cols[2]], [f.franchise ? 'Total' : 'Total HT', cols[3]]].forEach(([t, x]) => page.drawText(winAnsi(t), { x, y: y - 12.5, size: 8.5, font: bold, color: rgb(1, 1, 1) }));
     y -= 24;
   };
   enTete();
@@ -132,14 +132,21 @@ export async function fabriquerPdf(d) {
   const T = totaux(d.lignes, d.tva, f.franchise);
   y -= 6; nouvellePageSi(60);
   const tot = (lab, val, fo = font) => { page.drawText(winAnsi(lab), { x: cols[2] - 30, y: y - 10, size: 10, font: fo, color: navy }); page.drawText(winAnsi(val), { x: cols[3], y: y - 10, size: 10, font: fo, color: navy }); y -= 15; };
-  tot('Total HT', eur(T.ht), bold);
-  if (!f.franchise) tot(`TVA ${T.taux} %`, eur(T.tva));
-  tot('Total TTC', eur(T.ttc), bold);
+  // 08/12/2026 : TVA la plus claire possible — auto-entrepreneur en franchise : un seul total, sans HT/TTC.
+  if (f.franchise) {
+    tot('Total à payer', eur(T.ttc), bold);
+    page.drawText(winAnsi('TVA non applicable, art. 293 B du CGI'), { x: cols[2] - 30, y: y - 9, size: 8.5, font, color: gris }); y -= 14;
+  } else {
+    tot('Total HT', eur(T.ht), bold);
+    tot(`TVA ${String(T.taux).replace('.', ',')} %`, eur(T.tva));
+    tot('Total TTC', eur(T.ttc), bold);
+  }
   y -= 10;
 
   // Conditions et mentions
   const sec = (titre, texte) => { if (!texte) return; nouvellePageSi(30); ecrire(titre, M, 9, bold); ecrire(texte, M, 8.5, font, gris); y -= 5; };
-  sec('Conditions de paiement', [f.acompte && Number(f.acompte) > 0 && `Acompte de ${f.acompte} % à la signature, soit ${eur(T.ttc * Number(f.acompte) / 100)} TTC.`, f.paiement || 'Solde à réception de facture.', "En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal ; pour les clients professionnels, indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce)."].filter(Boolean).join(' '));
+  sec('Conditions de paiement', [f.acompte && Number(f.acompte) > 0 && `Acompte de ${f.acompte} % à la signature, soit ${eur(T.ttc * Number(f.acompte) / 100)}${f.franchise ? '' : ' TTC'}.`, f.paiement || 'Solde à réception de facture.', "En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal ; pour les clients professionnels, indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce)."].filter(Boolean).join(' '));
+  if (!f.franchise && (T.taux === 10 || T.taux === 5.5)) sec('TVA à taux réduit', `Taux de ${String(T.taux).replace('.', ',')} % applicable aux travaux dans un logement achevé depuis plus de 2 ans, sous réserve de l'attestation simplifiée remplie et signée par le client (art. 278-0 bis A et 279-0 bis du CGI).`);
   if (f.debut_travaux) sec('Délai d\'exécution', f.debut_travaux);
   sec('Assurance décennale', `${f.assureur}, contrat n° ${f.contrat}. Couverture géographique : ${f.zone}.`);
   sec('Médiation de la consommation', `En cas de litige, le client particulier peut recourir gratuitement au médiateur de la consommation : ${f.mediateur_nom} (${f.mediateur_site}).`);

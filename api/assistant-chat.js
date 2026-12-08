@@ -34,22 +34,32 @@ const ACTIONS = ['creer_devis', 'modifier_devis', 'envoyer_devis', 'relancer_dev
 // /api/pennylane-connecter.js), jamais dans `etat` (renvoyée au navigateur).
 // En repli, la variable d'environnement globale PENNYLANE_API_TOKEN (compte
 // unique) pour compatibilité avec un déploiement mono-compte.
-async function obtenirTokenPennylane(siret) {
+// SÉCURITÉ (08/12/2026) : le compte est identifié par sa CLÉ secrète
+// (S.cle côté appli), jamais par le SIRET envoyé par le navigateur — un SIRET
+// est public et ne prouve rien. Sans clé valide : pas de Pennylane.
+// Le jeton global PENNYLANE_API_TOKEN n'est plus utilisé que pour le compte
+// RMS lui-même (si son jeton n'est pas encore enregistré dans map_comptes).
+const SIRET_RMS = '93999787000018';
+async function compteDepuisCle(cle) {
   const SB = process.env.SUPABASE_URL;
   const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (siret && SB && KEY) {
-    try {
-      const r = await fetch(`${SB}/rest/v1/map_comptes?siret=eq.${encodeURIComponent(siret)}&select=pennylane_token`, {
-        headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
-      });
-      if (r.ok) {
-        const lignes = await r.json();
-        const t = Array.isArray(lignes) && lignes[0] && lignes[0].pennylane_token;
-        if (t) return t;
-      }
-    } catch (e) { /* on retombe sur le jeton global ci-dessous */ }
-  }
-  return process.env.PENNYLANE_API_TOKEN || null;
+  if (!cle || typeof cle !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(cle) || !SB || !KEY) return null;
+  try {
+    const r = await fetch(`${SB}/rest/v1/map_comptes?cle=eq.${encodeURIComponent(cle)}&select=siret,pennylane_token,arrete`, {
+      headers: { apikey: KEY, Authorization: `Bearer ${KEY}` },
+    });
+    if (!r.ok) return null;
+    const l = await r.json();
+    const c = Array.isArray(l) && l[0];
+    if (!c || c.arrete) return null;
+    return c;
+  } catch (e) { return null; }
+}
+async function obtenirTokenPennylane(compte) {
+  if (!compte) return null;
+  if (compte.pennylane_token) return compte.pennylane_token;
+  if (compte.siret === SIRET_RMS) return process.env.PENNYLANE_API_TOKEN || null;
+  return null;
 }
 
 // Retrouve, sans ambiguïté, UN SEUL devis Pennylane correspondant au nom de
@@ -148,6 +158,10 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
+  // Le SIRET utilisé partout ci-dessous est celui du compte retrouvé par sa clé,
+  // pas celui envoyé par le navigateur.
+  const compte = await compteDepuisCle(req.body && req.body.cle);
+  if (req.body) req.body.siret = compte ? compte.siret : '';
 
   // Envoi réel d'un devis Pennylane : déclenché uniquement par le clic du
   // bouton "✅ J'ai vérifié, j'envoie" après relecture du devis affiché — pas
@@ -159,7 +173,7 @@ export default async function handler(req, res) {
     const { siret: s, client, email, telephone, adresse, ville, lignes, tva } = req.body;
     const cleD = s ? `assistant-chat:siret:${s}` : `assistant-chat:ip:${ipDepuisRequete(req)}`;
     if (!(await verifierLimite(cleD, 40, 10 * 60))) return res.status(429).json({ success: false, error: "Trop d'envois. Merci de patienter quelques minutes." });
-    const jeton = await obtenirTokenPennylane(s);
+    const jeton = await obtenirTokenPennylane(compte);
     if (!pennylane.actif(jeton)) return res.status(400).json({ success: false, error: "Pennylane n'est plus connecté." });
     const ls = (Array.isArray(lignes) ? lignes : []).filter((l) => Array.isArray(l) && l[0]).slice(0, 80);
     if (!ls.length || !client) return res.status(400).json({ success: false, error: 'Devis incomplet.' });
@@ -186,7 +200,7 @@ export default async function handler(req, res) {
     if (!(await verifierLimite(cleD, 40, 10 * 60))) {
       return res.status(429).json({ success: false, error: 'Trop d\'envois. Merci de patienter quelques minutes.' });
     }
-    const jeton = await obtenirTokenPennylane(s);
+    const jeton = await obtenirTokenPennylane(compte);
     if (!pennylane.actif(jeton)) {
       return res.status(400).json({ success: false, error: 'Pennylane n\'est plus connecté.' });
     }
@@ -298,7 +312,7 @@ export default async function handler(req, res) {
     // On ne devine jamais lequel : voir trouverDevisPennylane. L'envoi réel
     // ne se déclenche QUE par le bouton de confirmation (direct_envoi_pennylane
     // ci-dessus) — jamais directement depuis cette décision de l'IA.
-    const jetonPennylane = await obtenirTokenPennylane(siret);
+    const jetonPennylane = await obtenirTokenPennylane(compte);
     if (pennylane.actif(jetonPennylane) && sortie.client && (action === 'modifier_devis' || action === 'envoyer_devis') && !sortie.devis_id) {
       try {
         const trouve = await trouverDevisPennylane(sortie.client, jetonPennylane);

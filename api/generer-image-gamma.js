@@ -1,3 +1,4 @@
+import { ipDepuisRequete, verifierLimite } from './_lib/rate-limit.js';
 // api/generer-image-gamma.js
 //
 // Deux actions selon le body :
@@ -92,6 +93,14 @@ export default async function handler(req, res) {
     const { action, prompt, generationId, draftId } = req.body || {};
 
     if (action === 'start') {
+      // Sécurité (08/12/2026) : limite par adresse IP pour éviter qu'on vide
+      // les crédits Gamma (point d'accès public, sans compte).
+      if (!(await verifierLimite(`gamma:ip:${ipDepuisRequete(req)}`, 8, 60 * 60))) {
+        return res.status(429).json({ success: false, error: "Trop d'images demandées. Réessayez dans une heure." });
+      }
+      if (String(prompt || '').length > 2000) {
+        return res.status(400).json({ success: false, error: 'Description trop longue' });
+      }
       if (!prompt || !prompt.trim()) {
         return res.status(400).json({ success: false, error: 'Prompt vide' });
       }

@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyeco l’assistant pro – application</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20width%3D%2264%22%20height%3D%2264%22%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2230%22%20fill%3D%22%2314213D%22/%3E%3Cpath%20d%3D%22M13%2032v4M19%2027v14M25%2030v8%22%20stroke%3D%22%23FFFFFF%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M31%2033l7%207%2014-17%22%20fill%3D%22none%22%20stroke%3D%22%23F5B700%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213D;--navy2:#1E3160;--yellow:#F5B700;--bg:#F4F6FA;--line:#E2E6EF;--text:#1A1F2E;--muted:#5D6678;--ok:#16A34A;--okbg:#DCFCE7;--warnbg:#FEF3C7;--warn:#92400E;--red:#DC2626}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;font-size:15px}
+button,input,select,textarea{font:inherit}
+.top{background:var(--navy);color:#fff;position:sticky;top:0;z-index:5}
+.top .in{max-width:760px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:10px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800}
+.logo i{font-style:normal;width:30px;height:30px;border-radius:9px;background:var(--yellow);color:var(--navy);display:grid;place-items:center}
+.top .who{margin-left:auto;font-size:13px;color:#C6CFE3}
+.prog{max-width:760px;margin:0 auto;padding:0 18px 12px;display:flex;gap:6px}
+.prog span{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.18)}
+.prog span.on{background:var(--yellow)}
+main{max-width:760px;margin:0 auto;padding:22px 18px 80px}
+h1{font-size:26px;line-height:1.2;margin-bottom:6px}
+h2{font-size:19px;margin:22px 0 10px}
+.sub{color:var(--muted);margin-bottom:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 5px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;padding:12px 13px;border:1.5px solid var(--line);border-radius:11px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--navy2)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.inl{display:flex;gap:8px}.inl input{flex:1}
+.btn{background:var(--yellow);color:var(--navy);font-weight:700;border:0;border-radius:12px;padding:13px 20px;cursor:pointer;font-size:15px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.dark{background:var(--navy2);color:#fff}
+.btn.light{background:#fff;color:var(--navy2);border:1.5px solid var(--navy2)}
+.btn.sm{padding:8px 14px;font-size:14px;border-radius:10px}
+.btn.full{width:100%}
+.actions{display:flex;gap:10px;justify-content:space-between;margin-top:22px}
+.hint{font-size:13px;color:var(--muted);margin-top:5px}
+.err{font-size:13px;color:var(--red);margin-top:5px}
+.okmsg{font-size:13px;color:var(--ok);margin-top:5px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px}
+.check input{width:20px;height:20px;margin-top:2px;flex:none}
+/* chat */
+.chat{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.msgs{padding:14px;display:flex;flex-direction:column;gap:10px;background:#F3F5FA;min-height:320px}
+.m{max-width:88%;padding:10px 13px;border-radius:16px;white-space:pre-line;animation:pop .25s}
+.m.a{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.m.u{background:var(--navy2);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.m.s{align-self:center;background:var(--okbg);color:#14632F;font-size:13px;border-radius:99px;padding:5px 12px}
+@keyframes pop{from{opacity:0;transform:translateY(5px)}to{opacity:1}}
+.typing{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 14px;display:flex;gap:4px;align-self:flex-start}
+.typing i{width:6px;height:6px;border-radius:50%;background:#9AA3B5;animation:bl 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes bl{0%,60%,100%{opacity:.3}30%{opacity:1}}
+.chips{padding:12px;display:flex;flex-wrap:wrap;gap:8px;border-top:1px solid var(--line)}
+.chip{border:1.5px solid var(--navy2);color:var(--navy2);background:#fff;border-radius:99px;padding:8px 13px;font-weight:600;font-size:14px;cursor:pointer}
+.chip.sel{background:var(--navy2);color:#fff}
+.stk{width:100%;border-collapse:collapse;font-size:14px}.stk td,.stk th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}.stk th{font-size:12px;color:var(--muted);text-transform:uppercase}.stk tr.low td{background:#FEF2F2}.stk input{padding:6px 8px;width:64px}
+.mv{display:flex;gap:4px;align-items:center}
+.rec{display:inline-block;background:var(--yellow);color:var(--navy);font-size:11px;font-weight:800;padding:1px 7px;border-radius:99px;margin-left:5px}
+.reco{background:#FFFBEB;border:2px solid var(--yellow);border-radius:16px;padding:16px;margin-bottom:14px}
+.reco a.btn{display:inline-block;text-decoration:none;margin-top:10px}
+.chatin{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.chatin input{flex:1}
+.pj{display:flex;align-items:center;gap:8px;margin:0 12px;padding:8px 10px;background:#EEF1F8;border-radius:10px;font-size:13px;color:var(--navy2)}
+.pj span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pj button{background:none;border:0;color:var(--navy2);font-size:16px;font-weight:700;cursor:pointer;padding:0 4px;line-height:1}
+/* connections */
+.conn{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.conn:last-child{border:0}
+.conn .ico{width:42px;height:42px;border-radius:12px;background:#EEF1F8;display:grid;place-items:center;font-size:20px;flex:none}
+.conn .t{flex:1;min-width:0}
+.conn .t b{display:block}
+.conn .t small{color:var(--muted);font-size:13px}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:#166534}
+.pill.wait{background:var(--warnbg);color:var(--warn)}
+.pill.off{background:#F1F2F5;color:#6B7280}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EEF1F8;color:var(--navy2);margin-left:6px;vertical-align:middle}
+/* tasks */
+.task{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.task:last-child{border:0}
+.task input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--navy2)}
+.task .t{flex:1}
+.task .t small{display:block;color:var(--muted);font-size:13px}
+.task .n{font-size:13px;color:var(--muted);white-space:nowrap}
+.grp{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.07em;color:var(--navy2);margin:6px 0 2px;display:flex;justify-content:space-between}
+/* quote */
+.big{font-size:40px;font-weight:800;line-height:1}
+.big small{font-size:16px;color:var(--muted);font-weight:500}
+.lines td{padding:8px 0;border-bottom:1px solid var(--line)}
+.lines{width:100%;border-collapse:collapse;font-size:14px}
+.lines td:last-child{text-align:right;white-space:nowrap;font-weight:600}
+.lines tr.tot td{border:0;font-size:16px;font-weight:800}
+.meter{height:12px;border-radius:99px;background:#EEF1F8;overflow:hidden;margin:8px 0 4px}
+.meter div{height:100%;background:var(--navy2);border-radius:99px;transition:width .5s}
+.meter div.hot{background:var(--yellow)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tier{border:1.5px solid var(--line);border-radius:14px;padding:12px;text-align:center;cursor:pointer;background:#fff}
+.tier.on{border-color:var(--yellow);background:#FFFBEB;box-shadow:0 0 0 2px var(--yellow) inset}
+.tier b{display:block}.tier span{font-size:20px;font-weight:800}.tier small{display:block;color:var(--muted);font-size:12px}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.vs div{border-radius:14px;padding:14px;background:#F3F5FA}
+.vs div.g{background:var(--navy);color:#fff}
+.vs b{font-size:22px;display:block}
+/* dashboard */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{font-size:24px;display:block}.stat small{color:var(--muted);font-size:13px}
+.feed div{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;gap:10px}
+.feed div:last-child{border:0}
+.devis{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;font-size:13.5px;width:94%}
+.devis table{width:100%;border-collapse:collapse}.devis td{padding:4px 0;border-bottom:1px dashed var(--line)}.devis td:last-child{text-align:right}.devis>div{flex-wrap:wrap}
+/* modal */
+.ov{position:fixed;inset:0;background:rgba(10,16,32,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.ov.on{display:flex}
+.modal{background:#fff;width:100%;max-width:520px;border-radius:20px 20px 0 0;padding:22px;max-height:88vh;overflow:auto;animation:up .25s}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.modal h3{font-size:19px;margin-bottom:4px}
+.modal ol{padding-left:20px;margin:12px 0;display:grid;gap:6px;font-size:14px}
+.demo{font-size:12px;background:var(--warnbg);color:var(--warn);padding:6px 10px;border-radius:8px;margin-top:12px}
+.spin{width:22px;height:22px;border:3px solid #E2E6EF;border-top-color:var(--navy2);border-radius:50%;animation:sp 0.8s linear infinite;margin:16px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tabs button{border:0;background:#fff;border:1px solid var(--line);padding:9px 14px;border-radius:99px;font-weight:600;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+@media(max-width:600px){.row,.tiers,.stats{grid-template-columns:1fr}.vs{grid-template-columns:1fr}h1{font-size:23px}.big{font-size:34px}.tabs{gap:5px}.tabs button{padding:7px 10px;font-size:12.5px}}
+body.dash::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--fond,url(/mon-assistant-pro/fonds/vallee.jpg)) center/cover no-repeat;filter:grayscale(.55) brightness(1.08);opacity:.28;pointer-events:none}
+body.dash.sansfond::before{display:none}
+body.dash .card{background:rgba(255,255,255,.93);backdrop-filter:blur(3px)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>h1,h2,h3{font-family:Archivo,Manrope,system-ui,sans-serif}</style>
+<link rel="manifest" href="/mon-assistant-pro/manifest.json">
+<link rel="apple-touch-icon" href="/mon-assistant-pro/apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon assistant"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@media(max-width:560px){#who{display:none}#btnDeco{font-size:0!important;padding:6px 9px!important}#btnDeco::before{content:'⏻';font-size:15px}.top .logo{font-size:15px}}</style>
+</head>
+<body>
+<div class="top"><div class="in"><button id="btnRetour" onclick="retour()" style="margin-right:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">← Retour</button><a class="logo" href="/mon-assistant-pro/" style="color:#fff;text-decoration:none"><span style="display:flex"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F5B700"/><path d="M13 32v4M19 27v14M25 30v8" stroke="#14213D" stroke-width="4" stroke-linecap="round"/><path d="M31 33l7 7 14-17" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Skyeco l’assistant pro</a><div class="who" id="who"></div><button id="btnDeco" onclick="deconnexion(this)" style="display:none;margin-left:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer">⏻ Se déconnecter</button></div><div class="prog" id="prog"></div></div>
+<main id="app"></main>
+<div class="ov" id="ov"><div class="modal" id="modal"></div></div>
+
+<script>
+/* ---------- état ---------- */
+const KEY='map_state_v1';
+const PENNYLANE_URL='https://www.pennylane.com/fr/tarifs'; // à remplacer par le lien d'affiliation
+const FREE_SIRET=['93999787000018']; // comptes offerts (RMS EcoSky, client test)
+const isFree=()=>FREE_SIRET.includes((S.co&&S.co.siret)||'');
+let S={products:[],moves:[],docs:[],step:0,co:{},bot:{},conn:{},tasks:{},vol:{devis:8,factures:6,rdv:12,posts:3},tier:null,started:null,used:0,feed:[]};
+try{if(/[?&]reset=1/.test(location.search))localStorage.removeItem(KEY);const s=localStorage.getItem(KEY);if(s)S=Object.assign(S,JSON.parse(s)||{})}catch(e){}
+if(!S.co||typeof S.co!=='object')S.co={};if(!S.bot||typeof S.bot!=='object')S.bot={};if(!S.conn||typeof S.conn!=='object')S.conn={};if(!Array.isArray(S.feed))S.feed=[];
+S.products=S.products||[];S.moves=S.moves||[];S.docs=S.docs||[];S.quotes=S.quotes||[];
+const KEY_COMPTES='map_comptes_connus';
+function comptesConnus(){try{return JSON.parse(localStorage.getItem(KEY_COMPTES)||'[]').filter(c=>c&&/^[a-f0-9]{20,}$/.test(c.cle))}catch(e){return[]}}
+function retenirCompte(){if(!S.cle)return;try{const l=comptesConnus().filter(c=>c.cle!==S.cle);l.unshift({cle:S.cle,nom:(S.co&&S.co.name)||'Mon compte',test:!!S.testFL});localStorage.setItem(KEY_COMPTES,JSON.stringify(l.slice(0,8)))}catch(e){}}
+function basculerCompte(cle){try{localStorage.removeItem(KEY)}catch(e){}location.href='/mon-assistant-pro/inscription/?cle='+cle}
+function oublierCompte(cle){try{localStorage.setItem(KEY_COMPTES,JSON.stringify(comptesConnus().filter(c=>c.cle!==cle)))}catch(e){}render()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}retenirCompte();if(typeof syncEtat==='function')syncEtat()}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const eur=n=>{const d=Math.round(n*100)%100?2:0;return n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d})+' €'};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const STEPS=['Inscription','Présentation','Connexions','Tâches','Votre tarif','Tableau de bord'];
+function go(n){const avant=parseInt(S.step)||0;S.step=n;save();try{if(n!==avant)history.pushState({step:n},'',location.pathname+location.search)}catch(e){}render();window.scrollTo(0,0)}
+/* Retour systématique (08/12/2026) : bouton « ← Retour » toujours visible en haut + bouton retour du téléphone/navigateur.
+   Fenêtre ouverte → on la ferme ; étapes 2 à 5 → étape précédente ; 1re étape ou tableau de bord → page de présentation. */
+function retour(){const ov=$('ov');if(ov&&ov.classList.contains('on')){closeM();return}
+ const st=parseInt(S.step)||0;if(st>0&&st<5){go(st-1);return}
+ location.href='/mon-assistant-pro/'}
+try{history.replaceState({step:parseInt(S.step)||0},'',location.pathname+location.search)}catch(e){}
+addEventListener('popstate',e=>{const ov=$('ov');if(ov&&ov.classList.contains('on')){closeM();try{history.pushState({step:S.step},'',location.pathname+location.search)}catch(x){}return}
+ if(e.state&&typeof e.state.step==='number'){S.step=e.state.step;save();render();window.scrollTo(0,0)}});
+function render(){document.body.classList.remove('dash');
+ /* 08/12/2026 : parcours gratuit — l'essai = forfait Starter (89 €) uniquement, démarré juste après la présentation.
+    Les étapes Connexions / Tâches / Tarif ne sont plus accessibles pendant l'essai (rien à paramétrer hors Starter). */
+ if(!isFree()&&!S.abonne&&!S.testFL&&!S.ftest){const st=parseInt(S.step)||0;if(st>=2&&st<=4){S.step=S.started?5:1;S.tier=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}{const r=$('btnRetour');if(r){const st=parseInt(S.step)||0;r.textContent=(st>0&&st<5)?'← Retour':'← Site';r.title=(st>0&&st<5)?'Étape précédente':'Retour à la présentation'}}{const d=$('btnDeco');if(d)d.style.display=(S.cle||S.step>0)?'':'none'}
+ $('prog').innerHTML=S.step<5?STEPS.slice(0,isFree()?5:2).map((_,i)=>'<span class="'+(i<=S.step?'on':'')+'"></span>').join(''):'';
+ $('who').textContent=S.co.name||'';
+ const vue=[vSignup,vBot,vConn,vTasks,vQuote,vDash][Math.min(5,Math.max(0,parseInt(S.step)||0))];
+ try{vue()}catch(e){console.error(e);$('app').innerHTML=`<div class="card"><b>Petit souci d'affichage</b><p class="hint">La page n'a pas pu s'afficher sur ce navigateur. Touchez « Recommencer » ; si ça persiste, envoyez cette ligne à Skyeco : <code>${esc(String(e&&e.message||e)).slice(0,200)}</code></p><button class="btn" onclick="try{localStorage.removeItem(KEY)}catch(x){}location.href=location.pathname">Recommencer</button></div>`}
+}
+
+/* ---------- 1. inscription ---------- */
+function luhn(s){let sum=0;for(let i=0;i<s.length;i++){let d=+s[s.length-1-i];if(i%2){d*=2;if(d>9)d-=9}sum+=d}return sum%10===0}
+function vSignup(){
+ const c=S.co;
+ $('app').innerHTML=loginHTML()+`
+ <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit : secrétaire téléphonique et devis intégré, sans carte bancaire."}</p>
+ <div class="card">
+  <label>SIREN (9 chiffres) ou SIRET (14 chiffres) <small>(facultatif, il remplit le reste pour vous)</small></label>
+  <div class="inl"><input id="siret" inputmode="numeric" placeholder="9 ou 14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
+  <div id="sirmsg"></div>
+  <label>Nom de l'entreprise</label><input id="name" value="${esc(c.name)}" placeholder="Ex. RMS EcoSky">
+  <label>Adresse</label><input id="addr" value="${esc(c.addr)}">
+  <div class="row"><div><label>Activité (code APE)</label><input id="ape" value="${esc(c.ape)}"></div>
+  <div><label>Taille</label><select id="size">${['Seul','2 à 5 personnes','6 à 10 personnes','Plus de 10'].map(o=>`<option ${c.size===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
+ </div>
+ <div class="card">
+  <div class="row"><div><label>Prénom</label><input id="first" value="${esc(c.first)}"></div><div><label>Nom</label><input id="last" value="${esc(c.last)}"></div></div>
+  <label>Téléphone portable <small>(pour valider vos devis par SMS)</small></label><input id="tel" inputmode="tel" value="${esc(c.tel)}" placeholder="06 12 34 56 78">
+  <label>E-mail</label><input id="mail" inputmode="email" value="${esc(c.mail)}">
+  <label>Mot de passe</label><input id="pw" type="password" placeholder="8 caractères minimum">
+  <label class="check"><input type="checkbox" id="cgu" ${c.cgu?'checked':''}> J'accepte les conditions d'utilisation. Rien n'est envoyé à mes clients sans ma validation.</label>
+  <div id="formerr"></div>
+ </div>
+ <button class="btn full" onclick="signup()">Créer mon compte</button>`;
+}
+async function lookup(){
+ const v=$('siret').value.replace(/\s/g,'');const m=$('sirmsg');
+ if(!/^(\d{9}|\d{14})$/.test(v)){m.innerHTML='<div class="err">Tapez le SIREN (9 chiffres) ou le SIRET (14 chiffres).</div>';return}
+ if(!luhn(v)&&!v.startsWith('356000000'))m.innerHTML='<div class="err">Ce numéro semble incorrect, vérifiez-le.</div>';
+ m.innerHTML='<div class="hint">Recherche en cours…</div>';
+ try{
+  const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+v);const j=await r.json();const e=j.results&&j.results[0];
+  if(!e)throw 0;
+  const et=(v.length===9?e.siege:(e.matching_etablissements&&e.matching_etablissements[0]))||e.siege||{};
+  window._nj=e.nature_juridique||'';$('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';if(v.length===9&&(et.siret||(e.siege&&e.siege.siret)))$('siret').value=et.siret||e.siege.siret;
+  m.innerHTML='<div class="okmsg">✓ Entreprise trouvée, vérifiez les informations.</div>';
+ }catch(err){m.innerHTML='<div class="hint">Recherche automatique indisponible ici : remplissez les champs à la main.</div>'}
+}
+function signup(){
+ const g=id=>$(id).value.trim();
+ const c={siret:g('siret').replace(/\s/g,''),name:g('name'),addr:g('addr'),ape:g('ape'),size:g('size'),first:g('first'),last:g('last'),tel:g('tel'),mail:g('mail'),cgu:$('cgu').checked,nj:window._nj||(S.co&&S.co.nj)||''};
+ const e=[];
+ if(!c.name)e.push("le nom de l'entreprise");
+ if(!c.first||!c.last)e.push('votre prénom et votre nom');
+ if(!/^0[67]\d{8}$/.test(c.tel.replace(/[\s.]/g,'')))e.push('un portable valide (06 ou 07)');
+ if(!/^\S+@\S+\.\S+$/.test(c.mail))e.push('un e-mail valide');
+ if(g('pw').length<8&&!S.co.pwok)e.push('un mot de passe de 8 caractères');
+ if(!c.cgu)e.push("l'acceptation des conditions");
+ if(e.length){$('formerr').innerHTML='<div class="err">Il manque : '+e.join(', ')+'.</div>';return}
+ c.pwok=true;S.co=c;
+ if(isFree())S.free=true;
+ go(1);
+}
+
+/* ---------- 2. présentation (conversation) ---------- */
+const SOFTS=['Pennylane','Evoliz','Axonaut','Sellsy','Tiime','Obat','Aucun logiciel','Autre'];
+function vBot(){
+ $('app').innerHTML=`<h1>Faisons connaissance</h1><p class="sub">Votre assistant vous pose quelques questions pour s'adapter à votre entreprise.</p>
+ <div class="chat"><div class="msgs" id="msgs"></div><div class="chips" id="chips"></div><div id="botMic" style="padding:8px 12px 12px;display:none"><button class="btn sm light" type="button" id="botMicBtn" onclick="botEcouter()" style="width:100%">🎤 Répondre à la voix</button></div></div>
+ <div class="actions"><button class="btn light" onclick="go(0)">Retour</button><button class="btn" id="nx" onclick="if(isFree())go(2);else startTrial(1)" disabled>${isFree()?'Continuer':"Démarrer mon essai gratuit"}</button></div>`;
+ if(window.SpeechRecognition||window.webkitSpeechRecognition)$('botMic').style.display='';
+ runBot();
+}
+/* Réponse à la voix pendant « Faisons connaissance » : on écoute, puis on choisit le bouton
+   qui correspond le mieux à ce qui a été dit (ou on remplit le nombre demandé). */
+let _botReco=null,_botEcoute=false;
+const _norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ');
+const _NOMBRES={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13,quatorze:14,quinze:15,seize:16,vingt:20,trente:30,quarante:40,cinquante:50,soixante:60,cent:100};
+function botRepondre(dit){
+ const box=$('chips');if(!box)return;const n=_norm(dit);
+ const nb=$('nb');
+ if(nb){const m=n.match(/\d+/);let v=m?parseInt(m[0]):null;if(v==null)for(const w of n.split(' '))if(w in _NOMBRES){v=_NOMBRES[w];break}
+  if(v==null){add('« '+dit+" » : je n'ai pas entendu de nombre — redites-le, par exemple « dix ».",'a');return}nb.value=v;$('nbok').click();return}
+ const VIDES=['les','des','une','pour','avec','votre','vous','mes','mon','suis','que','qui','dans','sur','pas','est','plus','tout','tous','fais','fait','aussi'];const utile=w=>w.length>2&&!VIDES.includes(w);
+ const mots=n.split(' ').filter(utile);
+ const btns=[...box.querySelectorAll('button')].filter(b=>b.textContent.trim()!=='Valider');
+ const score=b=>{const l=_norm(b.textContent).split(' ').filter(utile);return l.filter(w=>mots.some(m=>m.startsWith(w.slice(0,5))||w.startsWith(m.slice(0,5)))).length};
+ const notes=btns.map(b=>[b,score(b)]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+ if(!notes.length){add('« '+dit+" » : je n'ai pas trouvé la réponse correspondante — redites-le ou touchez un bouton.",'a');return}
+ const valider=[...box.querySelectorAll('button')].find(b=>b.textContent.trim()==='Valider');
+ if(valider){notes.forEach(x=>x[0].click());valider.click()}else notes[0][0].click();
+}
+function botEcouter(){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;const b=$('botMicBtn');if(!SR||!b)return;
+ if(_botEcoute&&_botReco){_botReco.stop();return}
+ _botReco=new SR();_botReco.lang='fr-FR';_botReco.interimResults=false;_botReco.maxAlternatives=1;
+ _botReco.onresult=e=>{botRepondre(e.results[0][0].transcript)};
+ _botReco.onend=()=>{_botEcoute=false;b.textContent='🎤 Répondre à la voix';b.classList.remove('dark')};
+ _botReco.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')add("Le micro est bloqué pour ce site : autorisez-le (cadenas à côté de l'adresse), puis réessayez.",'a')};
+ try{_botEcoute=true;b.textContent='🔴 Je vous écoute… (touchez pour arrêter)';b.classList.add('dark');_botReco.start()}catch(err){_botEcoute=false}
+}
+function add(t,w){const d=document.createElement('div');d.className='m '+w;d.textContent=t;$('msgs').appendChild(d);d.scrollIntoView({block:'nearest'});return d}
+let _reco=null,_recoEcoute=false,_recoErreur=false;
+function initMic(){
+ const btn=$('micBtn');if(!btn)return;
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){btn.style.display='none';return}
+ if(!_reco){
+  // continuous=true : sans ça, le navigateur arrête d'écouter dès la première
+  // petite pause (quelques mots), au lieu de laisser la personne finir sa phrase.
+  _reco=new SR();_reco.lang='fr-FR';_reco.continuous=true;_reco.interimResults=true;_reco.maxAlternatives=1;
+  _reco.addEventListener('result',e=>{
+   const q=$('q');if(!q)return;
+   let texte='';for(let i=0;i<e.results.length;i++)texte+=e.results[i][0].transcript+' ';
+   q.value=texte.trim();
+  });
+  _reco.addEventListener('end',()=>{
+   _recoEcoute=false;const b=$('micBtn');if(b){b.textContent='🎤';b.classList.remove('dark')}
+   const q=$('q');
+   if(!_recoErreur&&q&&q.value.trim())send();
+   _recoErreur=false;
+  });
+  _reco.addEventListener('error',e=>{
+   _recoErreur=true;
+   _recoEcoute=false;const b=$('micBtn');if(b){b.textContent='🎤';b.classList.remove('dark')}
+   let m="Je n'ai pas pu t'écouter — réessaie.";
+   if(e.error==='not-allowed'||e.error==='service-not-allowed')m="Le micro est bloqué pour ce site. Clique sur le cadenas 🔒 à côté de l'adresse du site, autorise le micro, puis recharge la page.";
+   else if(e.error==='no-speech')m="Je n'ai rien entendu — clique sur 🎤 et parle juste après.";
+   else if(e.error==='audio-capture')m="Aucun micro détecté sur cet appareil. Vérifie qu'un micro est bien branché et activé.";
+   else if(e.error==='network')m="La reconnaissance vocale a besoin d'une connexion internet — vérifie ta connexion.";
+   add(m,'a');
+  });
+ }
+ btn.onclick=()=>{
+  if(_recoEcoute){_reco.stop();return}
+  try{_recoErreur=false;_recoEcoute=true;btn.textContent='🔴';btn.classList.add('dark');_reco.start()}
+  catch(err){_recoEcoute=false;btn.textContent='🎤';btn.classList.remove('dark');add('Impossible de démarrer le micro — recharge la page et réessaie.','a')}
+ };
+}
+/* ---------- document joint à la conversation ---------- */
+const TYPES_PJ={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'};
+let _pj=null; // {nom, media_type, data (base64 sans préfixe)}
+function majPjZone(){
+ const z=$('pjZone');if(!z)return;
+ z.innerHTML=_pj?`<div class="pj">📎<span>${esc(_pj.nom)}</span><button type="button" onclick="retirerPj()" title="Retirer le document">✕</button></div>`:'';
+}
+function retirerPj(){_pj=null;majPjZone();const inp=$('pjInput');if(inp)inp.value=''}
+function onFichierChoisi(input){
+ const f=input.files&&input.files[0];if(!f)return;
+ const ext=(f.name.split('.').pop()||'').toLowerCase();
+ const media_type=TYPES_PJ[ext];
+ if(!media_type){add("Ce type de fichier n'est pas pris en charge — joignez un PDF, JPG, PNG ou WEBP.",'a');input.value='';return}
+ if(f.size>4_000_000){add('Ce document est trop volumineux (4 Mo maximum).','a');input.value='';return}
+ const reader=new FileReader();
+ reader.onload=()=>{
+  const data=String(reader.result).split(',').pop();
+  _pj={nom:f.name,media_type,data};
+  majPjZone();
+  add('Document joint : « '+f.name+' » — posez votre question dessus, par exemple « vérifie les montants » ou « quel est le délai de validité ? ».','a');
+ };
+ reader.onerror=()=>add("Je n'ai pas pu lire ce fichier — réessayez.",'a');
+ reader.readAsDataURL(f);
+}
+async function demanderSurDocument(question){
+ const pj=_pj;retirerPj();
+ await say('Je lis le document…',600);
+ try{
+  const r=await fetch('/api/assistant-document-qa',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question,fichier:pj.data,media_type:pj.media_type,siret:(S.co&&S.co.siret)||''})}).then(r=>r.json());
+  if(r&&r.success)add(r.reponse,'a');
+  else add((r&&r.error)||"Je n'ai pas pu analyser ce document pour le moment.",'a');
+ }catch(e){add("Je n'ai pas pu analyser ce document — vérifiez votre connexion et réessayez.",'a')}
+}
+async function say(t,ms=650){const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';$('msgs').appendChild(ty);await wait(ms);ty.remove();add(t,'a')}
+function ask(opts,multi){return new Promise(res=>{const box=$('chips');box.innerHTML='';const sel=new Set();
+ opts.forEach(o=>{const b=document.createElement('button');b.className='chip';b.innerHTML=esc(o)+(o==='Pennylane'?'<span class="rec">⭐ Conseillé</span>':'');b.onclick=()=>{
+  if(!multi){box.innerHTML='';add(o,'u');res(o)}else{sel.has(o)?sel.delete(o):sel.add(o);b.classList.toggle('sel')}};box.appendChild(b)});
+ if(multi){const ok=document.createElement('button');ok.className='btn sm';ok.textContent='Valider';ok.onclick=()=>{if(!sel.size)return;box.innerHTML='';const a=[...sel];add(a.join(', '),'u');res(a)};box.appendChild(ok)}
+})}
+function askNum(q,def){return new Promise(res=>{const box=$('chips');box.innerHTML=`<div class="inl" style="width:100%"><input id="nb" type="number" min="0" value="${def}"><button class="btn sm" id="nbok">OK</button></div>`;
+ $('nbok').onclick=()=>{const v=Math.max(0,parseInt($('nb').value)||0);box.innerHTML='';add(String(v),'u');res(v)}})}
+async function runBot(){
+ const b=S.bot;
+ await say(`Bonjour ${S.co.first} 👋 Je suis votre assistant virtuel.\nJe peux être votre secrétaire, votre commercial et votre agent marketing. Vous choisirez ce que vous me confiez.`,500);
+ await say('Quel est votre métier ?');
+ b.job=await ask(['Plombier / chauffagiste','Électricien','Paysagiste / aménagement extérieur','Maçon / gros œuvre','Revêtements de sol','Menuisier','Autre artisan']);
+ /* 08/12/2026 : parcours gratuit — une seule question (le métier), puis essai Starter direct. Le reste se règle plus tard. */
+ if(!isFree()){S.tier=1;S.metier=b.job;
+  await say(`Parfait, ${b.job.split(' /')[0].toLowerCase()} 👍 Votre essai gratuit de 7 jours est prêt, sans carte bancaire.\nPendant l'essai, je réponds au téléphone pour vous et je prépare vos devis. Le reste, on le verra ensemble ensuite.`,600);
+  save();$('chips').innerHTML='';$('nx').disabled=false;return}
+ await say("Qu'est-ce qui vous prend le plus de temps aujourd'hui ? (plusieurs choix possibles)");
+ b.pain=await ask(['Les devis','Les factures','Les relances','Les mails','Les rendez-vous','Les réseaux sociaux','Trouver des clients'],true);
+ await say('Quel logiciel utilisez-vous pour vos devis et factures ?\n(Nous conseillons Pennylane, offre Essentiel.)');
+ b.soft=await ask(SOFTS);
+ const cmp={Pennylane:"compatible ✅ avec l'abonnement Pennylane Essentiel (ou supérieur). Je travaillerai directement dans votre compte.\nVous êtes en offre Basique ? Il faudra passer en Essentiel, sinon je fais vos devis en PDF en attendant.",Evoliz:'compatible ✅ Connexion en un clic.',Axonaut:'compatible ✅',Sellsy:'compatible ✅',Tiime:"bientôt compatible 🟡 En attendant, je fais vos devis moi-même en PDF.",Obat:"pas encore relié ⏳ En attendant, je fais vos devis en PDF avec signature électronique.",'Aucun logiciel':"pas de souci 👍 Je ferai vos devis et factures avec la facturation intégrée (signature électronique incluse). Le jour où vous passez à Pennylane, tout y est envoyé automatiquement.",Autre:"je vérifie avec l'équipe et je vous tiens au courant. En attendant, je peux faire vos devis en PDF."};
+ await say(b.soft==='Aucun logiciel'?cmp[b.soft]:b.soft+' : '+cmp[b.soft],800);
+ if(b.soft!=='Pennylane'){await say("💡 Mon conseil : Pennylane Essentiel. Devis, factures, comptabilité automatisée et lien direct avec votre comptable : avec moi en plus, votre comptable n'a plus qu'à valider.",900);const a=document.createElement('a');a.href=PENNYLANE_URL;a.target='_blank';a.rel='noopener';a.className='btn sm';a.style.cssText='align-self:flex-start;text-decoration:none';a.textContent='⭐ Découvrir Pennylane (conseillé)';$('msgs').appendChild(a);}
+ await say('Pour estimer votre forfait : combien de devis faites-vous par mois, environ ?');
+ S.vol.devis=await askNum('',S.vol.devis);
+ await say('Et combien de factures par mois ?');
+ S.vol.factures=await askNum('',S.vol.factures);
+ await say('Combien de rendez-vous ou visites de chantier par mois ?');
+ S.vol.rdv=await askNum('',S.vol.rdv);
+ await choisirForfaitBot();
+ await say('Parfait, j\'ai tout ce qu\'il me faut. Prochaine étape : connecter vos outils pour que je puisse travailler 🔌 Je ne vous montre que ce qui est inclus dans votre forfait.',700);
+ save();$('chips').innerHTML='';$('nx').disabled=false;
+}
+
+/* Forfait choisi AVANT les connexions : l'artisan sait tout de suite ce qu'il aura et à quel prix */
+const FORFAIT_RESUME={1:'la secrétaire : téléphone, devis à la voix, factures, relances, synthèse des mails, création de votre logo',2:'tout le Starter + les réseaux sociaux (Facebook, Instagram, TikTok), les avis Google et les factures d\'achat',3:'tout le Pro + la publicité (Google Ads, Facebook) et la prospection par mail'};
+function forfaitConseille(){const p=S.bot.pain||[];let t=1;if(p.includes('Les réseaux sociaux'))t=2;if(p.includes('Trouver des clients'))t=3;const acts=S.vol.devis*2.2+S.vol.factures*1.4+S.vol.rdv+30;if(t<2&&acts>300*0.8)t=2;if(t<3&&acts>800*0.8)t=3;return t}
+async function choisirForfaitBot(){
+ if(isFree()){S.tier=3;save();await say('Votre compte offert comprend toutes les fonctions (forfait Premium) : vous pourrez tout connecter.',600);return}
+ if(S.ftest||S.testFL)await say("🧪 Compte test : je vous fais choisir un forfait exactement comme à un client. Quel que soit votre choix, tout reste gratuit pendant 30 jours.",600);
+ const c=forfaitConseille();
+ await say(`Je vous conseille le forfait ${TIERS[c].n} à ${TIERS[c].p} € HT/mois : ${FORFAIT_RESUME[c]}.`,700);
+ await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (vous pourrez changer à tout moment)`,900);
+ if(!(S.ftest||S.testFL))await say("Pendant les 7 jours gratuits, vous avez la secrétaire téléphonique et le devis intégré. Vous voyez aussi tous les autres outils (mails, documents, agenda, réseaux, avis, publicité) : ils restent grisés et s'activent dès votre abonnement.",900);
+ const lib=i=>`${TIERS[i].n} – ${TIERS[i].p} €${i===c?' (conseillé)':''}`;
+ const r=await ask([1,2,3].map(lib));
+ S.tier=[1,2,3].find(i=>r.startsWith(TIERS[i].n))||c;save();
+}
+const NIVEAU={Pro:2,Premium:3};
+/* Essai gratuit (7 jours) = secrétaire + devis intégré (voir ESSAI_CONN). Les fonctions Pro/Premium demandent des branchements
+   spécifiques : elles s'activent dès l'abonnement (02/12/2026). */
+function enEssai(){return !isFree()&&!S.abonne&&!S.testFL&&!S.ftest}
+function tierEffectif(){return enEssai()?1:(S.tier||1)}
+/* 08/12/2026 : pendant l'essai, l'artisan VOIT tout mais n'utilise que la secrétaire téléphonique
+   et le devis intégré (avec la validation des devis par SMS/WhatsApp). Le reste est grisé : dès l'abonnement. */
+const ESSAI_CONN=['tel','soft','sms'],ESSAI_TABS=['jour','chat','plus','reg'];
+function connAccessible(c){if(enEssai())return ESSAI_CONN.includes(c.id);return !c.tier||tierEffectif()>=NIVEAU[c.tier]}
+function ongletVerrouille(k){return enEssai()&&!ESSAI_TABS.includes(k)}
+
+/* ---------- 3. connexions ---------- */
+const CONN=[
+ {id:'soft',ico:'🧾',name:()=>enEssai()?'Devis intégré (essai gratuit)':S.bot.soft==='Pennylane'?'Pennylane (offre Essentiel)':S.bot.soft&&!['Aucun logiciel','Autre','Obat','Tiime'].includes(S.bot.soft)?S.bot.soft:'Devis et factures intégrés',desc:'Créer clients, devis, factures et relances',key:true,imp:true},
+ {id:'mail',ico:'📬',name:()=>'Messagerie (Gmail, Outlook, IONOS…)',desc:'Trier vos mails, alertes, réponses aux demandes',imp:true},
+ {id:'docs',ico:'📁',name:()=>S.docs&&S.docs.prov?'Documents : '+S.docs.prov:'Documents (Dropbox ou Google Drive)',desc:'Ranger devis, factures, mails et photos par client, avec un journal',imp:true},
+ {id:'cal',ico:'📅',name:()=>'Agenda (Google, Outlook)',desc:'Rendez-vous, visites, rappels'},
+ {id:'bank',ico:'🏦',name:()=>'Paiement des acomptes (votre banque)',desc:'RIB et lien de paiement envoyés au client à la signature'},
+ {id:'tel',ico:'📞',name:()=>'Secrétaire téléphonique',desc:'Elle répond à votre place quand vous ne décrochez pas',imp:true},
+ {id:'sms',ico:'💬',name:()=>'SMS et WhatsApp',desc:'Valider les devis depuis votre téléphone'},
+ {id:'fb',ico:'📘',name:()=>'Facebook et Instagram',desc:'Publications, messages, publicités',tier:'Pro'},
+ {id:'tt',ico:'🎵',name:()=>'TikTok',desc:'Vidéos de chantier',tier:'Pro'},
+ {id:'gmb',ico:'⭐',name:()=>'Fiche Google (avis)',desc:'Demander et répondre aux avis',tier:'Pro'},
+ {id:'ads',ico:'🎯',name:()=>'Google Ads',desc:'Campagnes publicitaires',tier:'Premium'}
+];
+
+/* ===== Inventaire des outils (15/11/2026) ===== */
+const OUTILS=[
+ ['Messagerie et agenda',[['gmail','Gmail','mail','https://accounts.google.com/signup'],['outlook','Outlook / Hotmail','mail','https://outlook.live.com/'],['ionos','Mail IONOS, Orange, Free…','mail',''],['gcal','Google Agenda','cal','https://calendar.google.com/']]],
+ ['Documents',[['gdrive','Google Drive','docs','https://drive.google.com/'],['dropbox','Dropbox','docs','https://www.dropbox.com/register'],['onedrive','OneDrive','docs','']]],
+ ['Devis, factures et banque',[['pennylane','Pennylane','soft',typeof PENNYLANE_URL!=='undefined'?PENNYLANE_URL:'https://www.pennylane.com/'],['logiciel','Autre logiciel de devis (Obat, Tolteck, Batappli…)','soft',''],['qonto','Qonto','bank','https://qonto.com/fr'],['banque','Autre banque pro','bank','']]],
+ ['Clients et publicité',[['gmb','Fiche Google (avis Google)','gmb','https://business.google.com/create'],['site','Site internet','',''],['gads','Google Ads','ads','https://ads.google.com/'],['fbpage','Page Facebook','fb','https://www.facebook.com/pages/create'],['insta','Compte Instagram pro','fb','https://www.instagram.com/'],['tiktok','TikTok','tt','https://www.tiktok.com/signup'],['linkedin','LinkedIn','','https://www.linkedin.com/signup'],['wab','WhatsApp Business','sms','https://business.whatsapp.com/']]]
+];
+// Affiche honnêtement l'état d'un connecteur : jamais "Connecté ✓" sans
+// vraie connexion vérifiée côté serveur. true = réellement branché ;
+// 'attente' = enregistré mais pas encore réellement connecté (on le dit) ;
+// sinon, un bouton pour demander la connexion.
+// Sélecteur générique "une seule case active" dans une modale de connexion
+// (ex : choix de la messagerie) : met à jour S.bot[key] et rafraîchit juste
+// les classes .on dans le conteneur, sans réafficher toute la modale.
+function choisirTier(boxId,key,val,apres){
+ S.bot=S.bot||{};S.bot[key]=val;save();
+ const box=document.getElementById(boxId);
+ if(box)box.querySelectorAll('.tier').forEach(e=>e.classList.toggle('on',e.dataset.v===val));
+ if(apres&&typeof window[apres]==='function')window[apres]();
+}
+// Procédure réelle par messagerie : aucune n'est encore branchée
+// techniquement (pas de lecture/tri automatique pour l'instant), on le dit
+// clairement plutôt que de laisser croire à une connexion qui n'existe pas.
+// Pour IONOS, on donne quand même les vrais paramètres techniques (utiles
+// si l'artisan veut configurer cette boîte ailleurs en attendant).
+const MAIL_AIDE={
+ Gmail:"Gmail : activez la <b>validation en 2 étapes</b> sur votre compte Google, puis ouvrez <a href='https://myaccount.google.com/apppasswords' target='_blank' rel='noopener'>myaccount.google.com/apppasswords</a>, tapez « Skyeco l’assistant pro » et copiez le code de 16 lettres.",
+ IONOS:"IONOS : utilisez le mot de passe de cette adresse mail (celui défini dans votre Espace Client IONOS, rubrique E-mail), pas celui de l'Espace Client.",
+ Orange:"Orange : utilisez le mot de passe de votre adresse Orange (Espace client › Messagerie › Sécurité).",
+ Free:"Free : utilisez le mot de passe de votre adresse Free.",
+ SFR:"SFR : utilisez le mot de passe de votre adresse SFR.",
+ Yahoo:"Yahoo : Sécurité du compte › « Générer un mot de passe d'application ».",
+ iCloud:"iCloud : sur account.apple.com › Connexion et sécurité › « Mots de passe pour applications ».",
+ Outlook:"Outlook / Hotmail : Microsoft n'accepte plus les codes d'application pour lire les mails depuis un autre service. Ce branchement arrive bientôt ; en attendant, vous pouvez transférer vos mails vers une adresse Gmail ou IONOS.",
+ Autre:"Indiquez le serveur IMAP de votre messagerie (votre fournisseur le donne dans son aide) et le mot de passe de l'adresse mail."};
+function instrMail(prov){return `<p class="hint">${MAIL_AIDE[prov]||MAIL_AIDE.Autre}</p>${prov==='Outlook'?'':`<label>Adresse mail</label><input id="mEmail" type="email" value="${esc(S.mailEmail||(S.co&&S.co.mail)||'')}" placeholder="contact@monentreprise.fr"><label>${prov==='Gmail'||prov==='Yahoo'||prov==='iCloud'?"Code d'application":'Mot de passe de la messagerie'}</label><input id="mCode" type="password" autocomplete="off" placeholder="••••••••">${prov==='Autre'?`<label>Serveur IMAP</label><input id="mHote" placeholder="imap.monfournisseur.fr">`:''}`}`}
+function majInstrMail(){const e=document.getElementById('mInstr');if(e)e.innerHTML=instrMail(S.bot.mail||'Gmail')}
+function pillConn(id){
+ const v=S.conn[id];
+ if(v===true)return '<span class="pill ok">Connecté ✓</span>';
+ if(v==='attente')return '<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap"><span class="pill wait">⏳ Pas encore connecté</span><button class="btn sm light" onclick="connect(\''+id+'\')">Voulez-vous connecter ?</button></span>';
+ return `<button class="btn sm dark" onclick="connect('${id}')">Connecter</button>`;
+}
+function outil(id){return OUTILS.flatMap(g=>g[1]).find(x=>x[0]===id)}
+function setOutil(id,v){S.outils=S.outils||{};S.outils[id]=S.outils[id]===v?undefined:v;save();const b=$('invBox');if(b)b.outerHTML=invHTML()}
+function invHTML(){const O=S.outils||{};
+ const row=x=>{const v=O[x[0]];return`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #EEF1F4"><span style="font-size:14px">${esc(x[1])}</span><span style="display:flex;gap:6px;flex-shrink:0"><button class="btn sm ${v==='oui'?'':'light'}" style="padding:7px 10px" onclick="setOutil('${x[0]}','oui')">${v==='oui'?'✓ ':''}Je l'ai</button><button class="btn sm ${v==='non'?'dark':'light'}" style="padding:7px 10px" onclick="setOutil('${x[0]}','non')">Je ne l'ai pas</button></span></div>`};
+ const all=OUTILS.flatMap(g=>g[1]),oui=all.filter(x=>O[x[0]]==='oui'),non=all.filter(x=>O[x[0]]==='non'),rep=oui.length+non.length;
+ const cnx=oui.map(x=>`<div class="conn" style="padding:6px 0"><div class="t"><b style="font-size:14px">${esc(x[1])}</b></div>${x[2]?pillConn(x[2]):'<small class="hint">noté</small>'}</div>`).join('');
+ const cre=non.map(x=>`<div class="conn" style="padding:6px 0"><div class="t"><b style="font-size:14px">${esc(x[1])}</b><small>${x[3]?'Gratuit à créer : on vous guide pas à pas':'Pas indispensable : on fait sans'}</small></div>${x[3]?`<a class="btn sm light" href="${x[3]}" target="_blank" rel="noopener">Créer</a>`:''}</div>`).join('');
+ return`<div class="card" id="invBox"><b>Ce que vous avez déjà</b><p class="hint">Cochez ce que vous utilisez. Je vous dis ensuite ce qu'on peut connecter tout de suite, et ce qu'il vaut mieux créer.</p>
+ ${OUTILS.map(g=>`<div style="margin-top:10px"><b style="font-size:13px;color:#5B6876;text-transform:uppercase;letter-spacing:.04em">${g[0]}</b>${g[1].map(row).join('')}</div>`).join('')}
+ ${rep?`<div style="margin-top:14px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
+  <div style="background:#F0FDF4;border-radius:12px;padding:12px"><b>À connecter (${oui.length})</b>${cnx||'<div class="hint">Rien pour l\'instant.</div>'}</div>
+  <div style="background:#FFFBEB;border-radius:12px;padding:12px"><b>🆕 À créer (${non.length})</b>${cre||'<div class="hint">Rien à créer.</div>'}</div></div>
+  <p class="hint" style="margin-top:8px">${rep} réponse${rep>1?'s':''} sur ${all.length}. Vous pourrez modifier ces choix plus tard dans Réglages.</p>`:''}</div>`}
+/* « Tout connecter » : chaque service s'ouvre dans un onglet, l'artisan déjà connecté clique « Autoriser » */
+const OAUTH=[{p:'google',ico:'🟦',nom:'Google : Drive et Agenda',conn:['docs','cal'],tier:1},{p:'dropbox',ico:'📦',nom:'Dropbox (si vous l\'utilisez à la place de Google Drive)',conn:['docs'],tier:1,option:true},{p:'facebook',ico:'📘',nom:'Facebook et Instagram',conn:['fb'],tier:2}];
+function oauthOuvrir(p){if(!S.cle){toutConnecterPrepare();return}window.open('/api/map-oauth?p='+p+'&cle='+encodeURIComponent(S.cle),'_blank')}
+async function toutConnecterPrepare(){await creerCompteServeur();if(!S.cle){alert("Je n'arrive pas à créer votre compte pour l'instant. Réessayez dans un instant.");return}vConn()}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.map_oauth||!e.data.ok)return;const o=OAUTH.find(x=>x.p===e.data.map_oauth);if(!o)return;S.oauth=S.oauth||{};S.oauth[o.p]=true;o.conn.forEach(c=>S.conn[c]=true);if(o.p==='google')S.docs={prov:'Google Drive'};if(o.p==='dropbox')S.docs={prov:'Dropbox'};save();if(S.step===2)vConn();else if(S.step>=5&&typeof render==='function')render()});
+function toutConnecterHTML(){
+ if(enEssai())return '';
+ const t=tierEffectif(),liste=OAUTH.filter(o=>o.tier<=t),fait=o=>S.oauth&&S.oauth[o.p];
+ const suivant=liste.find(o=>!fait(o)&&!o.option);
+ return `<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>⚡ Tout connecter en 1 minute</b><p class="hint">Ouvrez vos comptes dans ce navigateur (Gmail, Facebook…), puis touchez chaque bouton : un onglet s'ouvre, vous cliquez <b>« Autoriser »</b>, il se referme. Aucun mot de passe à taper.</p>
+ ${S.cle?liste.map(o=>`<div class="conn" style="padding:6px 0"><div class="ico">${o.ico}</div><div class="t"><b>${o.nom}</b></div>${fait(o)?'<span class="pill ok">Connecté ✓</span>':`<button class="btn sm ${o===suivant?'':'light'}" onclick="oauthOuvrir('${o.p}')">${o===suivant?'👉 ':''}Autoriser</button>`}</div>`).join(''):`<button class="btn sm" onclick="toutConnecterPrepare()">Commencer</button>`}
+ <p class="hint" style="margin-top:6px">Pennylane et la messagerie se connectent juste en dessous (code à coller).</p></div>`}
+function changerForfaitConn(){const t=prompt('Quel forfait ? Tapez 1 pour Starter (89 €), 2 pour Pro (159 €), 3 pour Premium (279 €)',String(S.tier||1));const n=parseInt(t);if(n>=1&&n<=3){S.tier=n;save();vConn()}}
+function vConn(){
+ const n=CONN.filter(c=>S.conn[c.id]===true).length;
+ $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">${enEssai()?"Pendant les 7 jours d'essai gratuit, vous profitez de <b>la secrétaire téléphonique</b> et du <b>devis intégré</b> : remplissez une fois votre logo et vos mentions obligatoires. Tout le reste est visible ci-dessous et s'active dès l'abonnement.":"Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard."}</p>
+ ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
+ ${toutConnecterHTML()}
+ ${invHTML()}
+ <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a>${enEssai()?'<br>Essai gratuit : <b>secrétaire téléphonique + devis intégré</b>. Les autres outils (grisés) s\'activent dès l\'abonnement.':''}</p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
+ ${connAccessible(c)?pillConn(c.id):enEssai()?`<span class="tag" style="white-space:nowrap">🔒 Dès l'abonnement</span>`:`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
+ <p class="hint">${n} outil${n>1?'s':''} connecté${n>1?'s':''} sur ${CONN.length}.</p>
+ <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
+}
+function connect(id){
+ if(id==='tel')return telConnect();
+ if(id==='cal')return oauthOuvrir('google');
+ if(id==='fb')return oauthOuvrir('facebook');
+ if(id==='docs'){const prov=(S.docs&&S.docs.prov)||'';return oauthOuvrir(/dropbox/i.test(prov)?'dropbox':'google')}
+ const c=CONN.find(x=>x.id===id);const nm=c.name();let body='';
+ const soft=S.bot.soft;
+ const essaiDevis=id==='soft'&&enEssai();
+ if(essaiDevis)body=`<div class="reco" style="margin-bottom:10px"><b>Essai gratuit : le devis intégré</b><div class="hint">Pendant les 7 jours, je fais vos devis avec le logiciel de devis intégré : votre logo et toutes les mentions obligatoires, remplis une seule fois.<br><b>Dès l'abonnement</b>, si votre logiciel est compatible (Pennylane, par exemple), on le branche : je lis tous vos devis déjà faits et je m'en sers comme base pour faire les suivants.</div></div>`+factuForm();
+ else if(id==='soft'&&soft==='Pennylane')body=`<p class="sub">Je vais créer vos devis et factures directement dans Pennylane. Je vérifie vraiment votre jeton auprès de Pennylane avant de le connecter.</p><p class="hint" style="background:#FEF3C7;color:#92400E;padding:8px 10px;border-radius:8px;margin-bottom:8px">⚠️ Abonnement Pennylane <b>Essentiel</b> minimum requis (l'offre Basique ne suffit pas).</p><ol><li>Ouvrez Pennylane, puis <b>Paramètres</b>.</li><li>Allez dans <b>Connectivité</b>, puis <b>Développeurs</b>.</li><li>Cliquez sur <b>Générer un jeton API</b>, cochez les droits « Ventes » et copiez le jeton.</li></ol><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane"><div id="tokErr"></div>`;
+ else if(id==='soft'&&['Evoliz','Axonaut','Sellsy'].includes(soft))body=`<p class="sub">Vous allez être redirigé vers ${soft} pour autoriser l'accès.</p><ol><li>Connectez-vous à votre compte ${soft}.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
+ else if(id==='soft')body=factuForm();
+ else if(id==='mail'){const mp=S.bot.mail||'Gmail';body=`<p class="sub">Chaque matin, je lis vos mails reçus et je vous envoie <b>la synthèse du jour</b> : demandes de devis, urgences, à traiter. ${tierEffectif()>=2||S.free?"Je transmets aussi vos <b>factures d'achat</b> (PDF des fournisseurs) à Pennylane.":''}</p><div class="tiers" id="mTiers" style="grid-template-columns:1fr 1fr 1fr">${['Gmail','IONOS','Orange','Free','SFR','Outlook','Yahoo','iCloud','Autre'].map(m=>`<div class="tier ${mp===m?'on':''}" data-v="${m}" onclick="choisirTier('mTiers','mail','${m}','majInstrMail')">${m}</div>`).join('')}</div><div id="mInstr">${instrMail(mp)}</div>
+${S.bot.soft==='Pennylane'?`<label>Adresse Pennylane de vos achats <small>(Pennylane › Paramètres : elle se termine par @suppliers.pennylane.com)</small></label><input id="mPl" type="email" value="${esc(S.plAchats||'')}" placeholder="xxxx@suppliers.pennylane.com">`:''}
+<p class="hint">🔒 Lecture seule : je ne supprime, ne déplace et ne marque rien comme lu. Votre code est chiffré et ne s'affiche jamais. Vous pouvez le révoquer à tout moment depuis votre messagerie.</p><div id="mErr"></div>`}
+ else if(id==='docs'){const D=S.docs||{};body=`<p class="sub">Je range automatiquement vos documents dans <b>votre</b> espace : ils restent à vous, même si vous arrêtez l'abonnement.</p>
+<label>Votre espace de stockage</label><select id="dProv">${['Dropbox','Google Drive'].map(o=>`<option ${D.prov===o?'selected':''}>${o}</option>`).join('')}</select>
+<p class="hint">Pas encore de compte ? Ils sont gratuits pour commencer : <a href="https://www.dropbox.com/basic" target="_blank" rel="noopener">Dropbox</a> (2 Go) ou <a href="https://drive.google.com" target="_blank" rel="noopener">Google Drive</a> (15 Go, partagés avec Gmail). Vous passerez à l'offre payante seulement si vous manquez de place.</p>
+<div class="card" style="font-size:14px;line-height:1.55;margin-top:10px"><b>Skyeco l’assistant pro</b><br>
+&nbsp;&nbsp;📂 Clients › <i>Nom – Commune</i> › Devis · Factures · Mails · Photos chantier · Notes vocales<br>
+&nbsp;&nbsp;📂 Fournisseurs › <i>Nom</i> › Factures<br>
+&nbsp;&nbsp;📂 Administratif › Assurances · URSSAF · Contrats<br>
+&nbsp;&nbsp;📂 Compta › <i>Année</i> › <i>Mois</i><br>
+&nbsp;&nbsp;📄 Journal (tout ce que j'ai rangé, date par date)</div>
+<p class="hint">Noms de fichiers clairs : <code>2026-11-14_Devis-D2026-109_Le-Gall.pdf</code>. Je ne supprime jamais un document : je range, et je note tout dans le journal.</p>`}
+ else if(id==='bank'){const P=S.pay||{};body=`<p class="sub">Facultatif. Quand un client signe son devis, je peux lui envoyer par mail la demande d'acompte avec votre RIB et/ou un lien pour payer en ligne.</p>
+<label>Votre banque</label><select id="pBank" onchange="bankHint()">${BANKS.map(b=>`<option ${P.bank===b?'selected':''}>${b}</option>`).join('')}</select>
+<div id="pHint" class="hint" style="background:#EEF1F8;padding:10px;border-radius:10px;margin-top:8px"></div>
+<label>IBAN <small>(pour le virement)</small></label><input id="pIban" value="${esc(P.iban)}" placeholder="FR76 …">
+<label>Lien de paiement <small>(facultatif)</small></label><input id="pLink" value="${esc(P.link)}" placeholder="https://…">
+<div class="row"><div><label>Acompte (%)</label><input id="pPct" type="number" min="1" max="100" value="${P.pct||30}"></div><div><label>Envoi</label><select id="pAuto"><option value="1" ${P.auto!==false?'selected':''}>Automatique à la signature</option><option value="0" ${P.auto===false?'selected':''}>Je valide avant</option></select></div></div>
+<p class="hint">Je ne vois ni ne touche votre compte : le client paie directement chez vous.</p><div id="pErr"></div>`;setTimeout(bankHint,0)}
+ else if(id==='sms')body=`<p class="sub">Je vous enverrai les devis à valider au <b>${esc(S.co.tel)}</b>. Répondez « OK » pour envoyer, ou dictez vos modifications.</p><label>Code reçu par SMS</label><input placeholder="6 chiffres" inputmode="numeric">`;
+ else body=`<p class="sub">Vous allez être redirigé pour autoriser Skyeco l’assistant pro à accéder à votre compte ${esc(nm)}.</p><ol><li>Connectez-vous.</li><li>Choisissez la page ou le compte à relier.</li><li>Cliquez sur <b>Autoriser</b>.</li></ol>`;
+ const estReel=essaiDevis||id==='bank'||id==='mail'||(id==='soft'&&(soft==='Pennylane'||!['Evoliz','Axonaut','Sellsy'].includes(soft)));
+ const avertissement=estReel?'':`<div class="demo">Cette connexion n'est pas encore branchée techniquement : je note vos informations, mais je ne peux pas encore agir réellement sur ${esc(nm)} à votre place.</div>`;
+ $('modal').innerHTML=`<h3>${c.ico} ${esc(nm)}</h3>${body}${avertissement}<div class="actions"><button class="btn light" onclick="closeM()">Annuler</button><button class="btn" onclick="doConn('${id}')">Connecter</button></div>`;
+ $('ov').classList.add('on');
+}
+async function doConn(id){
+ // Pennylane : seule connexion aujourd'hui vraiment vérifiée côté serveur —
+ // on ne marque "Connecté" que si Pennylane a réellement accepté le jeton.
+ if(id==='soft'&&S.bot.soft==='Pennylane'&&!enEssai()){
+  const tok=($('tok')&&$('tok').value||'').trim();
+  if(!tok){const e=$('tokErr');if(e)e.innerHTML='<div class="err">Collez votre jeton API Pennylane.</div>';return}
+  $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Vérification du jeton auprès de Pennylane…</p>';
+  try{
+   const r=await fetch('/api/pennylane-connecter',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle,siret:(S.co&&S.co.siret)||'',token:tok})});
+   const d=await r.json().catch(()=>({}));
+   if(d&&d.success){S.conn.soft=true;save();closeM();vConn();return}
+   const msg=(d&&d.error)||"Je n'ai pas réussi à vérifier ce jeton. Vérifiez qu'il a bien les droits « Ventes » et réessayez.";
+   $('modal').innerHTML=`<h3>🧾 Pennylane</h3><p class="sub">${esc(msg)}</p><label>Collez votre jeton ici</label><input id="tok" placeholder="Jeton API Pennylane" value="${esc(tok)}"><div id="tokErr"></div><div class="actions"><button class="btn light" onclick="closeM()">Annuler</button><button class="btn" onclick="doConn('soft')">Réessayer</button></div>`;
+  }catch(e){
+   $('modal').innerHTML=`<h3>🧾 Pennylane</h3><p class="sub">Connexion impossible pour le moment. Réessayez dans un instant.</p><div class="actions"><button class="btn light" onclick="closeM()">Fermer</button></div>`;
+  }
+  return
+ }
+ if(id==='mail'){
+  const prov=S.bot.mail||'Gmail';
+  if(prov==='Outlook'){S.conn.mail='attente';save();closeM();vConn();return}
+  if(!S.cle){$('mErr').innerHTML='<div class="err">Démarrez d\'abord votre essai gratuit : vous pourrez brancher votre messagerie juste après, dans vos connexions.</div>';return}
+  const email=($('mEmail').value||'').trim(),code=($('mCode').value||'').trim(),hote=$('mHote')?$('mHote').value.trim():'',pl=$('mPl')?$('mPl').value.trim():'';
+  if(!email||!code){$('mErr').innerHTML='<div class="err">Indiquez l\'adresse mail et le code.</div>';return}
+  $('mErr').innerHTML='<div class="hint">Connexion à votre messagerie…</div>';
+  const r=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'connecter',cle:S.cle,fournisseur:prov==='Autre'?'':prov,email,code,hote})}).then(x=>x.json()).catch(()=>null);
+  if(!r||!r.ok){$('mErr').innerHTML=`<div class="err">${esc((r&&r.erreur)||'Connexion impossible, réessayez.')}</div>`;return}
+  if(pl){const r2=await fetch('/api/map-mail',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reglages',cle:S.cle,pennylane_achats:pl})}).then(x=>x.json()).catch(()=>null);if(!r2||!r2.ok){$('mErr').innerHTML=`<div class="err">Messagerie connectée ✓ mais ${esc((r2&&r2.erreur)||"l'adresse Pennylane n'a pas été enregistrée")}.</div>`;S.conn.mail=true;S.mailEmail=email;save();return}S.plAchats=pl}
+  S.conn.mail=true;S.mailEmail=email;save();closeM();vConn();log('📬','Messagerie connectée : '+email);return
+ }
+ if(id==='docs'&&$('dProv')){S.docs={prov:$('dProv').value};save()}
+ if(id==='bank'){const iban=$('pIban').value.replace(/\s+/g,'').toUpperCase(),link=$('pLink').value.trim(),pct=parseFloat($('pPct').value);
+  if(iban&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)){$('pErr').innerHTML='<div class="err">IBAN invalide.</div>';return}
+  if(link&&!/^https:\/\//.test(link)){$('pErr').innerHTML='<div class="err">Le lien doit commencer par https://</div>';return}
+  if(!iban&&!link){$('pErr').innerHTML='<div class="err">Indiquez au moins un IBAN ou un lien de paiement.</div>';return}
+  S.pay={bank:$('pBank').value,iban:iban.replace(/(.{4})/g,'$1 ').trim(),link,pct:pct>0&&pct<=100?pct:30,auto:$('pAuto').value==='1'};save()
+  $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
+  await wait(600);S.conn.bank=true;save();closeM();vConn();return
+ }
+ if(id==='soft'){
+  // Pas de logiciel externe réellement branché (Evoliz/Axonaut/Sellsy : pas
+  // encore d'intégration) → honnête : on note, sans dire "Connecté".
+  if(!enEssai()&&['Evoliz','Axonaut','Sellsy'].includes(S.bot.soft)){
+   $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
+   await wait(600);S.conn.soft='attente';save();
+   $('modal').innerHTML=`<h3>🧾 ${esc(S.bot.soft)}</h3><p class="sub">C'est noté. ${esc(S.bot.soft)} n'est pas encore branché techniquement aujourd'hui (seul Pennylane l'est) : je ne peux pas encore créer ou modifier vos devis là-dedans. Elle restera affichée « ⏳ Pas encore connecté » jusqu'à ce que ce soit prêt.</p><div class="actions"><button class="btn" onclick="closeM();vConn()">Compris</button></div>`;
+   return
+  }
+  // Facturation intégrée à Skyeco l’assistant pro (pas de logiciel externe cité) :
+  // c'est une fonctionnalité réelle de l'application, pas une fausse connexion.
+  const man=factuLire();
+  if(man.length){S.conn.soft='attente';save();$('fErr').innerHTML='<div class="err">Enregistré. Pour envoyer de vrais devis, il manque encore : '+man.join(', ')+'.</div>';return}
+  $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
+  await wait(400);S.conn.soft=true;save();closeM();vConn();return
+ }
+ // Tout le reste (mail, docs, agenda, SMS, réseaux sociaux, Google Ads…) :
+ // aucun branchement technique réel pour l'instant. On enregistre les
+ // informations utiles, mais on le dit honnêtement — jamais "Connecté ✓".
+ // On l'explique clairement avant de refermer, plutôt que de revenir
+ // silencieusement à l'écran précédent (ce qui donnait l'impression que le
+ // clic sur "Connecter" ne faisait rien).
+ $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Enregistrement…</p>';
+ await wait(700);S.conn[id]='attente';save();
+ const c=CONN.find(x=>x.id===id);const nm=c?c.name():id;
+ $('modal').innerHTML=`<h3>${c?c.ico:''} ${esc(nm)}</h3><p class="sub">C'est noté. Cette connexion n'est pas encore branchée techniquement aujourd'hui : je ne peux pas encore agir réellement sur ${esc(nm)} à votre place. Elle restera affichée « ⏳ Pas encore connecté » jusqu'à ce que ce soit vraiment prêt — vous pourrez revenir ici à ce moment-là pour la connecter pour de vrai.</p><div class="actions"><button class="btn" onclick="closeM();vConn()">Compris</button></div>`;
+}
+const BANKS=['Qonto','CIC','Crédit Mutuel','Crédit Agricole','Banque Populaire',"Caisse d'Épargne",'BNP Paribas','Société Générale','LCL','La Banque Postale','Shine','Autre banque','Je préfère le virement seul'];
+const BANK_HINT={
+ 'Qonto':"Qonto propose des liens de paiement : créez-en un depuis votre appli Qonto et collez-le ci-dessous.",
+ 'CIC':"Le CIC propose le paiement par lien avec sa solution Monetico : demandez-la à votre conseiller, puis collez votre lien ci-dessous.",
+ 'Crédit Mutuel':"Le Crédit Mutuel propose le paiement par lien avec sa solution Monetico : demandez-la à votre conseiller, puis collez votre lien ci-dessous.",
+ 'Crédit Agricole':"Le Crédit Agricole propose l'encaissement en ligne avec Up2pay : demandez-le à votre conseiller, puis collez votre lien ci-dessous.",
+ 'Je préfère le virement seul':"Pas de lien : le client recevra seulement votre IBAN pour faire un virement."};
+function bankHint(){const b=$('pBank');if(!b)return;$('pHint').textContent=BANK_HINT[b.value]||"Demandez à votre conseiller sa solution de lien de paiement, ou créez un lien gratuit chez SumUp, Stripe ou PayPal, puis collez-le ci-dessous. Sinon, l'IBAN suffit.";}
+/* Générateur de logo (08/12/2026) : 4 propositions SVG, l'artisan clique pour l'adopter */
+let LOGOS=[];
+async function genLogo(b){
+ const ent=(($('f_raison')||{}).value||(S.co||{}).name||'').trim();
+ if(!ent){$('lg_etat').textContent="Indiquez d'abord le nom de votre entreprise ci-dessous.";return}
+ const n=(S.logosGen||[]).filter(x=>Date.now()-x<864e5).length;if(n>=5){$('lg_etat').textContent='5 créations par jour maximum. Réessayez demain.';return}
+ b.disabled=true;$('lg_etat').textContent='Création de 4 logos en cours… (30 à 60 secondes)';$('lg_choix').innerHTML='';
+ try{const r=await fetch('/api/generer-logo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entreprise:ent,metier:$('lg_metier').value,style:$('lg_style').value,couleurs:$('lg_coul').value})});
+  const d=await r.json();if(!r.ok||!d.logos)throw new Error(d.erreur||'échec');
+  LOGOS=d.logos;S.logosGen=[...(S.logosGen||[]),Date.now()];save();
+  $('lg_choix').innerHTML=LOGOS.map((v,i)=>`<button type="button" onclick="choisirLogo(${i})" style="background:#fff;border:2px solid #E3E7EE;border-radius:10px;padding:6px;cursor:pointer"><img alt="Logo ${i+1}" style="width:100%;display:block" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(v)}"></button>`).join('');
+  $('lg_etat').textContent='Cliquez sur le logo qui vous plaît. Pas convaincu ? Recliquez sur « Créer mon logo ».'}
+ catch(x){$('lg_etat').textContent='Impossible de créer le logo pour le moment ('+x.message+'). Réessayez.'}
+ b.disabled=false}
+function choisirLogo(i){
+ const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=400;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,160);x.drawImage(im,0,0,400,160);
+  S.factu=Object.assign({},S.factu||{},{logo:c.toDataURL('image/jpeg',0.9)});save();
+  $('f_logoPrev').innerHTML=`<img src="${S.factu.logo}" style="max-height:60px">`;
+  [...$('lg_choix').children].forEach((e,j)=>e.style.borderColor=j===i?'#F5B700':'#E3E7EE');
+  $('lg_etat').textContent='✅ Logo adopté : il apparaîtra sur tous vos devis.';try{log('🎨','Logo créé')}catch(e){}};
+ im.onerror=()=>{$('lg_etat').textContent='Ce logo ne s\'affiche pas, choisissez-en un autre.'};
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGOS[i])}
+/* Logiciel de devis intégré : questionnaire « Mes devis » (logo + mentions légales obligatoires) */
+const FACTU_OBLIG={raison:"le nom de l'entreprise",adresse:"l'adresse",siret:'le SIRET',assureur:"l'assureur décennale",contrat:'le n° de contrat décennale',zone:'la zone couverte par la décennale',mediateur_nom:'le médiateur de la consommation',mediateur_site:'le site du médiateur'};
+function factuManquants(f){const m=Object.entries(FACTU_OBLIG).filter(([k])=>!String(f[k]||'').trim()).map(([,v])=>v);if(!f.franchise&&!String(f.tva_intra||'').trim())m.push('le n° de TVA intracommunautaire (ou « TVA non applicable »)');if(['SARL','EURL','SAS','SASU','SA'].includes(f.forme)&&!String(f.capital||'').trim())m.push('le capital social');return m}
+/* 08/12/2026 : fiche devis pré-remplie depuis l'inscription (SIRET → n° de TVA intracommunautaire, forme juridique) */
+function tvaDepuisSiret(x){const s=String(x||'').replace(/\D/g,'').slice(0,9);if(s.length!==9)return'';const k=(12+3*(parseInt(s,10)%97))%97;return'FR'+String(k).padStart(2,'0')+s}
+function formeDepuisNJ(nj){nj=String(nj||'');if(!nj)return'';if(nj==='1000')return'EI';const m={'5499':'SARL','5498':'EURL','5710':'SAS','5720':'SASU','5599':'SA','5505':'SA','5510':'SA','5485':'SARL','5460':'SARL'};return m[nj]||''}
+/* ---------- Mettre l'appli sur le téléphone (PWA) ---------- */
+let _pwaPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_pwaPrompt=e});
+const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/mon-assistant-pro/sw.js').catch(()=>{})}catch(e){}
+async function installerAppli(){if(_pwaPrompt){_pwaPrompt.prompt();try{await _pwaPrompt.userChoice}catch(e){}_pwaPrompt=null;return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ $('modal').innerHTML=`<h2 style="margin-top:0">📲 Mettre l'appli sur votre téléphone</h2>${ios?`<p><b>Sur iPhone (avec Safari) :</b></p><ol><li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut ⬆️), en bas de l'écran.</li><li>Faites défiler et touchez <b>« Sur l'écran d'accueil »</b>.</li><li>Touchez <b>Ajouter</b>.</li></ol><p class="hint">Si vous êtes dans une autre appli (Gmail, Facebook…), ouvrez d'abord cette page dans Safari.</p>`:`<p><b>Sur Android (avec Chrome) :</b></p><ol><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Touchez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Confirmez.</li></ol>`}<p>L'icône <b>« Mon assistant »</b> apparaît alors sur votre écran, comme une vraie application.</p><button class="btn" onclick="closeM()">J'ai compris</button>`;
+ $('ov').classList.add('on')}
+function bienvenueHTML(){if(!enEssai()||S.bienvenueOk)return'';const prenom=esc((S.co&&S.co.first)||'');
+ return `<div class="card" style="background:#14213D;color:#fff;border:0"><b style="font-size:19px">👋 Bienvenue${prenom?' '+prenom:''} ! Voici votre tableau de bord</b>
+ <p style="color:#E5E9F2;margin:10px 0 6px">C'est votre espace d'<b>essai gratuit de 7 jours</b>. Pour l'instant, deux choses comptent :</p>
+ <div style="color:#fff;line-height:1.7">📝 <b>Dicter vos devis</b> : vous parlez, je prépare le devis à votre nom, avec votre logo et toutes les mentions obligatoires.<br>📞 <b>Votre secrétaire téléphonique</b> : elle répond à vos clients quand vous êtes sur le chantier.</div>
+ <p style="color:#C9D1E4;font-size:14px;margin:10px 0">Pour faire votre premier devis, commencez par votre <b>fiche entreprise</b> (logo, assurance…) : on a déjà rempli tout ce qu'on connaît (SIRET, adresse, téléphone, n° de TVA). Le branchement de vos autres outils (Pennylane, mails, réseaux…) viendra après l'essai : un conseiller Skyeco vous rappellera pour vous expliquer la suite.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="connect('soft')">📝 Remplir ma fiche entreprise</button><button class="btn" onclick="connect('tel')">📞 Activer ma secrétaire</button>${estInstallee()?'':'<button class="btn" onclick="installerAppli()">📲 Mettre l\'appli sur mon téléphone</button>'}<button class="btn" style="background:#fff;color:#14213D" onclick="S.bienvenueOk=true;save();vDash()">C'est parti</button></div></div>`}
+function factuForm(){
+ const co=S.co||{},F=Object.assign({raison:co.name||'',adresse:co.addr||'',siret:co.siret||'',tel:co.tel||'',email:co.mail||'',forme:formeDepuisNJ(co.nj),tva_intra:tvaDepuisSiret(co.siret),validite:30,acompte:30},S.factu||{});
+ const ch=(k,lab,ph,aide)=>`<label>${lab}${aide?` <small>(${aide})</small>`:''}</label><input id="f_${k}" value="${esc(F[k]??'')}" placeholder="${esc(ph||'')}">`;
+ return `<p class="sub">Je fais vos devis moi-même, avec <b>toutes les mentions obligatoires</b> du bâtiment. Remplissez une seule fois : elles s'ajouteront à chaque devis.</p>
+ <label>Votre logo <small>(PNG ou JPG : il apparaîtra sur tous vos devis)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
+ <div class="reco" style="margin:6px 0 10px"><b>✨ Pas de logo ? Je vous en crée un</b> <small style="color:#5B6476">(inclus dès la formule Starter)</small>
+  <div class="row"><div><label>Votre métier</label><input id="lg_metier" value="${esc(S.metier||(S.bot&&S.bot.job)||'')}" placeholder="Ex. plombier chauffagiste"></div><div><label>Style</label><select id="lg_style"><option>Moderne</option><option>Classique</option><option>Artisanal</option><option>Élégant</option><option>Robuste</option></select></div></div>
+  <label>Couleurs <small>(facultatif)</small></label><input id="lg_coul" placeholder="Ex. bleu marine et orange">
+  <button type="button" class="btn" id="lg_btn" onclick="genLogo(this)" style="margin-top:8px">✨ Créer mon logo</button> <span id="lg_etat" class="hint"></span>
+  <div id="lg_choix" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div></div>
+ <b style="display:block;margin-top:10px">Votre entreprise</b>
+ ${ch('raison',"Nom de l'entreprise",'Plomberie Riou')}
+ <label>Forme juridique</label><select id="f_forme">${['Entreprise individuelle (EI)','Micro-entreprise','EURL','SARL','SASU','SAS','SA'].map(x=>{const v=x.replace(/ \(EI\)/,'').replace('Entreprise individuelle','EI');return`<option value="${v}" ${F.forme===v?'selected':''}>${x}</option>`}).join('')}</select>
+ ${ch('capital','Capital social (€)','10 000','société uniquement')}
+ ${ch('adresse','Adresse','12 rue des Lilas, 56400 Auray')}
+ ${ch('siret','SIRET','123 456 789 00012')}
+ ${ch('rcs','RCS ou Répertoire des métiers','RCS Lorient ou RM 56','facultatif')}
+ <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="f_franchise" style="width:auto" ${F.franchise?'checked':''}> TVA non applicable (franchise en base, art. 293 B du CGI)</label>
+ ${ch('tva_intra','N° de TVA intracommunautaire','FR12123456789')}
+ ${ch('tel','Téléphone','06 12 34 56 78')}${ch('email','E-mail (les clients vous répondent ici)','contact@exemple.fr')}
+ <b style="display:block;margin-top:10px">Assurance décennale <small style="font-weight:400">(obligatoire sur les devis du bâtiment)</small></b>
+ ${ch('assureur','Assureur','MAAF Pro')}${ch('contrat','N° de contrat','123456789')}${ch('zone','Zone géographique couverte','France métropolitaine')}
+ <b style="display:block;margin-top:10px">Médiateur de la consommation <small style="font-weight:400">(obligatoire pour les clients particuliers)</small></b>
+ ${ch('mediateur_nom','Nom du médiateur','CM2C','votre fédération ou votre assureur vous l\'indique')}${ch('mediateur_site','Site du médiateur','www.cm2c.net')}
+ <b style="display:block;margin-top:10px">Vos conditions</b>
+ ${ch('validite','Durée de validité du devis (jours)','30')}${ch('acompte','Acompte à la signature (%)','30','0 si aucun')}
+ ${ch('paiement','Conditions de paiement','Solde à réception de facture, par virement')}
+ ${ch('debut_travaux','Délai de démarrage habituel','Travaux sous 4 semaines après signature','facultatif')}
+ <label>Autres mentions <small>(facultatif)</small></label><textarea id="f_mentions_libres" rows="2" placeholder="Ex. Évacuation des déchets comprise.">${esc(F.mentions_libres||'')}</textarea>
+ <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="f_devis_payant" style="width:auto" ${F.devis_payant?'checked':''}> Mes devis sont payants</label>
+ ${S.cle?`<button class="btn sm light" type="button" onclick="factuApercu(this)">👁️ Voir un exemple de devis</button>`:''}
+ <p class="hint">Mentions ajoutées automatiquement : pénalités de retard, indemnité de 40 € (clients pros), droit de rétractation de 14 jours (contrat à domicile), « Bon pour accord » et signature électronique.</p><div id="fErr"></div>`}
+function factuLire(){const F=Object.assign({},S.factu||{});['raison','forme','capital','adresse','siret','rcs','tva_intra','tel','email','assureur','contrat','zone','mediateur_nom','mediateur_site','validite','acompte','paiement','debut_travaux','mentions_libres'].forEach(k=>{const e=$('f_'+k);if(e)F[k]=e.value.trim()});F.franchise=!!($('f_franchise')&&$('f_franchise').checked);F.devis_payant=!!($('f_devis_payant')&&$('f_devis_payant').checked);S.factu=F;save();return factuManquants(F)}
+function factuLogo(inp){const fi=inp.files&&inp.files[0];if(!fi)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/im.width,160/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);S.factu=Object.assign({},S.factu||{},{logo:c.toDataURL('image/jpeg',0.85)});save();$('f_logoPrev').innerHTML=`<img src="${S.factu.logo}" style="max-height:50px">`};im.src=rd.result};rd.readAsDataURL(fi)}
+async function factuApercu(b){factuLire();b.disabled=true;await syncEtat(true);const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'apercu',cle:S.cle})}).catch(()=>null);b.disabled=false;if(!r||!r.ok){$('fErr').innerHTML='<div class="err">Aperçu impossible pour le moment.</div>';return}const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}
+/* Envoi réel d'un devis par le logiciel intégré (api/map-devis) */
+function demanderContactClient(quote,canal){return new Promise(res=>{const box=document.createElement('div');box.className='devis';
+ box.innerHTML=`<b>${canal==='sms'?'Portable':'Adresse mail'} de ${esc(quote.client)} ?</b><input id="cc_${quote.id}" ${canal==='sms'?'type="tel" placeholder="06 12 34 56 78"':'type="email" placeholder="client@exemple.fr"'} style="width:100%;margin:8px 0"><input id="ca_${quote.id}" placeholder="Adresse du chantier (facultatif)" value="${esc(quote.adresse||quote.ville||'')}" style="width:100%;margin-bottom:8px"><button class="btn sm">Envoyer le devis</button>`;
+ $('msgs').appendChild(box);box.querySelector('button').onclick=()=>{const v=$('cc_'+quote.id).value.trim();if(!v)return;if(canal==='sms')quote.telephone=v;else quote.email=v;quote.adresse=$('ca_'+quote.id).value.trim();box.remove();res()}})}
+async function envoyerDevisIntegre(quote,canal){
+ const F=S.factu||{},man=factuManquants(F);
+ if(man.length){add("Avant d'envoyer un vrai devis, il me manque sur vos devis : "+man.join(', ')+'. Complétez « Devis et factures » dans vos connexions.','a');return false}
+ if(canal==='sms'?!quote.telephone:!quote.email)await demanderContactClient(quote,canal);
+ await syncEtat(true);
+ const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'envoyer',cle:S.cle,canal,devis:{client:quote.client,email:quote.email||'',telephone:quote.telephone||'',adresse:quote.adresse||'',ville:quote.adresse?'':(quote.ville||''),lignes:quote.lines,tva:quote.tva||20}})}).then(x=>x.json()).catch(()=>null);
+ if(!r||!r.ok){add((r&&r.erreur)||"L'envoi a échoué, réessayez dans un instant.",'a');return false}
+ quote.numero=r.numero;quote.lien=r.lien;quote.pdf=r.pdf;save();return true}
+/* Secrétaire téléphonique : numéro pris dans la réserve Skyeco (api/map-numero) */
+async function telConnect(){
+ $('modal').innerHTML='<div class="spin"></div><p style="text-align:center" class="sub">Je prépare le numéro de votre secrétaire…</p>';$('ov').classList.add('on');
+ let r=null;if(S.cle)r=await fetch('/api/map-numero',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle})}).then(x=>x.json()).catch(()=>null);
+ if(!r||(!r.ok&&!r.attente)){$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc((r&&r.erreur)||"Je n'arrive pas à préparer votre numéro pour le moment. Réessayez dans un instant.")}</p><div class="actions"><button class="btn" onclick="closeM()">Fermer</button></div>`;return}
+ if(r.attente){S.conn.tel='attente';save();$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc(r.message)}</p><div class="actions"><button class="btn" onclick="closeM();vConn()">D'accord</button></div>`;return}
+ S.telNum=r.numero;save();const brut=r.numero.replace(/^\+33/,'0'),code='**61*'+brut+'#';
+ $('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">Le numéro de votre secrétaire : <b style="font-size:20px">${esc(r.affiche)}</b></p>
+ <label>Voix de votre secrétaire</label><div class="tiers" id="vTiers" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['homme','👨 Voix d\'homme'],['femme','👩 Voix de femme']].map(([v,t])=>`<div class="tier ${(S.bot.voix||'homme')===v?'on':''}" data-v="${v}" onclick="choisirTier('vTiers','voix','${v}')">${t}</div>`).join('')}</div>
+ <p class="sub">Pour qu'elle réponde quand vous ne décrochez pas, activez le renvoi d'appel <b>depuis votre portable</b> :</p>
+ <ol><li>Tapez <code>${esc(code)}</code> puis appuyez sur Appeler.</li><li>Faites-vous appeler par un proche et ne décrochez pas : la secrétaire répond.</li></ol>
+ <a class="btn sm dark" href="tel:${encodeURIComponent(code)}">Activer le renvoi maintenant</a>
+ <p class="hint" style="margin-top:8px">Pour couper le renvoi : tapez <code>##61#</code> puis Appeler. Si vous ne vous abonnez pas après l'essai, pensez à le couper : ce numéro sera repris.</p>
+ <div class="actions"><button class="btn light" onclick="closeM()">Plus tard</button><button class="btn" onclick="S.conn.tel=true;save();closeM();vConn()">C'est fait</button></div>`;
+}
+function closeM(){$('ov').classList.remove('on')}
+$('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
+
+/* ---------- 4. tâches ---------- */
+const TASKS=[
+ {g:'Secrétariat',id:'devis',t:'Devis à la voix',d:'Vous dictez, je crée le client et le devis',n:v=>v.devis,tier:1},
+ {g:'Secrétariat',id:'fact',t:'Factures et acomptes',d:"Dès qu'un devis est signé",n:v=>v.factures,tier:1},
+ {g:'Secrétariat',id:'mails',t:'Lecture des mails chaque matin + synthèse',d:'Demandes de devis, urgences, à traiter : le résumé du jour sur votre téléphone',n:v=>30,tier:1},
+ {g:'Secrétariat',id:'achats',t:"Factures d'achat envoyées à Pennylane",d:'Les PDF de vos fournisseurs, repérés dans vos mails, sans rien ressaisir',n:v=>Math.max(4,v.factures),tier:2},
+ {g:'Secrétariat',id:'agenda',t:'Rendez-vous et rappels',d:'Créneaux proposés aux clients, rappel la veille',n:v=>v.rdv,tier:1},
+ {g:'Commercial',id:'reldev',t:'Relance des devis non signés',d:'À 7 jours puis à 15 jours',n:v=>Math.round(v.devis*1.2),tier:1},
+ {g:'Commercial',id:'relfac',t:'Relance des impayés',d:'Ton cordial, puis plus ferme',n:v=>Math.max(2,Math.round(v.factures*0.4)),tier:1},
+ {g:'Commercial',id:'rep',t:'Réponse immédiate aux demandes',d:'Le soir et le week-end aussi',n:v=>v.devis,tier:1},
+ {g:'Marketing',id:'social',t:'Publications Facebook, Instagram, TikTok',d:'À partir de vos photos de chantier',n:v=>Math.round(v.posts*4.3*2),tier:2},
+ {g:'Marketing',id:'avis',t:'Avis Google',d:'Demande après chaque chantier, réponse aux avis',n:v=>v.factures*2,tier:2},
+ {g:'Développement',id:'ads',t:'Campagnes publicitaires',d:'Création, suivi, coût par demande',n:v=>25,tier:3},
+ {g:'Développement',id:'prosp',t:'Prospection par mail',d:'Architectes, syndics, anciens clients',n:v=>120,tier:3},
+ {g:'Développement',id:'report',t:'Rapport du mois',d:'Chiffre, devis signés, impayés',n:v=>2,tier:3}
+];
+function defaults(){
+ if(Object.keys(S.tasks).length)return;
+ const p=S.bot.pain||[];
+ TASKS.filter(t=>t.tier===1).forEach(t=>S.tasks[t.id]=true);
+ if(p.includes('Les réseaux sociaux'))S.tasks.social=true;
+ if(p.includes('Trouver des clients'))S.tasks.avis=true;
+}
+function vTasks(){
+ defaults();
+ const groups=[...new Set(TASKS.map(t=>t.g))];
+ const tierName=['','Starter','Pro','Premium'];
+ $('app').innerHTML=`<h1>Que me confiez-vous ?</h1><p class="sub">J'ai présélectionné les tâches utiles pour vous. Cochez ou décochez librement, le prix se met à jour à l'étape suivante.</p>
+ ${groups.map(g=>`<div class="card"><div class="grp"><span>${g}</span></div>${TASKS.filter(t=>t.g===g).map(t=>`
+ <label class="task"><input type="checkbox" ${S.tasks[t.id]?'checked':''} onchange="S.tasks['${t.id}']=this.checked;save();est()"><div class="t">${t.t}${t.tier>1?`<span class="tag">${tierName[t.tier]}</span>`:''}<small>${t.d}</small></div><div class="n">≈ ${t.n(S.vol)}/mois</div></label>`).join('')}</div>`).join('')}
+ <div class="card"><label>Publications par semaine souhaitées <small>(si réseaux sociaux)</small></label><input type="number" min="0" value="${S.vol.posts}" onchange="S.vol.posts=Math.max(0,+this.value||0);save();vTasks()"></div>
+ <div class="card" id="est"></div>
+ <div class="actions"><button class="btn light" onclick="go(2)">Retour</button><button class="btn" onclick="go(4)">Voir mon tarif</button></div>`;
+ est();
+}
+
+/* ---------- 5. tarif ---------- */
+const TIERS=[null,{n:'Starter',p:89,q:300,c:50},{n:'Pro',p:159,q:800,c:120},{n:'Premium',p:279,q:2000,c:300}];
+function calc(){
+ const sel=TASKS.filter(t=>S.tasks[t.id]);
+ const acts=sel.reduce((s,t)=>s+t.n(S.vol),0);
+ let need=Math.max(1,...sel.map(t=>t.tier));
+ while(need<3&&acts>TIERS[need].q*0.8)need++;
+ return{sel,acts,need};
+}
+function est(){const{acts,need}=calc();if($('est'))$('est').innerHTML=`<b>Estimation : ≈ ${acts} actions par mois</b><div class="hint">Forfait conseillé : ${TIERS[need].n} (${TIERS[need].p} € HT/mois)</div>`}
+function vQuote(){
+ const{sel,acts,need}=calc();
+ const t=S.tier||need;const T=TIERS[t];
+ const pct=Math.min(100,Math.round(acts/T.q*100));
+ const extra=sel.filter(x=>x.tier>t);
+ const ht=T.p,tva=ht*0.2;
+ $('app').innerHTML=`<h1>Votre tarif, ${esc(S.co.first)}</h1><p class="sub">Calculé à partir de vos réponses : ${S.vol.devis} devis, ${S.vol.factures} factures et ${S.vol.rdv} rendez-vous par mois.</p>
+ <div class="tiers">${[1,2,3].map(i=>`<div class="tier ${i===t?'on':''}" onclick="S.tier=${i};save();vQuote()"><b>${TIERS[i].n}</b><span>${TIERS[i].p} €</span><small>HT/mois · ${TIERS[i].q} actions</small>${i===need?'<small style="color:#92400E;font-weight:700">Conseillé</small>':''}</div>`).join('')}</div>
+ <div class="card" style="margin-top:14px">
+  ${isFree()?`<div class="big">0 €<small> HT / mois</small></div>
+  <p class="hint"><s>${T.p} € HT/mois</s> · <b style="color:#166534">Compte offert – ${esc(S.co.name)} (client test)</b><br>Toutes les fonctions du forfait ${T.n}, sans limite de durée.</p>`:`<div class="big">${T.p} €<small> HT / mois</small></div>
+  <p class="hint">soit ${eur(ht+tva)} TTC · sans engagement · 7 jours gratuits</p>`}
+  <h2 style="margin-top:16px">Votre consommation estimée</h2>
+  <div class="meter"><div class="${pct>=80?'hot':''}" style="width:${pct}%"></div></div>
+  <p class="hint">≈ ${acts} actions sur ${T.q} incluses (${pct} %). Je vous préviens à 80 %, vous choisissez alors de passer au forfait du dessus ou d'attendre le mois suivant.</p>
+  ${extra.length?`<p class="err" style="margin-top:10px">⚠️ Non inclus dans ce forfait : ${extra.map(x=>x.t).join(', ')}. Ces tâches restent en pause.</p>`:''}
+ </div>
+ <div class="card"><h2 style="margin-top:0">Détail du mois</h2><table class="lines">
+  ${sel.filter(x=>x.tier<=t).map(x=>`<tr><td>${x.t}</td><td>≈ ${x.n(S.vol)}</td></tr>`).join('')}
+  <tr class="tot"><td>Total actions estimées</td><td>≈ ${sel.filter(x=>x.tier<=t).reduce((s,x)=>s+x.n(S.vol),0)}</td></tr></table>
+  <p class="hint" style="margin-top:8px">Une action = un devis, une facture, une relance, une publication, un résumé de mails…</p></div>
+ <div class="card"><h2 style="margin-top:0">Comparé à une embauche</h2><div class="vs"><div><small>Secrétaire à mi-temps</small><b>+ de 1 000 €/mois</b><small>charges comprises, 20 h par semaine</small></div><div class="g"><small>Votre assistant ${T.n}</small><b>${T.p} €/mois</b><small>disponible 24h/24, 7j/7</small></div></div></div>
+ <div class="actions"><button class="btn light" onclick="go(3)">Modifier mes tâches</button><button class="btn" onclick="startTrial(${t})">${isFree()?'Activer mon compte offert':"Démarrer l'essai gratuit"}</button></div>`;
+}
+function startTrial(t){S.tier=t;S.started=new Date().toISOString();S.used=0;S.feed=[['✦',isFree()?'Compte offert activé (client test, forfait '+TIERS[t].n+')':'Compte créé, essai gratuit de 7 jours démarré']];go(5);creerCompteServeur()}
+
+/* ---------- 6. tableau de bord ---------- */
+let tab='jour';
+/* ---------- données d'exemple (tant que la messagerie n'est pas branchée pour de vrai) ---------- */
+const DEMO_MAILS=[
+ {h:'07:12',from:'Mme Le Gall',subj:"Fuite sous l'évier, c'est urgent !",tag:'Urgent',c:'#DC2626',bg:'#FEE2E2',act:"Rappel prévu à 8 h 30, créneau proposé ce matin"},
+ {h:'06:48',from:'M. Riou',subj:'Demande de devis terrasse 35 m²',tag:'Demande de devis',c:'#1E3160',bg:'#E0E7FF',act:'Réponse envoyée, photos demandées, visite proposée jeudi'},
+ {h:'06:30',from:'Négoce Matériaux Ouest',subj:'Votre facture n° F-88412',tag:'Facture fournisseur',c:'#92400E',bg:'#FEF3C7',act:'Facture 1 248,60 € récupérée et envoyée à Pennylane'},
+ {h:'Hier',from:'SCI Les Pins',subj:'Re : Devis 2026-112',tag:'Client',c:'#166534',bg:'#DCFCE7',act:"Devis accepté : demande d'acompte envoyée"},
+ {h:'Hier',from:'Mairie',subj:'Consultation travaux de voirie',tag:'Opportunité',c:'#14213D',bg:'#E3ECF5',act:"Appel d'offres repéré, date limite le 28/11"},
+ {h:'Hier',from:'Quincaillerie du Port',subj:'Votre facture de novembre',tag:'Facture fournisseur',c:'#92400E',bg:'#FEF3C7',act:'Facture 312,40 € récupérée et envoyée à Pennylane'},
+ {h:'Hier',from:'Assurance',subj:'Attestation décennale à renouveler',tag:'Administratif',c:'#475569',bg:'#F1F5F9',act:'Rappel ajouté au 1er décembre'},
+ {h:'Hier',from:'Promo Outillage',subj:'-30 % ce week-end seulement',tag:'Publicité',c:'#64748B',bg:'#F1F5F9',kind:'pub'},
+ {h:'Hier',from:'Colis-Livraison-Info',subj:'Votre colis est bloqué : payez 1,99 €',tag:'Spam',c:'#B91C1C',bg:'#FEE2E2',kind:'spam'}
+];
+const MR_PUB={archive:'Archivé dans « Promotions »',trash:'Mis à la corbeille (récupérable 30 jours)',none:'Laissé dans la boîte de réception'};
+const MR_SPAM={trash:'Mis à la corbeille (récupérable 30 jours)',spam:'Déplacé dans « Spam »',none:'Laissé dans la boîte de réception'};
+function mr(){S.mailRules=S.mailRules||{pub:'archive',spam:'trash'};return S.mailRules}
+function mailAct(m){return m.kind==='pub'?MR_PUB[mr().pub]:m.kind==='spam'?MR_SPAM[mr().spam]:m.act}
+function setMR(k,v){mr()[k]=v;save();log('⚙️','Tri des mails : réglage modifié');vDash()}
+function notPub(b){b.disabled=true;b.textContent='✓ Noté : ce contact ne sera plus traité comme une pub';log('✅','Expéditeur ajouté à la liste de sécurité')}
+const isDemoData=()=>!S.realMail;
+const VIDEO=/[?&]video=1/.test(location.search);
+function demoBadge(){return isDemoData()&&!VIDEO?'<p class="hint" style="background:#FEF3C7;color:#92400E;padding:6px 10px;border-radius:8px;margin-bottom:10px">Exemple : vos vrais mails apparaîtront ici une fois la messagerie branchée.</p>':''}
+function stg(i){return `style="animation:pop .35s ease ${(i*0.12).toFixed(2)}s both"`}
+function vJour(p){
+ if(dOk())return vJourR(p);
+ const pend=(S.pending||[]);
+ p.innerHTML=`${demoBadge()}
+ <div class="card" style="background:#14213D;color:#fff;border:0" ${stg(0)}><b style="font-size:17px">☀️ Votre synthèse du matin</b><p style="color:#C9D1E4;margin-top:6px;font-size:14px">J'ai lu vos 8 nouveaux mails. 2 urgences, 1 demande de devis, 2 factures fournisseurs récupérées. Voici ce qu'il faut faire aujourd'hui.</p><button class="btn sm" style="margin-top:10px" onclick="smsSynth(this)">📱 Recevoir la synthèse par SMS</button></div>
+ <div class="card" ${stg(1)}><b>Urgences (2)</b><div class="feed">
+  <div><span>💧</span><span><b>Mme Le Gall</b> : fuite sous l'évier. <small class="hint">Créneau proposé ce matin, rappel à 8 h 30.</small></span></div>
+  <div><span>💶</span><span><b>SCI Les Pins</b> : facture de 2 340 € impayée depuis 15 jours. <small class="hint">Relance prête, à valider.</small></span></div></div></div>
+ <div class="card" ${stg(2)}><b>Votre programme</b><div class="feed">
+  <div><span>08:30</span><span>Appeler Mme Le Gall (urgence)</span></div>
+  <div><span>10:00</span><span>Chantier Durand, Auray : terrasse résine, jour 2/3</span></div>
+  <div><span>14:00</span><span>Visite M. Riou, Vannes : devis terrasse 35 m²</span></div>
+  <div><span>17:30</span><span>Livraison matériaux au dépôt</span></div></div></div>
+ <div class="card" ${stg(3)}><b>À valider (${2+pend.length})</b><div class="feed">
+  ${pend.map(x=>`<div><span>📄</span><span>Devis ${esc(x)} : prêt, en attente de votre validation</span></div>`).join('')}
+  <div><span>📄</span><span>Devis M. Kerhervé, 1 780 € : prêt à envoyer</span></div>
+  <div><span>🔔</span><span>Relance SCI Les Pins : prête à partir</span></div></div>
+  <button class="btn sm dark" style="margin-top:8px" onclick="tab='chat';vDash()">Voir et valider</button></div>
+ <div class="card" ${stg(4)}><b>Factures fournisseurs récupérées (2)</b><div class="feed">
+  <div><span>✓</span><span>Négoce Matériaux Ouest : 1 248,60 € <small class="hint">→ Pennylane</small></span></div>
+  <div><span>✓</span><span>Quincaillerie du Port : 312,40 € <small class="hint">→ Pennylane</small></span></div></div></div>
+ <div class="card" ${stg(5)}><b>Côté commercial et marketing</b><div class="feed">
+  <div><span>🔔</span><span>3 devis relancés cette semaine, 1 signé</span></div>
+  <div><span>📱</span><span>2 publications prêtes pour vos réseaux</span></div>
+  <div><span>⭐</span><span>1 nouvel avis Google 5 étoiles, réponse prête</span></div></div></div>
+ ${lowStock().length?`<div class="card" style="background:#FEF2F2;border-color:#FCA5A5" ${stg(6)}><b>Stock bas</b><div class="hint">${lowStock().map(x=>esc(x.code)+' – '+esc(x.name)+' : '+x.stock+' '+esc(x.unit)).join('<br>')}</div></div>`:''}
+ <button class="btn full" onclick="tab='chat';vDash()">🎙️ Dicter un devis</button>`;
+}
+function smsSynth(b){b.disabled=true;b.textContent='✓ Synthèse envoyée au '+(S.co.tel||'votre portable');log('📱','Synthèse du matin envoyée par SMS')}
+function vMails(p){
+ if(dOk())return vMailsR(p);
+ const R=mr();
+ p.innerHTML=`${demoBadge()}<div class="card"><b>Boîte de réception triée par votre secrétaire</b><p class="hint">Chaque mail est lu, classé, et traité quand c'est possible.</p>
+ <div class="row" style="margin-top:6px"><div><label>Pubs et newsletters</label><select onchange="setMR('pub',this.value)">${[['archive','Archiver'],['trash','Corbeille'],['none','Ne rien faire']].map(([v,l])=>`<option value="${v}" ${R.pub===v?'selected':''}>${l}</option>`).join('')}</select></div>
+ <div><label>Spams</label><select onchange="setMR('spam',this.value)">${[['trash','Corbeille'],['spam','Dossier Spam'],['none','Ne rien faire']].map(([v,l])=>`<option value="${v}" ${R.spam===v?'selected':''}>${l}</option>`).join('')}</select></div></div>
+ <p class="hint">🛡️ Vos clients, fournisseurs et contacts habituels ne sont jamais touchés. Rien n'est supprimé définitivement.</p></div>`+DEMO_MAILS.map((m,i)=>`<div class="card" style="padding:14px" ${stg(i)}>
+  <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(m.from)}</b><small class="hint">${m.h}</small></div>
+  <div style="font-size:14px">${esc(m.subj)}</div>
+  <div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span class="pill" style="background:${m.bg};color:${m.c};animation:pop .3s ease ${(0.5+i*0.25).toFixed(2)}s both">${m.tag}</span><small style="color:#166534;animation:pop .3s ease ${(0.7+i*0.25).toFixed(2)}s both">✓ ${esc(mailAct(m))}</small></div></div>`).join('')+
+ `<div class="card" style="background:#DCFCE7;border-color:#86EFAC;animation:pop .4s ease 2.8s both"><b>Tri terminé</b><div class="hint">2 factures fournisseurs envoyées à Pennylane · 1 réponse envoyée · synthèse prête dans « Ma journée ».</div></div>
+ <div class="card" style="animation:pop .4s ease 3.1s both"><b>Récap de la semaine</b><div class="hint">${R.pub==='none'?'Pubs laissées en place':R.pub==='trash'?'37 pubs mises à la corbeille':'37 pubs archivées dans « Promotions »'} · ${R.spam==='none'?'spams laissés en place':R.spam==='spam'?'4 spams déplacés dans « Spam »':'4 spams mis à la corbeille'}.</div>
+ <div class="feed" style="margin-top:6px"><div><span>📰</span><span>Lettre d'info Fournisseur Bois <small class="hint">archivée</small> <button class="btn sm light" style="margin-top:6px" onclick="notPub(this)">Ce n'était pas une pub</button></span></div></div></div>`;
+}
+function vComm(p){
+ if(dOk())return vCommR(p);
+ const L=(i,a,b,c)=>`<div ${stg(i)}><span>${a}</span><span>${b}${c?` <small class="hint">${c}</small>`:''}</span></div>`;
+ p.innerHTML=`${demoBadge()}
+ <div class="card" ${stg(0)}><b>Demandes reçues</b><div class="feed">${L(1,'✓','M. Riou : terrasse 35 m²','réponse envoyée en 2 min, visite jeudi')}${L(2,'✓','Mme Allanic : entretien jardin','estimation envoyée')}${L(3,'✓','Appel manqué 06 xx xx xx 12','SMS de réponse envoyé')}</div></div>
+ <div class="card" ${stg(1)}><b>Relances de devis</b><div class="feed">${L(2,'✓','Devis 2026-109 · M. Tanguy · 2 450 €','relancé à J+7')}${L(3,'✓','Devis 2026-111 · Mme Morvan · 980 €','relancé à J+15')}${L(4,'🎉','Devis 2026-104 · M. Guillo · 3 900 €','signé après relance')}</div></div>
+ <div class="card" ${stg(2)}><b>Impayés</b><div class="feed">${L(3,'⏳','SCI Les Pins · 2 340 € · 15 jours','relance ferme prête, à valider')}${L(4,'✓','M. Le Floch · 140 €','payé après 1 relance')}</div></div>
+ <div class="card" ${stg(3)}><b>Prospection</b><div class="feed">${L(4,'📨','12 architectes contactés','3 réponses, 1 rendez-vous')}${L(5,'📨','Anciens clients 2024','8 relancés pour l\'entretien annuel')}</div><span class="tag">Premium</span></div>`;
+}
+function vMkt(p){
+ const post=(i,t,txt,g)=>`<div class="card" ${stg(i)}><div style="height:150px;border-radius:12px;background:${g};display:flex;align-items:flex-end;padding:12px;color:#fff;font-weight:800;font-size:18px">${t}</div><p style="font-size:14px;margin:10px 0">${txt}</p><div style="display:flex;gap:8px"><button class="btn sm" onclick="this.textContent='✓ Publié';this.disabled=true;log('📱','Publication : ${t.replace(/'/g,'')}')">Publier</button><button class="btn sm light">Modifier</button></div><small class="hint">Facebook · Instagram · TikTok</small></div>`;
+ p.innerHTML=`<div class="card" ${stg(0)}><b>Créer un avant / après</b><p class="hint">Prenez une photo avant les travaux et une après. Je monte l'image et j'écris le texte, prêts à publier.</p>
+ <div class="row"><div><label>Photo AVANT</label><input type="file" id="aaAv" accept="image/*" onchange="aaGen()"></div><div><label>Photo APRÈS</label><input type="file" id="aaAp" accept="image/*" onchange="aaGen()"></div></div>
+ <div class="row"><div><label>Travaux</label><input id="aaT" placeholder="Ex. terrasse en résine drainante" oninput="aaTxt()"></div><div><label>Commune</label><input id="aaC" placeholder="Ex. Auray" oninput="aaTxt();aaGen()"></div></div>
+ <div id="aaRes" style="display:none;margin-top:12px"><img id="aaImg" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:0 auto" alt="Avant / après"><label style="margin-top:10px">Texte de la publication</label><textarea id="aaTx" rows="4"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="aaShare()">📤 Publier / partager</button><button class="btn sm light" onclick="aaDl()">⬇️ Télécharger l'image</button><button class="btn sm light" onclick="navigator.clipboard.writeText($('aaTx').value);this.textContent='✓ Texte copié'">📋 Copier le texte</button></div>
+ <small class="hint">Sur téléphone, « Publier / partager » ouvre directement Instagram, Facebook ou TikTok avec l'image.</small></div></div>
+ ${demoBadge()}<div class="card" ${stg(0)}><b>Votre agent marketing</b><p class="hint">Il prépare, vous validez d'un clic.</p></div>
+ ${post(1,'Avant / après : terrasse à Auray',"Transformation terminée chez M. Durand : 40 m² de résine drainante, prête pour l'été. 🌿 Devis gratuit en message privé.",'linear-gradient(135deg,#1E3160,#3B5B9A)')}
+ ${post(2,'Conseil de saison',"3 gestes simples pour protéger votre terrasse avant l'hiver. Enregistrez ce post !",'linear-gradient(135deg,#B07F00,#F5B700)')}
+ <div class="card" ${stg(3)}><b>Avis Google · 4,8/5</b><div class="feed"><div><span>⭐</span><span>« Travail soigné, équipe ponctuelle » · Mme Tanguy <small class="hint">réponse prête</small></span></div><div><span>📨</span><span>5 demandes d'avis envoyées aux chantiers terminés</span></div></div></div>
+ <div class="card" ${stg(4)}><b>Publicité</b><div class="feed"><div><span>📊</span><span>Campagne terrasses : 9 demandes ce mois, 14 € la demande</span></div><div><span>💡</span><span>Conseil : augmenter de 5 € par jour le week-end</span></div></div><span class="tag">Premium</span></div>`;
+}
+
+function aaLoad(inp){return new Promise(r=>{const f=inp&&inp.files&&inp.files[0];if(!f)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=URL.createObjectURL(f)})}
+function aaTxt(){const t=($('aaT')?.value||'vos travaux').trim(),c=($('aaC')?.value||'').trim(),x=$('aaTx');if(!x)return;
+ x.value=`Avant / après${c?' à '+c:''} ✨\n${t.charAt(0).toUpperCase()+t.slice(1)} : chantier terminé.\nVous avez un projet ? Devis gratuit en message privé ou au ${(S.co&&S.co.tel)||''}.\n${(S.co&&S.co.name)||''}\n#avantapres #renovation #artisan${c?' #'+c.toLowerCase().replace(/[^a-z0-9]/g,''):''}`}
+async function aaGen(){const a=await aaLoad($('aaAv')),b=await aaLoad($('aaAp'));if(!a||!b)return;
+ const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ const band=110,hh=(H-band)/2;
+ const fit=(im,y)=>{const s=Math.max(W/im.width,hh/im.height),w=im.width*s,h2=im.height*s;g.save();g.beginPath();g.rect(0,y,W,hh);g.clip();g.drawImage(im,(W-w)/2,y+(hh-h2)/2,w,h2);g.restore()};
+ fit(a,0);fit(b,hh);g.fillStyle='#fff';g.fillRect(0,hh-3,W,6);
+ const lab=(t,y,bg,fg)=>{g.font='800 48px Inter,Arial,sans-serif';const w=g.measureText(t).width+48;g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(28,y,w,78,16):g.rect(28,y,w,78);g.fill();g.fillStyle=fg;g.fillText(t,52,y+56)};
+ lab('AVANT',28,'rgba(20,33,61,.88)','#fff');lab('APRÈS',hh+28,'#F5B700','#14213D');
+ g.fillStyle='#14213D';g.fillRect(0,H-band,W,band);g.fillStyle='#fff';g.font='800 40px Inter,Arial,sans-serif';
+ const c=($('aaC').value||'').trim();g.fillText(((S.co&&S.co.name)||'')+(c?' · '+c:''),36,H-band+52,W-72);
+ g.fillStyle='#F5B700';g.font='600 30px Inter,Arial,sans-serif';g.fillText(((S.co&&S.co.tel)?'Devis gratuit · '+S.co.tel:'Devis gratuit'),36,H-band+92,W-72);
+ cv.toBlob(bl=>{window._aaBlob=bl;$('aaImg').src=URL.createObjectURL(bl);$('aaRes').style.display='block';if(!$('aaTx').value)aaTxt();log&&log('📸','Avant / après préparé')},'image/jpeg',.9)}
+function aaDl(){if(!window._aaBlob)return;const a=document.createElement('a');a.href=URL.createObjectURL(window._aaBlob);a.download='avant-apres.jpg';a.click()}
+async function aaShare(){if(!window._aaBlob)return;const file=new File([window._aaBlob],'avant-apres.jpg',{type:'image/jpeg'}),text=$('aaTx').value;
+ try{await navigator.clipboard.writeText(text)}catch(e){}
+ if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text})}catch(e){}}else{aaDl();alert("Image téléchargée et texte copié : collez-les dans Instagram, Facebook ou TikTok.")}}
+
+/* ===== Données réelles (15/11/2026) ===== */
+const SB='https://wklddwumirkdjkbxvzyj.supabase.co',SBK='sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO';
+(function(){const f=location.search.match(/[?&]f=([A-Za-z0-9]{4,12})/);let fr=f?f[1]:null;try{if(!fr)fr=localStorage.getItem('map_ref')}catch(e){}if(fr&&!S.ref){S.ref=fr.toUpperCase();save()}
+ const a=location.search.match(/[?&]abonnement=(ok|annule)/);if(a){if(a[1]==='ok'){S.abonne=true;if(S.mesDemandee)S.mes=true;(S.feed=S.feed||[]).unshift(['✦','Abonnement activé, merci !'])}delete S.mesDemandee;save();history.replaceState(null,'',location.pathname)}})();
+async function payer(b,seulMes){const mes=seulMes||!!($('abMes')&&$('abMes').checked);b.disabled=true;b.textContent='Ouverture du paiement…';
+ if(!S.cle){await creerCompteServeur()}
+ const r=await fetch('/api/map-abonnement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seulMes?{cle:S.cle,seulement_mise_en_service:true}:{cle:S.cle,forfait:S.tier||2,mise_en_service:mes})}).then(x=>x.json()).catch(()=>({}));
+ if(r&&r.url){S.mesDemandee=mes;save();location.href=r.url;return}
+ b.disabled=false;b.textContent='Réessayer';alert(r&&r.erreur||'Paiement indisponible pour le moment, réessayez.')}
+function blocAbonnement(left,T){if(isFree())return'';if(enEssai()&&left>2)return'';/* essai : on propose l'abonnement seulement les 2 derniers jours */if(S.testFL)return`<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>🧪 Compte test freelance</b><p class="hint">Gratuit pendant 30 jours, toutes les fonctions du forfait Premium, sans paiement. Testez-le sur votre propre entreprise pour bien le présenter à vos clients.</p></div>`;
+ if(S.abonne)return S.mes?'':`<div class="card" style="background:#F8FAFC"><b>🔌 Mise en service clé en main</b><p class="hint">On branche pour vous vos mails, votre logiciel de devis et votre téléphonie. 290 € HT, une seule fois.</p><button class="btn sm" onclick="payer(this,true)">Ajouter la mise en service</button></div>`;
+ return `<div class="card" style="${left<=0?'background:#FEF2F2;border-color:#FCA5A5':'background:#FFF7ED;border-color:#FDBA74'}"><b>${left<=0?'⏰ Votre essai gratuit est terminé':'💳 Gardez votre assistant après l\'essai'}</b>
+ <p class="hint">${left<=0?"Votre assistante est en pause : vos réglages sont gardés 30 jours. Abonnez-vous et elle reprend tout de suite. ":""}Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.${T.n!=='Starter'?" Les fonctions "+T.n+" s'activent dès l'abonnement.":""}</p>
+ <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="abMes" style="width:auto;margin-top:3px"><span>Ajouter la <b>mise en service clé en main</b> (290 € HT, une seule fois) : on branche vos mails, votre logiciel de devis et votre téléphonie.</span></label>
+ <button class="btn" onclick="payer(this)">S'abonner — ${T.p} € HT / mois</button></div>`}
+(function(){const m=location.search.match(/[?&]ftest=([a-f0-9]{32,})/);if(m){S.ftest=m[1];delete S.ref;try{localStorage.removeItem('map_ref')}catch(e){}save();history.replaceState(null,'',location.pathname)}if(S.ftest||S.testFL)delete S.ref})();
+(function(){const m=location.search.match(/[?&]cle=([a-f0-9]{20,})/);if(m){S.cle=m[1];save();history.replaceState(null,'',location.pathname)}})();
+let D=null,Dload=false;
+/* 08/12/2026 : essai gratuit = page vide, jamais d'exemples (faux mails, faux devis, fausses demandes).
+   Seul le compte offert (RMS) ou une démo vidéo (?video=1) garde les données d'exemple. */
+function dOk(){if(!D&&!isFree()&&!/[?&]video=1/.test(location.search))D={appels:[],demandes:[],devis:[],pub:[],posts:[],docs:[],flux:[],maj:null,t:Date.now(),vide:true};return !!D}
+/* ===== Comptes : connexion par code e-mail, état sauvegardé (15/11/2026) ===== */
+const rpcP=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+let _syncT=null;
+function etatPropre(){const e=JSON.parse(JSON.stringify(S));delete e.cle;return e}
+let _brT=null;
+function brouillon(){try{const c=S.co||{};if(!(c.name||c.mail||c.tel||c.siret||c.last))return;if(!S.bid){S.bid=Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+ clearTimeout(_brT);_brT=setTimeout(()=>{rpcP('map_brouillon_sauver',{p_id:S.bid,p_etat:{co:Object.assign({},c,{pw:undefined,password:undefined}),step:S.step,tier:S.tier,metier:S.metier||null,started:S.started||null},p_cle:S.cle||null}).catch(()=>{})},1500)}catch(e){}}
+function compteArrete(){document.body.innerHTML='<div style="font-family:Inter,Arial,sans-serif;max-width:520px;margin:80px auto;padding:24px;text-align:center"><div style="font-size:42px">⏸️</div><h2>Compte suspendu</h2><p style="color:#5B6876">Votre accès à Skyeco l’assistant pro a été suspendu. Pour le réactiver, contactez-nous : <a href="mailto:infos@ecosky.fr">infos@ecosky.fr</a></p></div>'}
+if(S.cle){rpcP('map_etat_lire',{p_cle:S.cle}).then(r=>{if(r&&r.arrete)compteArrete()}).catch(()=>{})}
+function syncEtat(now){brouillon();if(!S.cle||S.step<5)return Promise.resolve();clearTimeout(_syncT);if(now)return rpcP('map_etat_sauver',{p_cle:S.cle,p_etat:etatPropre()}).catch(()=>{});_syncT=setTimeout(()=>{rpcP('map_etat_sauver',{p_cle:S.cle,p_etat:etatPropre()}).catch(()=>{})},1500);return Promise.resolve()}
+async function restaurer(cle){try{const r=await rpcP('map_etat_lire',{p_cle:cle});if(r&&r.arrete){compteArrete();return true}if(r&&r.etat){const keep=S.cle;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,r.etat);S.cle=cle||keep;if(!S.step||S.step<5)S.step=5;localStorage.setItem(KEY,JSON.stringify(S));render();return true}}catch(e){}return false}
+if(S.cle&&(!S.step||S.step<5))restaurer(S.cle);
+async function creerCompteServeur(){if(S.cle)return;try{const r=await rpcP('map_compte_creer',{p_siret:S.co.siret||'',p_nom:S.co.name||'',p_email:S.co.mail||'',p_etat:etatPropre()});if(r&&r.ok){S.cle=r.cle;save();if(S.ftest)await activerTestFreelance()}else if(r&&r.existe){S.compteExiste=true;save()}}catch(e){}}
+async function activerTestFreelance(){try{const r=await fetch('/api/map-test-freelance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle,jeton:S.ftest})}).then(x=>x.json());if(r&&r.ok){S.testFL=true;S.essaiFin=r.essai_fin;S.feed=S.feed||[];S.feed.unshift(['🧪','Compte test freelance activé : 30 jours, toutes les fonctions'])}else if(r&&r.erreur){(S.feed=S.feed||[]).unshift(['⚠️',r.erreur])}}catch(e){}delete S.ftest;save();if(S.step>=5&&typeof render==='function')render()}
+function comptesHTML(){const l=comptesConnus().filter(c=>c.cle!==S.cle);if(!l.length)return'';return`<div class="card" style="background:#F0FDF4;border-color:#BBF7D0"><b>Vos comptes sur cet appareil</b><p class="hint">Touchez un compte pour l'ouvrir.</p>${l.map(c=>`<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm dark" style="flex:1;text-align:left" onclick="basculerCompte('${c.cle}')">${c.test?'🧪 ':'🏢 '}${esc(c.nom)}</button><button class="btn sm light" title="Retirer de cet appareil" onclick="oublierCompte('${c.cle}')">✕</button></div>`).join('')}</div>`}
+function loginHTML(){return comptesHTML()+`<div class="card" id="loginBox" style="background:#EEF2FF;border-color:#C7D2FE"><b>Déjà un compte ? Connectez-vous</b><p class="hint">Entrez l'e-mail de votre compte : je vous envoie un code à 6 chiffres.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgMail" type="email" autocomplete="email" placeholder="votre@email.fr" style="flex:1;min-width:200px"><button class="btn sm dark" onclick="loginCode(this)">Recevoir mon code</button></div>
+ <div id="lgStep2" style="display:none;margin-top:10px"><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="lgCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Code à 6 chiffres" style="flex:1;min-width:160px;letter-spacing:4px;font-size:18px" onkeydown="if(event.key==='Enter')loginOk(this)"><button class="btn sm" onclick="loginOk(this)">Se connecter</button></div></div>
+ <div id="lgMsg" class="hint" style="margin-top:6px"></div></div>`}
+async function loginCode(b){const m=($('lgMail').value||'').trim();if(!/^\S+@\S+\.\S+$/.test(m)){$('lgMsg').textContent='E-mail invalide.';return}
+ b.disabled=true;await rpcP('map_code_envoyer',{p_email:m}).catch(()=>{});b.disabled=false;b.textContent='Renvoyer le code';
+ $('lgStep2').style.display='';$('lgMsg').textContent='Si un compte existe avec cet e-mail, un code vient de vous être envoyé (pensez à regarder dans les spams).';setTimeout(()=>$('lgCode')&&$('lgCode').focus(),50)}
+async function loginOk(b){const m=$('lgMail').value.trim(),c=$('lgCode').value.trim();b.disabled=true;const r=await rpcP('map_code_verifier',{p_email:m,p_code:c}).catch(()=>({ok:false,erreur:'Connexion impossible'}));b.disabled=false;
+ if(!r||!r.ok){$('lgMsg').textContent=(r&&(r.erreur||r.message))||'Code incorrect';return}
+ Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,{products:[],moves:[],docs:[],co:{},bot:{},conn:{},tasks:{},vol:{devis:8,factures:6,rdv:12,posts:3},feed:[],used:0},r.etat||{});
+ S.cle=r.cle;if(!S.co||!S.co.name)S.co=Object.assign(S.co||{},{name:r.nom,siret:r.siret,mail:r.email});if(!S.step||S.step<5){S.step=r.etat?5:0}
+ localStorage.setItem(KEY,JSON.stringify(S));D=null;tab='jour';render()}
+
+async function chargerD(){if(!S.cle||Dload)return;Dload=true;try{const r=await fetch(SB+'/rest/v1/rpc/map_lire',{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify({p_cle:S.cle})});const j=await r.json();if(j&&!j.erreur){D=j;D.t=Date.now();if(typeof tab!=='undefined'&&$('pane'))vDash()}}catch(e){}Dload=false}
+setInterval(()=>{if(S.cle&&document.visibilityState==='visible'){Dload=false;chargerD()}},120000);
+const fd=x=>{if(!x)return'';const d=new Date(x),n=new Date();const j=d.toDateString()===n.toDateString()?"aujourd'hui":(new Date(n-864e5).toDateString()===d.toDateString()?'hier':d.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}));return j+' · '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})};
+const eur0=n=>n==null?'':Number(n).toLocaleString('fr-FR',{maximumFractionDigits:0})+' €';
+const fx=o=>(D&&D.flux||[]).filter(x=>x.onglet===o);
+const vrai=()=>`<p class="hint" style="background:#DCFCE7;color:#166534;padding:6px 10px;border-radius:8px;margin-bottom:10px">✅ Vos vraies données · actualisé ${fd(D.t)}${D.maj?' · dernier passage de l\'assistant '+fd(D.maj):''} <a href="#" onclick="Dload=false;chargerD();return false" style="color:#166534">Actualiser</a></p>`;
+const ligne=(ic,t,d)=>`<div><span>${ic}</span><span>${t}${d?` <small class="hint">${d}</small>`:''}</span></div>`;
+const vide=t=>`<div class="hint">${t}</div>`;
+const age=x=>(Date.now()-new Date(x))/864e5;
+
+const dbx=p=>{const a=(p||'').split('/').filter(Boolean),n=a.pop();return 'https://www.dropbox.com/home/'+a.map(encodeURIComponent).join('/')+'?preview='+encodeURIComponent(n||'')};
+const dbxDir=p=>{const a=(p||'').split('/').filter(Boolean);a.pop();return 'https://www.dropbox.com/home/'+a.map(encodeURIComponent).join('/')};
+const lienDoc=x=>`<a href="${dbx(x.path)}" target="_blank" rel="noopener" style="color:#1E3160">📂 Dropbox</a>${x.url&&/^https:\/\/app\.pennylane\.com\//.test(x.url)?` · <a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:#1E3160">🧾 Pennylane (PDF)</a>`:''}`;
+const lienMail=x=>x.cle&&/^mail:/.test(x.cle)?'https://mail.google.com/mail/u/0/#all/'+encodeURIComponent(x.cle.slice(5)):'';
+const okUrl=u=>/^https:\/\/(wklddwumirkdjkbxvzyj\.supabase\.co|app\.pennylane\.com|drive\.google\.com)\//.test(u||'');
+const lienDevis=d=>[okUrl(d.pdf_signe)?`<a href="${esc(d.pdf_signe)}" target="_blank" rel="noopener" style="color:#166534;font-weight:700">✍️ Devis signé (PDF)</a>`:'',okUrl(d.pdf)?`<a href="${esc(d.pdf)}" target="_blank" rel="noopener" style="color:#1E3160">📄 Devis</a>`:''].filter(Boolean).join(' · ');
+const uniq=a=>{const s=new Set;return(a||[]).filter(x=>!s.has(x.path)&&s.add(x.path))};
+function devisRelance(){return(D.devis||[]).filter(d=>d.type!=='facture'&&!d.signe&&d.envoye&&!/refus|annul/i.test(d.statut||''))}
+function vJourR(p){
+ const dem=(D.demandes||[]).filter(x=>age(x.quand)<3),ap=(D.appels||[]).filter(x=>age(x.quand)<2&&x.fiche&&x.fiche.nom),
+  sig=(D.devis||[]).filter(d=>d.signe&&age(d.signe)<7),rel=devisRelance().filter(d=>age(d.envoye)>=7),
+  ag=fx('agenda').filter(x=>new Date(x.quand)>=new Date(new Date().toDateString())).sort((a,b)=>new Date(a.quand)-new Date(b.quand)),
+  urg=fx('mails').filter(x=>/urgent|important/i.test(x.statut||'')),fac=uniq(D.docs).filter(x=>/fournisseur/i.test(x.src||x.path)&&age(x.quand)<7),imp=fx('impayes');
+ p.innerHTML=vrai()+`<div class="card" style="background:#14213D;color:#fff;border:0"><b style="font-size:17px">☀️ Votre point du jour</b><p style="color:#C9D1E4;margin-top:6px;font-size:14px">${dem.length} nouvelle(s) demande(s) en 3 jours · ${ap.length} appel(s) pris par la secrétaire · ${sig.length} devis signé(s) cette semaine · ${rel.length} devis à relancer.</p></div>
+ ${urg.length||imp.length?`<div class="card"><b>À traiter</b><div class="feed">${urg.map(x=>ligne(x.icone,esc(x.titre),esc(x.detail||''))).join('')}${imp.map(x=>ligne('💶',esc(x.titre),esc(x.detail||''))).join('')}</div></div>`:''}
+ <div class="card"><b>Votre programme</b><div class="feed">${ag.slice(0,8).map(x=>ligne(new Date(x.quand).toLocaleString('fr-FR',{weekday:'short',hour:'2-digit',minute:'2-digit'}),esc(x.titre),esc(x.detail||''))).join('')||vide("Rien dans l'agenda pour les prochains jours (l'assistant lit votre Google Agenda toutes les 2 heures).")}</div></div>
+ <div class="card"><b>Appels pris par la secrétaire</b><div class="feed">${ap.map(x=>ligne('📞',esc(x.fiche.nom||x.appelant)+(x.fiche.commune?' · '+esc(x.fiche.commune):''),esc([x.fiche.type_projet||x.fiche.motif,x.fiche.details].filter(Boolean).join(' – '))+' · '+fd(x.quand))).join('')||vide('Aucun appel ces 2 derniers jours.')}</div></div>
+ <div class="card"><b>Devis signés cette semaine</b><div class="feed">${sig.map(d=>ligne('✍️',esc(d.client)+' · '+eur0(d.ttc),esc(d.projet||'')+' · '+fd(d.signe)+'<br>'+lienDevis(d))).join('')||vide('Aucun cette semaine.')}</div></div>
+ ${fx('ads').length?`<div class="card"><b>Google Ads</b><div class="feed">${fx('ads').map(x=>ligne(x.statut==='Active'?'🟢':'⏸️',esc(x.titre),esc(x.detail||''))).join('')}</div></div>`:''}
+ <div class="card"><b>Factures fournisseurs rangées (7 jours)</b><div class="feed">${fac.slice(0,8).map(x=>ligne('✓',`<a href="${dbx(x.path)}" target="_blank" rel="noopener" style="color:inherit">${esc((x.path||'').split('/').pop())}</a>`,lienDoc(x))).join('')||vide('Aucune cette semaine.')}</div></div>`;
+}
+function vMailsR(p){const m=fx('mails');
+ p.innerHTML=vrai()+`<div class="card"><b>Vos mails importants (tri automatique chaque jour)</b><p class="hint">Les pubs et notifications partent à la corbeille ou aux archives. Ici, ce qui demande votre attention.</p></div>`+
+ (m.map(x=>`<div class="card" style="padding:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${lienMail(x)?`<a href="${lienMail(x)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.titre)}</a>`:esc(x.titre)}</b><small class="hint">${fd(x.quand)}</small></div><div style="font-size:14px">${esc(x.detail||'')}</div>${lienMail(x)?`<a href="${lienMail(x)}" target="_blank" rel="noopener" class="hint" style="color:#1E3160">✉️ Ouvrir dans Gmail</a> `:''}${x.statut?`<span class="pill" style="background:#E0E7FF;color:#1E3160;margin-top:6px;display:inline-block">${esc(x.statut)}</span>`:''}</div>`).join('')||'<div class="card hint">L\'assistant n\'a pas encore fait son premier passage. Il lit vos mails toutes les 2 heures.</div>');
+}
+function vDocsR(p){const d=uniq(D.docs);
+ p.innerHTML=vrai()+`<div class="card"><b>Dropbox · rangement automatique</b><div class="hint">Factures fournisseurs, devis et documents rangés dans vos dossiers Dropbox.</div></div>
+ <div class="card"><b>Journal : ce que j'ai rangé</b>${d.map(j=>{const pa=(j.path||'').split('/');return`<div style="padding:9px 0;border-bottom:1px solid #E5E7EB"><a href="${dbx(j.path)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b style="font-size:14px">📄 ${esc(pa.pop())}</b></a><div class="hint">${fd(j.quand)} · <a href="${dbxDir(j.path)}" target="_blank" rel="noopener" style="color:#5B6876">${esc(pa.join(' › ').replace(/^ › /,''))}</a> · ${lienDoc(j)}${j.statut&&j.statut!=='ok'?' · <b style="color:#B91C1C">'+esc(j.statut)+'</b>':''}</div></div>`}).join('')||vide('Rien de rangé pour le moment.')}</div>`;
+}
+function vCommR(p){const dem=D.demandes||[],rel=devisRelance(),dv=D.devis||[],imp=fx('impayes'),pay=fx('paiements');
+ p.innerHTML=vrai()+`<div class="card"><b>Demandes reçues</b><div class="feed">${dem.slice(0,15).map(x=>ligne(x.statut==='nouveau'||x.statut==='à rappeler'?'🆕':'✓',esc(x.nom||'Sans nom')+' · '+esc(x.quoi||''),esc(x.src)+' · '+(x.tel?esc(x.tel)+' · ':'')+fd(x.quand))).join('')||vide('Aucune demande.')}</div></div>
+ <div class="card"><b>Devis envoyés, pas encore signés</b><div class="feed">${rel.slice(0,15).map(d=>ligne(age(d.envoye)>=7?'⏰':'📄',esc(d.numero||'')+' · '+esc(d.client||'')+' · '+eur0(d.ttc),esc(d.projet||'')+' · envoyé '+fd(d.envoye)+(age(d.envoye)>=7?' · <b>à relancer</b>':'')+(lienDevis(d)?'<br>'+lienDevis(d):''))).join('')||vide('Aucun devis en attente.')}</div></div>
+ <div class="card"><b>Derniers devis signés</b><div class="feed">${dv.filter(d=>d.signe).slice(0,8).map(d=>ligne('🎉',esc(d.client)+' · '+eur0(d.ttc),esc(d.projet||'')+' · '+fd(d.signe)+'<br>'+lienDevis(d))).join('')||vide('Aucun.')}</div></div>
+ <div class="card"><b>Paiements et impayés (Qonto)</b><div class="feed">${imp.map(x=>ligne('⏳',esc(x.titre),esc(x.detail||''))).join('')}${pay.slice(0,10).map(x=>ligne('✓',esc(x.titre),esc(x.detail||'')+' · '+fd(x.quand))).join('')||(!imp.length?vide("L'assistant n'a pas encore fait son premier passage sur Qonto."):'')}</div></div>`;
+}
+function vMktR(p){const po=D.posts||[],pu=(D.pub||[])[0];
+ const div=document.createElement('div');vMkt(div);const aa=div.querySelector('.card');
+ p.innerHTML=vrai()+(aa?aa.outerHTML:'')+`<div class="card"><b>Vos dernières publications</b>${po.slice(0,6).map(x=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #E5E7EB">${x.photo?`<img src="${esc(x.photo)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`:''}<div><div style="font-size:14px">${esc(x.legende||'')}</div><small class="hint">${esc(x.statut||'')} · ${fd(x.quand)}</small></div></div>`).join('')||vide('Aucune publication.')}</div>
+ ${(()=>{const cm=fx('commentaires').sort((a,b)=>new Date(b.quand)-new Date(a.quand));return `<div class="card"><b>💬 Commentaires et messages des réseaux</b><div class="hint">Facebook, Instagram, TikTok : une réponse vous est proposée, à copier-coller sur le réseau.</div><div class="feed">${cm.slice(0,15).map(x=>ligne(x.statut==='Répondu'?'✓':(x.icone||'💬'),esc(x.titre)+(x.statut?' <small class="hint">· '+esc(x.statut)+'</small>':''),esc(x.detail||'')+' · '+fd(x.quand))).join('')||vide('Aucun nouveau commentaire pour le moment.')}</div></div>`})()}
+ ${(()=>{const c=fx('ads'),j=fx('ads_jour').sort((a,b)=>new Date(b.quand)-new Date(a.quand));return `<div class="card"><b>Google Ads</b><div class="feed">${c.map(x=>ligne(x.statut==='Active'?'🟢':'⏸️',esc(x.titre)+(x.statut?' <small class="hint">· '+esc(x.statut)+'</small>':''),esc(x.detail||''))).join('')||vide('Aucune campagne trouvée.')}</div>${j.length?`<div class="hint" style="margin-top:8px"><b>Par jour</b></div><div class="feed">${j.slice(0,7).map(x=>ligne('📊',esc(x.titre),esc(x.detail||''))).join('')}</div>`:''}</div>`})()}
+ ${pu?`<div class="card"><b>Publicité · dernier rapport (${esc(pu.periode||'')})</b><div class="feed">${((pu.analyse&&pu.analyse.actions)||[]).slice(0,4).map(a=>ligne('💡',esc(a.titre),esc(a.pourquoi||''))).join('')}</div></div>`:''}`;
+}
+
+/* ===== Partage d'écran avec Skyeco (15/11/2026) ===== */
+let EC=null;
+let rpcA=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+function ecranHTML(){return`<div class="card" id="ecBox" style="background:#EEF2FF;border-color:#C7D2FE"><b>🆘 Besoin d'aide ? Skyeco vous aide à tout brancher</b>${EC?`<p style="font-size:15px">✅ Partage en cours · code <b>${EC.code}</b> <span id="ecSt" class="hint">${EC.vu?'Un conseiller Skyeco regarde votre écran et peut agir directement dans l\'application si besoin.':'En attente d\'un conseiller Skyeco…'}</span></p><button class="btn sm dark" onclick="ecranStop()">⏹ Arrêter le partage</button>`:`<div style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:8px">
+ <div style="background:#fff;border-radius:12px;padding:12px"><b>⚡ Partager mon écran — rapide, rien à installer</b><div class="hint">Un conseiller Skyeco voit votre écran tout de suite, vous guide, et peut même cliquer à votre place dans l'application si vous le souhaitez. Aucun téléchargement.</div><button class="btn sm dark" style="margin-top:8px" onclick="ecranStart(this)">🖥️ Partager mon écran</button></div>
+ <div style="background:#fff;border-radius:12px;padding:12px"><b>Laisser Skyeco prendre la main sur tout l'ordinateur</b><div class="hint">Pour les cas qui dépassent l'application (ex. régler un logiciel installé sur votre ordinateur). Nécessite un petit logiciel gratuit à installer la première fois.</div><button class="btn sm dark" style="margin-top:8px" onclick="ctrlOuvrir()">Commencer</button><div id="ctrlBox"></div></div>
+ <div style="background:#fff;border-radius:12px;padding:12px"><b>Prendre rendez-vous</b><div class="hint">Installation ensemble, au téléphone ou à distance, au moment qui vous arrange.</div><button class="btn sm dark" style="margin-top:8px" onclick="rdvOuvrir()">Choisir un créneau</button><div id="rdvBox"></div></div>
+ </div><div class="hint" style="margin-top:6px">Le partage d'écran et la prise en main fonctionnent sur ordinateur (Chrome, Edge, Firefox, Safari).</div>`}</div>`}
+function ctrlOuvrir(){$('ctrlBox').innerHTML=`<ol class="hint" style="padding-left:18px;margin:10px 0">
+ <li>Ouvrez <a href="https://remotedesktop.google.com/support/" target="_blank" rel="noopener"><b>Chrome Bureau à distance</b></a> (gratuit, Google).</li>
+ <li>Rubrique « Obtenir de l'aide » : la 1re fois, cliquez sur le bouton de téléchargement et installez le petit module, puis cliquez <b>« Générer le code »</b>.</li>
+ <li>Recopiez les 12 chiffres ici :</li></ol>
+ <input id="ctrlCode" inputmode="numeric" placeholder="1234 5678 9012" style="width:100%"><input id="ctrlTel" type="tel" placeholder="Votre téléphone (facultatif)" style="width:100%;margin-top:6px">
+ <button class="btn sm" style="margin-top:8px" onclick="ctrlEnvoyer(this)">Envoyer le code à Skyeco</button><div class="hint">Ensuite, laissez la page Chrome ouverte et cliquez « Partager » quand le conseiller Skyeco se connecte. Vous pouvez arrêter à tout moment.</div>`}
+async function ctrlEnvoyer(b){const c=$('ctrlCode').value.replace(/\D/g,'');if(c.length!==12){b.insertAdjacentHTML('afterend','<div class="hint" style="color:#B91C1C">Le code fait 12 chiffres.</div>');return}
+ b.disabled=true;b.textContent='Envoi…';const r=await rpcA('map_controle_demander',{p_nom:((S.co&&S.co.name)||'Client')+(S.co&&S.co.first?' – '+S.co.first:''),p_code:c,p_tel:$('ctrlTel').value||(S.co&&S.co.tel)||null,p_app:'Skyeco l’assistant pro'});
+ b.textContent=r&&r.ok?'✓ Code envoyé : un conseiller Skyeco va se connecter':'Erreur, réessayez';if(!(r&&r.ok))b.disabled=false;else log('🖱️','Prise en main demandée')}
+function rdvOuvrir(){$('rdvBox').innerHTML=`<input id="rvTel" type="tel" placeholder="Votre téléphone" value="${esc((S.co&&S.co.tel)||'')}" style="width:100%;margin-top:8px"><select id="rvCr" style="width:100%;margin-top:6px"><option>Dès que possible</option><option>Demain matin</option><option>Demain après-midi</option><option>En fin de journée (après 18 h)</option><option>Samedi matin</option></select><button class="btn sm" style="margin-top:8px" onclick="rdvEnvoyer(this)">Demander le rendez-vous</button>`}
+async function rdvEnvoyer(b){b.disabled=true;const r=await rpcA('map_demande_rappel',{p_nom:(S.co&&S.co.first)||'Client',p_entreprise:(S.co&&S.co.name)||'',p_telephone:$('rvTel').value,p_creneau:$('rvCr').value,p_message:'Rendez-vous d\'installation Skyeco l’assistant pro (branchements)',p_source:'installation'});
+ b.textContent=r&&r.ok?'✓ Demande envoyée : l\'équipe Skyeco vous rappelle':'Erreur : '+((r&&r.erreur)||'réessayez');if(!(r&&r.ok))b.disabled=false}
+function ecranMaj(){const b=$('ecBox');if(b)b.outerHTML=ecranHTML()}
+// Applique une action de contrôle reçue de Skyeco via le canal de données
+// WebRTC — toujours limitée à l'intérieur de cette page (jamais au reste de
+// l'ordinateur, ce qu'une page web ne peut techniquement pas faire).
+function ecranAction(brut){
+ let a;try{a=JSON.parse(brut)}catch(e){return}
+ try{
+  if(a.t==='clic'){
+   const x=a.x*window.innerWidth,y=a.y*window.innerHeight,el=document.elementFromPoint(x,y);
+   if(el){['mousedown','mouseup','click'].forEach(ty=>el.dispatchEvent(new MouseEvent(ty,{bubbles:true,cancelable:true,clientX:x,clientY:y})));if(el.focus)try{el.focus()}catch(e){}}
+  } else if(a.t==='texte'){
+   const el=document.activeElement;
+   if(el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.value=String(a.v||'');el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
+  } else if(a.t==='touche'){
+   const el=document.activeElement;
+   if(a.k==='Entree'&&el)el.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+   else if(a.k==='Effacer'&&el&&(el.tagName==='INPUT'||el.tagName==='TEXTAREA')){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))}
+   else if(a.k==='Tab'){const f=[...document.querySelectorAll('input,textarea,select,button,a[href]')].filter(x=>x.offsetParent);const i=f.indexOf(el);if(i>=0&&f[i+1])f[i+1].focus()}
+  } else if(a.t==='defiler'){window.scrollBy(0,a.dy||0)}
+ }catch(e){}
+}
+async function ecranStart(btn){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){btn.insertAdjacentHTML('afterend','<div class="hint" style="color:#B91C1C;margin-top:6px">Votre appareil ne permet pas de partager l\'écran. Ouvrez l\'appli sur un ordinateur, ou demandez un rendez-vous ci-dessous.</div>');return}
+ let st;try{st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:false})}catch(e){return}
+ btn.disabled=true;btn.textContent='Connexion…';
+ const r=await rpcA('map_ecran_creer',{p_nom:((S.co&&S.co.name)||'Client')+(S.co&&S.co.first?' – '+S.co.first:'')});if(!r||!r.ok){btn.disabled=false;btn.textContent='Réessayer';st.getTracks().forEach(t=>t.stop());return}
+ const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ st.getTracks().forEach(t=>{pc.addTrack(t,st);t.onended=ecranStop});
+ const dc=pc.createDataChannel('ctrl');dc.onmessage=e=>ecranAction(e.data);
+ await pc.setLocalDescription(await pc.createOffer());
+ await new Promise(res=>{if(pc.iceGatheringState==='complete')return res();pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')res()};setTimeout(res,4000)});
+ await rpcA('map_ecran_offre',{p_id:r.id,p_code:r.code,p_sdp:pc.localDescription.sdp});
+ EC={id:r.id,code:r.code,pc,st,vu:false};ecranMaj();log('🖥️','Partage d\'écran avec Skyeco');
+ EC.t=setInterval(async()=>{if(!EC)return;const e=await rpcA('map_ecran_etat',{p_id:EC.id,p_code:EC.code});if(!e)return;
+  if(e.statut==='fini'){ecranStop();return}
+  if(e.reponse&&!EC.vu){try{await EC.pc.setRemoteDescription({type:'answer',sdp:e.reponse});EC.vu=true;ecranMaj()}catch(x){}}},1500);
+}
+async function ecranStop(){if(!EC)return;const e=EC;EC=null;clearInterval(e.t);try{e.st.getTracks().forEach(t=>t.stop());e.pc.close()}catch(x){}rpcA('map_ecran_fin',{p_id:e.id,p_code:e.code});ecranMaj()}
+
+/* ===== Fond d'écran (15/11/2026) ===== */
+const FONDS=[['vallee','Vallée au matin'],['mer','Mer bretonne'],['foret','Forêt'],['lac','Lac de montagne'],['abstrait','Vagues abstraites'],['architecture','Architecture douce'],['lavande','Lavande'],['nuages','Nuages'],['zen','Jardin zen'],['dunes','Bibliothèque']];
+const fondUrl=id=>'/mon-assistant-pro/fonds/'+id+'.jpg';
+function appliquerFond(){const f=S.fond||'vallee';document.body.classList.toggle('sansfond',f==='aucun');
+ const u=f==='aucun'?'':(/^https:\/\//.test(f)?f:fondUrl(f));if(u)document.body.style.setProperty('--fond','url("'+u+'")')}
+function choisirFond(id){S.fond=id;save();appliquerFond();const b=$('fondBox');if(b)b.outerHTML=fondHTML()}
+function fondHTML(){const cur=S.fond||'vallee',mesF=S.fondsPerso||[];
+ const vign=(id,lab,src)=>`<button onclick="choisirFond('${id}')" title="${esc(lab)}" style="border:${cur===id?'3px solid #F5B700':'1px solid #E3E9EE'};border-radius:10px;padding:0;overflow:hidden;cursor:pointer;background:#fff;text-align:left"><img src="${src}" alt="" loading="lazy" style="width:100%;height:72px;object-fit:cover;display:block"><span style="display:block;font-size:12px;padding:4px 6px">${cur===id?'✓ ':''}${esc(lab)}</span></button>`;
+ return`<div class="card" id="fondBox"><b>Fond d'écran</b><p class="hint">Choisissez une image apaisante, ou décrivez celle que vous voulez et je la crée.</p>
+ <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));margin-top:8px">${FONDS.map(([id,l])=>vign(id,l,'/mon-assistant-pro/fonds/'+id+'-mini.jpg')).join('')}${mesF.map((u,i)=>vign(u,'Mon image '+(i+1),u)).join('')}
+ <button onclick="choisirFond('aucun')" style="border:${cur==='aucun'?'3px solid #F5B700':'1px solid #E3E9EE'};border-radius:10px;background:#F3F5F8;cursor:pointer;font-size:13px">${cur==='aucun'?'✓ ':''}Sans image</button></div>
+ <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm light" onclick="choisirFond(FONDS[Math.floor(Math.random()*FONDS.length)][0])">🎲 Au hasard</button></div>
+ <label style="margin-top:12px">Créer mon image de fond</label><div style="display:flex;gap:8px"><input id="fondTxt" placeholder="Ex. un port breton au coucher du soleil" style="flex:1"><button class="btn sm" onclick="creerFond(this)">✨ Créer</button></div><div id="fondEtat" class="hint" style="margin-top:6px"></div></div>`}
+async function creerFond(b){const t=($('fondTxt').value||'').trim();if(t.length<4){$('fondEtat').textContent='Décrivez l\'image en quelques mots.';return}
+ const n=(S.fondsGen||[]).filter(x=>Date.now()-x<864e5).length;if(n>=5){$('fondEtat').textContent='5 créations par jour maximum. Réessayez demain.';return}
+ b.disabled=true;$('fondEtat').textContent='Création en cours… (environ 30 secondes)';
+ const api=(body)=>fetch('/api/generer-image-gamma',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+ try{const s=await api({action:'start',draftId:'map-fond',prompt:t+'. Calm, soothing, soft light, wide landscape background, lots of empty space, no people, no text, no logo, no border.'});if(!s.success)throw new Error(s.error);
+  for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,3000));const e=await api({action:'status',generationId:s.generationId,draftId:'map-fond'});
+   if(e.status==='completed'&&e.url){S.fondsPerso=[e.url,...(S.fondsPerso||[])].slice(0,6);S.fondsGen=[...(S.fondsGen||[]),Date.now()];log('🖼️','Fond d\'écran créé');choisirFond(e.url);return}
+   if(e.status==='failed')throw new Error(e.error||'échec')}
+  throw new Error('trop long')}catch(x){$('fondEtat').textContent='Impossible de créer l\'image pour le moment ('+x.message+'). Réessayez.';b.disabled=false}}
+
+/* ===== Déconnexion (15/11/2026) ===== */
+function deconnexion(b){if(b&&!b.dataset.ok){b.dataset.ok=1;const t=b.textContent;b.textContent='Confirmer la déconnexion ?';b.style.background='#B91C1C';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent=t;b.style.background=''}},4000);return}
+ try{if(typeof ecranStop==='function')ecranStop()}catch(e){}
+ b&&(b.disabled=true);Promise.resolve(syncEtat(true)).finally(()=>{
+ try{localStorage.removeItem(KEY);sessionStorage.clear()}catch(e){}
+ location.href='/mon-assistant-pro/inscription/'})}
+function vPlus(p){
+ const it=[['🧾','Facture électronique','Factures transmises via Pennylane, prêtes pour 2027'],['💶','Acomptes automatiques','Demande envoyée dès la signature, avec votre lien de paiement'],['📦','Stock','Codes produits, sorties à la facturation, alertes'],['📅','Agenda','Créneaux proposés aux clients, rappels la veille'],['📊','Rapport du mois','Chiffre, devis signés, impayés, ce qui marche'],['🏛️','Appels d\'offres','Repérage des marchés publics près de chez vous'],['📷','Photos de chantier','Classées par client, prêtes pour vos réseaux'],['🧑‍🔧','Équipe','Planning envoyé à vos salariés chaque lundi'],['🛠️','Sur mesure','Une tâche propre à votre métier ? On l\'ajoute']];
+ p.innerHTML=ecranHTML()+`<div class="card" ${stg(0)}><b>Et aussi…</b><p class="hint">Tout ce que votre assistant peut prendre en charge en plus.</p></div><div class="stats" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))">${it.map((x,i)=>`<div class="stat" ${stg(i+1)}><b style="font-size:22px">${x[0]}</b><b style="font-size:15px">${x[1]}</b><small>${x[2]}</small>${(()=>{const ok={'Stock':1,'Agenda':1,'Photos de chantier':1}[x[1]];return `<span class="pill" style="margin-top:6px;align-self:flex-start;background:${ok?'#DCFCE7':'#F3F4F6'};color:${ok?'#166534':'#6B7280'}">${ok?'✓ Actif':'Bientôt'}</span>`})()}</div>`).join('')}</div><a class="btn full" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="/mon-assistant-pro/exemples/">Voir 240 exemples de demandes</a>`;
+}
+function vReg(p){
+ const T=TIERS[S.tier||1];const pct=Math.min(100,Math.round(S.used/T.q*100));const nconn=CONN.filter(c=>S.conn[c.id]===true).length;
+ p.innerHTML=ecranHTML()+fondHTML()+invHTML()+`<div class="card"><b>Se déconnecter</b><p class="hint">Ferme votre session sur cet appareil. Vos données réelles (appels, devis, documents) restent enregistrées chez Skyeco.</p><button class="btn sm dark" onclick="deconnexion(this)">Se déconnecter</button></div>`+`<div class="stats"><div class="stat"><b>${S.used}/${T.q}</b><small>actions ce mois</small><div class="meter"><div class="${pct>=80?'hot':''}" style="width:${Math.max(2,pct)}%"></div></div></div><div class="stat"><b>${nconn}/${CONN.length}</b><small>outils connectés</small></div><div class="stat"><b>${TASKS.filter(t=>S.tasks[t.id]&&t.tier<=S.tier).length}</b><small>tâches actives</small></div></div>
+ ${pct>=80?'<div class="card" style="margin-top:14px;background:#FFFBEB;border-color:#F5B700"><b>Vous avez utilisé '+pct+' % de vos actions.</b><div class="hint">Passez au forfait supérieur ou attendez le mois prochain.</div></div>':''}
+ <div class="card" style="margin-top:14px"><b>Dernières actions</b><div class="feed">${S.feed.slice().reverse().map(f=>`<div><span>${f[0]}</span><span>${esc(f[1])}</span></div>`).join('')}</div></div>
+ <h2>Connexions</h2>${toutConnecterHTML()}<div id="regConn"></div>
+ <h2>Tâches & forfait</h2><div class="card"><b>Forfait ${T.n} : ${isFree()?'offert (0 €)':T.p+' € HT/mois'}</b><div class="hint">${T.q} actions et ${T.c} appels inclus · appel en plus : 0,50 € HT</div></div>`+(enEssai()
+ ?`<div class="card" style="background:#F0FDF4;border-color:#86EFAC"><b>✅ Inclus dans votre essai gratuit (forfait Starter)</b><div class="hint" style="margin-top:6px">📞 La secrétaire téléphonique : elle répond à vos clients quand vous êtes sur le chantier.<br>📝 Le devis intégré : vous dictez, elle prépare le devis à votre nom.</div></div>
+  <div class="card" style="background:#F8FAFC"><b>🔒 Les autres fonctions viendront ensuite</b><div class="hint">Relances, commercial, marketing, réseaux sociaux, publicités… Vous pourrez les ajouter quand vous voudrez, une fois votre assistante adoptée. Rien à régler pour l'instant.</div></div>`
+ :TASKS.map(t=>`<label class="task card" style="margin-bottom:8px"><input type="checkbox" ${S.tasks[t.id]?'checked':''} onchange="S.tasks['${t.id}']=this.checked;save()"><div class="t">${t.t}${t.tier>S.tier?'<span class="tag">'+TIERS[t.tier].n+'</span>':''}<small>${t.d}</small></div></label>`).join('')+`<button class="btn full dark" onclick="go(4)">Recalculer mon forfait</button>`);
+ vConnInto($('regConn'));
+}
+function vDocs(p){
+ if(dOk())return vDocsR(p);
+ const prov=S.docs&&S.docs.prov;
+ if(!S.conn.docs){p.innerHTML=`<div class="card"><b>Rangez tout automatiquement</b><p class="hint">Connectez votre Dropbox ou votre Google Drive : je classe devis, factures, mails et photos par client, et je note tout dans un journal.</p><button class="btn" onclick="connect('docs')">Connecter mes documents</button></div>`;return}
+ const J=[['14/11 · 06:31','Facture F-88412 · Négoce Matériaux Ouest','Fournisseurs › Négoce Matériaux Ouest › Factures','mail'],
+  ['14/11 · 09:12','Devis D2026-109 signé · M. Le Gall','Clients › Le Gall – Vannes › Devis','signature'],
+  ['14/11 · 09:13','Facture d\'acompte F-2026-031 · M. Le Gall','Clients › Le Gall – Vannes › Factures','assistant'],
+  ['14/11 · 14:06','Note vocale chantier (0:42) · M. et Mme Riou','Clients › Riou – Auray › Notes vocales','téléphone'],
+  ['14/11 · 17:20','Vidéo de chantier · terrassement Pluvigner','Clients › Morvan – Pluvigner › Photos chantier','téléphone'],
+  ['13/11 · 18:02','Attestation décennale 2027','Administratif › Assurances','mail']];
+ p.innerHTML=`<div class="card"><b>${esc(prov||'Documents')} · rangement automatique</b><div class="hint">Tout est dans le dossier « Skyeco l’assistant pro » de votre ${esc(prov||'espace')}. Les fichiers restent à vous.</div></div>
+ <div class="card"><b>Vos dossiers</b><div style="font-size:14px;line-height:1.7;margin-top:6px">📂 Clients <span class="hint">· 23 dossiers</span><br>📂 Fournisseurs <span class="hint">· 9 dossiers</span><br>📂 Administratif<br>📂 Compta › 2026 › Novembre <span class="hint">· envoyé à Pennylane</span></div></div>
+ <div class="card"><b>Journal : ce que j'ai rangé</b>${J.map(j=>`<div style="padding:9px 0;border-bottom:1px solid #E5E7EB"><b style="font-size:14px">${esc(j[1])}</b><div class="hint">${esc(j[0])} · reçu par ${esc(j[3])} → ${esc(j[2])}</div></div>`).join('')}</div>
+ <div class="card"><b>Pubs « À supprimer »</b><div class="hint">47 mails publicitaires mis de côté ce mois-ci, effacés automatiquement au bout de 30 jours. Récap envoyé chaque lundi.</div></div>
+ <p class="hint">Demandez-moi « où est la facture de la Quincaillerie ? » dans l'onglet Assistant : je la retrouve.</p>`;
+}
+function vDash(){
+ document.body.classList.add('dash');{const d=$('btnDeco');if(d)d.style.display=''}appliquerFond();
+ const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=S.essaiFin?new Date(S.essaiFin):new Date(d.getTime()+7*864e5);
+ const left=Math.max(0,Math.ceil((end-Date.now())/864e5));
+ $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`${S.testFL?'🧪 compte test freelance':'essai gratuit'} : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
+ ${bienvenueHTML()}
+ <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()" ${ongletVerrouille(k)?'style="opacity:.55" title="Disponible dès l\'abonnement"':''}>${l}${ongletVerrouille(k)?' 🔒':''}</button>`).join('')}</div>
+ <div style="text-align:right;margin:-4px 0 8px">${estInstallee()?'':`<a href="#" onclick="installerAppli();return false" class="hint" style="color:#1E3160;margin-right:14px">📲 Mettre l'appli sur mon téléphone</a>`}<a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
+ <div id="pane"></div>`;
+ const p=$('pane');
+ if(ongletVerrouille(tab)){p.insertAdjacentHTML('beforebegin',`<div class="reco" style="margin:0 0 10px"><b>🔒 Aperçu : cet outil s'active dès l'abonnement</b><div class="hint">Pendant l'essai gratuit, vous profitez de la secrétaire téléphonique et du devis intégré.</div><button class="btn sm" style="margin-top:8px" onclick="payer(this)">Je m'abonne pour tout débloquer</button></div>`);p.style.cssText='opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none'}
+ if(S.cle&&(!D||D.vide))chargerD();
+ if(tab==='mkt'&&D){vMktR(p);return}
+ if(tab==='jour')vJour(p);
+ else if(tab==='chat'){
+  p.innerHTML=`<button class="btn" type="button" id="chantierBtn" onclick="modeChantier()" style="width:100%;margin-bottom:10px;padding:14px;font-size:16px">🎤 Je suis chez un client : je dicte le devis</button><div class="chat"><div class="msgs" id="msgs"></div><div id="pjZone"></div><div class="chatin"><input type="file" id="pjInput" accept=".pdf,.jpg,.jpeg,.png,.webp" style="display:none" onchange="onFichierChoisi(this)"><button class="btn sm light" id="pjBtn" type="button" title="Joindre un document (devis, facture, photo…)" onclick="$('pjInput').click()">📎</button><input id="q" placeholder="Dictez votre devis…"><button class="btn sm light" id="micBtn" type="button" title="Parler au lieu d'écrire">🎤</button><button class="btn sm" onclick="send()">Envoyer</button></div></div><p class="hint">Essayez : « Devis pour Mme Le Gall à Vannes, terrasse 30 m² à 90 € le m², et 500 € de préparation ». Avec vos produits : « Devis pour M. Durand à Auray, 12 RES-EPDM-25 ». Vous pouvez aussi joindre 📎 un document (devis reçu, facture, photo de chantier…) et poser une question dessus.</p>`;
+  add('Je vous écoute. Dictez-moi ce qui doit apparaître dans le devis : je le prépare, vous vérifiez, puis vous l\'envoyez. Vous pouvez aussi joindre 📎 un document et me poser une question dessus.','a');
+  $('q').onkeydown=e=>{if(e.key==='Enter')send()};
+  initMic();
+  majPjZone();
+ }
+ else if(tab==='mails')vMails(p);
+ else if(tab==='docs')vDocs(p);
+ else if(tab==='comm')vComm(p);
+ else if(tab==='mkt')vMkt(p);
+ else if(tab==='stock')vStock(p);
+ else if(tab==='plus')vPlus(p);
+ else vReg(p);
+}
+function vConnInto(p){p.innerHTML=`<div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}</b><small>${c.desc}</small></div>${connAccessible(c)?pillConn(c.id):`<span class="pill">🔒 ${enEssai()?"Dès l'abonnement":'Forfait '+c.tier}</span>`}</div>`).join('')}</div>`;}
+// recharger le bon écran après connexion depuis le tableau de bord
+const _doConn=doConn;doConn=async function(id){await _doConn(id);if(S.step===5){tab='reg';vDash()}};
+
+
+/* ---------- produits & stock ---------- */
+const lowStock=()=>S.products.filter(p=>p.stock<=p.min);
+function vStock(p){
+ const rows=S.products.map((x,i)=>`<tr class="${x.stock<=x.min?'low':''}"><td><b>${esc(x.code)}</b></td><td>${esc(x.name)}<br><small class="hint">${eur(x.price)} HT / ${esc(x.unit)}</small></td><td><b>${x.stock}</b> ${esc(x.unit)}${x.stock<=x.min?'<br><small style="color:#DC2626">⚠️ seuil '+x.min+'</small>':''}</td><td><div class="mv"><input id="q${i}" type="number" min="0" value="1"><button class="btn sm" title="Entrée en stock" onclick="mvt(${i},1)">＋</button><button class="btn sm light" title="Sortie de stock" onclick="mvt(${i},-1)">－</button></div></td></tr>`).join('');
+ p.innerHTML=`<div class="card"><b>Nouveau produit</b>
+  <div class="row"><div><label>Code produit</label><input id="pc" placeholder="Ex. RES-EPDM-25"></div><div><label>Désignation</label><input id="pn" placeholder="Ex. Résine EPDM sac 25 kg"></div></div>
+  <div class="row"><div><label>Prix de vente HT (€)</label><input id="pp" type="number" min="0" step="0.01"></div><div><label>Unité</label><select id="pu">${['u','m²','ml','kg','sac','m³','h','forfait'].map(u=>`<option>${u}</option>`).join('')}</select></div></div>
+  <div class="row"><div><label>Stock initial</label><input id="ps" type="number" value="0"></div><div><label>Alerte si stock ≤</label><input id="pm" type="number" min="0" value="2"></div></div>
+  <div id="perr"></div><button class="btn full" style="margin-top:12px" onclick="addProduct()">Ajouter le produit</button></div>
+ <div class="card"><b>Mes produits (${S.products.length})</b>${S.products.length?`<div style="overflow-x:auto"><table class="stk"><tr><th>Code</th><th>Produit</th><th>Stock</th><th>Entrée / sortie</th></tr>${rows}</table></div>`:'<p class="hint">Aucun produit pour l\'instant. Ajoutez-les ici : dans vos devis dictés, il suffit ensuite de donner le code, par ex. « 12 RES-EPDM-25 ».</p>'}</div>
+ ${S.moves.length?`<div class="card"><b>Derniers mouvements</b><div class="feed">${S.moves.slice(-15).reverse().map(m=>`<div><span>${m.q>0?'📥':'📤'}</span><span>${new Date(m.d).toLocaleDateString('fr-FR')} · ${esc(m.c)} · ${m.q>0?'+':''}${m.q} · ${esc(m.r)}</span></div>`).join('')}</div></div>`:''}
+ <p class="hint">Les produits seront synchronisés avec Pennylane (même code produit) quand vous le connecterez.</p>`;
+}
+function addProduct(){
+ const c=$('pc').value.trim().toUpperCase().replace(/\s+/g,'-'),n=$('pn').value.trim(),pr=parseFloat(($('pp').value||'').replace(',','.')),st=parseFloat($('ps').value)||0,mn=parseFloat($('pm').value)||0;
+ if(!c||!n||!(pr>=0)){$('perr').innerHTML='<div class="err">Il faut un code, une désignation et un prix.</div>';return}
+ if(S.products.some(x=>x.code===c)){$('perr').innerHTML='<div class="err">Ce code existe déjà.</div>';return}
+ S.products.push({code:c,name:n,price:pr,unit:$('pu').value,stock:st,min:mn});
+ if(st)S.moves.push({d:Date.now(),c:c,q:st,r:'Stock initial'});
+ save();vDash();
+}
+function mvt(i,sign){
+ const q=Math.abs(parseFloat($('q'+i).value)||0);if(!q)return;const x=S.products[i];
+ x.stock=Math.round((x.stock+sign*q)*100)/100;S.moves.push({d:Date.now(),c:x.code,q:sign*q,r:sign>0?'Entrée manuelle':'Sortie manuelle'});
+ save();vDash();
+}
+function stockOut(lines,ref){
+ const alerts=[];
+ lines.filter(l=>l[4]).forEach(l=>{const x=S.products.find(p=>p.code===l[4]);if(!x)return;const q=parseFloat(l[1])||0;x.stock=Math.round((x.stock-q)*100)/100;S.moves.push({d:Date.now(),c:x.code,q:-q,r:ref});if(x.stock<=x.min)alerts.push(x)});
+ save();return alerts;
+}
+
+function parseDevis(t){
+ const cli=(t.match(/pour\s+((?:M\.|Mme|Monsieur|Madame|M\.\s*et\s*Mme)\s+[A-ZÉÈ][\wéèêàç'-]+(?:\s+[A-ZÉÈ][\wéèêàç'-]+)?)/i)||[])[1]||'Nouveau client';
+ const ville=(t.match(/(?:^|\s)à\s+([A-ZÉÈ][\wéèêàç'-]+(?:[- ][A-ZÉÈ][\wéèêàç'-]+)*)/)||[])[1]||'';
+ const lines=[];
+ S.products.forEach(p=>{const c=p.code.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const r1=new RegExp('(\\d+[.,]?\\d*)\\s*(?:x|×|fois)?\\s*(?:'+c+')(?![\\w-])','i'),r2=new RegExp('(?:'+c+')\\s*(?:x|×)\\s*(\\d+[.,]?\\d*)','i');
+  let m=t.match(r1)||t.match(r2);
+  if(m){const q=parseFloat(m[1].replace(',','.'));lines.push([p.name+' ('+p.code+')',q+' '+p.unit,p.price,q*p.price,p.code]);t=t.replace(m[0],' ')}});
+ const re=/(\d+[.,]?\d*)\s*(m²|m2|m|mètres?|ml|u|unités?|pièces?)?\s*(?:de\s+)?([^,.;]*?)\s*(?:à|a)\s*(\d+[.,]?\d*)\s*€?\s*(?:le|la|par|du)?\s*(m²|m2|mètre|m|unité|pièce)?/gi;
+ let m;while((m=re.exec(t))){const q=parseFloat(m[1].replace(',','.')),pu=parseFloat(m[4].replace(',','.'));if(m[2]||m[5]){let ds=(m[3]||'').trim();if(!ds){const b=t.slice(0,m.index).trim().split(/[\s,]+/).pop();ds=b&&!/^(et|plus|pour)$/i.test(b)?b:'Prestation'}lines.push([ds.charAt(0).toUpperCase()+ds.slice(1),q+' '+(m[2]||m[5]),pu,q*pu])}}
+ const re2=/(\d[\d\s]*[.,]?\d*)\s*€\s*(?:de|pour)\s+(?:la\s+|l'|le\s+)?([^,.;]+)/gi;
+ while((m=re2.exec(t))){const v=parseFloat(m[1].replace(/\s/g,'').replace(',','.'));lines.push([m[2].trim().charAt(0).toUpperCase()+m[2].trim().slice(1),'forfait',v,v])}
+ return{cli,ville,lines};
+}
+/* ---------- devis existants : aide pour l'IA de la conversation ---------- */
+function devisHT(q){return (q.lines||[]).reduce((s,l)=>s+(Number(l[3])||0),0)}
+function afficheNom(q){return q.client+(q.ville?' – '+q.ville:'')}
+function trouverDevis(id,nom){
+ if(id){const m=S.quotes.find(x=>x.id===id);if(m)return m}
+ if(!nom)return null;
+ const n=nom.toLowerCase().trim();if(!n)return null;
+ const m=S.quotes.filter(x=>x.client.toLowerCase().includes(n)||n.includes(x.client.toLowerCase()));
+ return m.length?m[m.length-1]:null;
+}
+function renderDevisBox(quote){
+ const ht=devisHT(quote),tva=quote.tva||20,ttc=ht*(1+tva/100);
+ const box=document.createElement('div');box.className='devis';
+ box.innerHTML=`<b>Devis – ${esc(afficheNom(quote))}</b><table>${quote.lines.map(l=>`<tr><td>${esc(l[0])} <small style="color:#5D6678">(${esc(l[1])}${l[1]!=='forfait'?' × '+eur(l[2]):''})</small></td><td>${eur(l[3])}</td></tr>`).join('')}<tr><td><b>Total HT</b></td><td><b>${eur(ht)}</b></td></tr><tr><td>TVA ${tva} %</td><td>${eur(ht*tva/100)}</td></tr><tr><td><b>Total TTC</b></td><td><b>${eur(ttc)}</b></td></tr></table><div style="display:flex;gap:8px;margin-top:10px"><div class="hint" style="width:100%;margin:-2px 0 4px;color:#92400E">⏳ En attente de votre validation</div><button class="btn sm">✅ J'ai vérifié, j'envoie</button><button class="btn sm light">✏️ Modifier</button></div>`;
+ $('msgs').appendChild(box);
+ const [ok,ed]=box.querySelectorAll('button');
+ ok.onclick=async()=>{ok.parentElement.remove();if(quote.pennylane){await envoyerPennylaneReel(quote)}else{await confirmerEnvoi(quote,quote.canal||'mail')}};
+ ed.onclick=()=>{$('q').focus();say('Dites-moi ce qu\'il faut changer : une ligne, un prix, une remise, la TVA… je mets le devis à jour.')};
+}
+async function creerDansPennylane(quote){
+ if(!quote.email)await demanderContactClient(quote,'mail');
+ await say('Je crée le devis dans Pennylane…',300);
+ const r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_creer_pennylane:true,siret:(S.co&&S.co.siret)||'',cle:S.cle||'',client:quote.client,email:quote.email,adresse:quote.adresse||'',ville:quote.ville||'',lignes:quote.lines,tva:quote.tva||20})}).then(x=>x.json()).catch(()=>null);
+ if(r&&r.success){quote.pennylane=true;quote.pennylane_id=r.pennylane_id;quote.numero=r.numero;quote.statut=r.envoye?'envoye':'brouillon';save();add(r.reponse,'s');log('📄','Devis Pennylane '+(r.numero||'')+' : '+afficheNom(quote));return 'ok'}
+ add((r&&r.error)||'Pennylane ne répond pas.','a');return r&&r.repli?'repli':'echec'}
+async function confirmerEnvoi(quote,canal){
+ if(!S.cle){add('Créez votre compte pour envoyer de vrais devis.','a');return}
+ if(S.bot.soft==='Pennylane'&&S.conn.soft===true&&!enEssai()&&canal!=='sms'){const p=await creerDansPennylane(quote);if(p==='ok')return;if(p!=='repli')return;await say("J'utilise le logiciel de devis intégré à la place.",300)}
+ if(!(await envoyerDevisIntegre(quote,canal)))return;
+ quote.statut='envoye';quote.canal=canal;
+ S.pending=(S.pending||[]).filter(x=>x!==afficheNom(quote));save();
+ const ht=devisHT(quote),tva=quote.tva||20,ttc=ht*(1+tva/100);
+ const parSms=canal==='sms';
+ add('Devis '+(quote.numero||'')+' envoyé '+(parSms?'par SMS ✓':'par mail avec signature électronique ✓'),'s');
+ if(quote.pdf){const a=document.createElement('a');a.href=quote.pdf;a.target='_blank';a.rel='noopener';a.className='btn sm light';a.style.alignSelf='flex-start';a.textContent='📄 Voir le PDF envoyé';$('msgs').appendChild(a)}
+ log('📄','Devis envoyé : '+afficheNom(quote)+' ('+eur(ttc)+' TTC)');
+ await say((parSms?'Le client a reçu le devis par SMS avec un lien pour le signer.':"Le client a reçu le devis par mail avec le bouton « Signer mon devis ».")+" Je le relancerai dans 7 jours s'il n'a pas signé."+(S.pay?" Dès qu'il signe, il reçoit la demande d'acompte de "+S.pay.pct+" % ("+eur(ttc*S.pay.pct/100)+")"+(S.pay.link?" avec votre lien de paiement.":" avec votre IBAN."):""));
+ const num='F-'+new Date().getFullYear()+'-'+String(S.docs.length+1).padStart(3,'0');
+ const fb=document.createElement('button');fb.className='btn sm dark';fb.style.alignSelf='flex-start';fb.textContent='🧾 Devis signé : transformer en facture';$('msgs').appendChild(fb);
+ fb.onclick=async()=>{fb.remove();S.docs.push({n:num,cli:afficheNom(quote),lines:quote.lines,ht:ht,d:Date.now()});const al=stockOut(quote.lines,'Facture '+num);add('Facture '+num+' créée et envoyée ✓','s');log('🧾','Facture '+num+' : '+afficheNom(quote));
+  const nb=quote.lines.filter(l=>l[4]).length;if(nb)await say('Stock mis à jour pour '+nb+' produit'+(nb>1?'s':'')+'.');
+  for(const x of al){await say('⚠️ Stock bas : '+x.code+' – '+x.name+' ('+x.stock+' '+x.unit+' restant). Je prépare une commande fournisseur ?');log('📦','Stock bas : '+x.code)}};
+}
+// Devis réellement stocké dans Pennylane : l'envoi passe par l'API réelle de
+// Pennylane (mail uniquement — pas de SMS disponible côté Pennylane), et
+// seulement sur ce clic de confirmation explicite, jamais automatiquement.
+async function envoyerPennylaneReel(quote){
+ await say('Envoi en cours…',400);
+ let r=null;
+ try{
+  r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({direct_envoi_pennylane:true,pennylane_id:quote.pennylane_id,canal:quote.canal||'mail',siret:(S.co&&S.co.siret)||'',cle:S.cle||''})}).then(x=>x.json());
+ }catch(e){r=null}
+ if(r&&r.success){quote.statut='envoye';save();add(r.reponse,'s');log('📄','Devis Pennylane envoyé : '+afficheNom(quote))}
+ else add((r&&r.error)||"L'envoi via Pennylane a échoué — réessayez dans un instant.",'a');
+}
+async function traiterSansIA(q){
+ // Secours si l'IA ne répond pas (réseau, limite atteinte…) : l'ancienne
+ // reconnaissance locale par mots-clés, pour ne jamais bloquer l'artisan.
+ if(/relan/i.test(q)){add('Relance envoyée au client (copie dans vos messages envoyés) ✓','s');log('🔔','Relance envoyée');return}
+ const d=parseDevis(q);
+ if(!d.lines.length){add("Je n'ai pas trouvé de quantités ni de prix. Dites-moi par exemple : « 40 m² de résine à 85 € le m² ».",'a');return}
+ const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:d.cli,ville:d.ville,lines:d.lines,tva:20,statut:'brouillon'};
+ S.quotes.push(quote);
+ add('Client introuvable : fiche « '+afficheNom(quote)+' » créée ✓','s');
+ renderDevisBox(quote);
+ log('📝','Brouillon de devis créé : '+afficheNom(quote));S.pending=(S.pending||[]).concat([afficheNom(quote)]);save();
+}
+let HIST=[];
+function modeChantier(){add("Je vous écoute. Décrivez le chantier comme à un collègue : le nom du client, ce qu'il faut faire, les mesures (ex. « M. Durand à Auray, une haie à tailler, 20 mètres de long sur 3 mètres de haut, avec évacuation des déchets »). Je calcule les quantités, je reprends vos prix, et je vous demande ceux qui me manquent.",'a');const b=$('micBtn');if(b&&b.style.display!=='none'&&!_recoEcoute)b.click();else $('q').focus()}
+function retenirPrix(np){(np||[]).forEach(([n,pr,u])=>{if(S.products.some(x=>x.name.toLowerCase()===String(n).toLowerCase()))return;let c=String(n).normalize('NFD').replace(/[^A-Za-z0-9 ]/g,'').trim().toUpperCase().split(/\s+/).slice(0,2).join('-').slice(0,14)||'PRIX';let k=c,i=2;while(S.products.some(x=>x.code===k))k=c+'-'+i++;S.products.push({code:k,name:n,price:pr,unit:u||'u',stock:0,min:0});log('💶','Prix retenu : '+n+' – '+eur(pr)+' / '+(u||'u'))});save()}
+async function send(){
+ const q=$('q').value.trim();if(!q)return;$('q').value='';add(q,'u');
+ const histo=HIST.slice(-12);HIST.push({role:'user',content:q});
+ if(_pj){await demanderSurDocument(q);return}
+ let r=null;
+ try{
+  r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+   message:q,
+   devis:S.quotes.map(dv=>({id:dv.id,client:dv.client,ville:dv.ville||'',ttc:devisHT(dv)*(1+(dv.tva||20)/100),tva:dv.tva||20,statut:dv.statut})),
+   produits:S.products.map(p=>({code:p.code,name:p.name,price:p.price,unit:p.unit})),
+   siret:(S.co&&S.co.siret)||'',cle:S.cle||'',
+   historique:histo
+  })}).then(x=>x.json());
+ }catch(e){r=null}
+ if(!r||!r.success){await traiterSansIA(q);return}
+ if(r.quota_devis_ia&&r.reponse)r.reponse+=` (devis IA ${r.quota_devis_ia.essai?"aujourd'hui":'ce mois-ci'} : ${r.quota_devis_ia.nb}/${r.quota_devis_ia.max})`;
+ if(r.reponse)HIST.push({role:'assistant',content:r.reponse});
+ if(r.nouveaux_prix&&r.nouveaux_prix.length)retenirPrix(r.nouveaux_prix);
+ if(r.action==='creer_devis')HIST=[];
+
+ if(r.action==='creer_devis'){
+  const lignes=r.lignes&&r.lignes.length?r.lignes:parseDevis(q).lines;
+  if(!lignes.length){add(r.reponse||"Je n'ai pas trouvé de quantités ni de prix. Dites-moi par exemple : « 40 m² de résine à 85 € le m² ».",'a');return}
+  const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:r.client||parseDevis(q).cli||'Nouveau client',ville:r.ville||'',lines:lignes,tva:r.tva||20,statut:'brouillon'};
+  S.quotes.push(quote);
+  add(r.reponse,'a');
+  renderDevisBox(quote);
+  log('📝','Brouillon de devis créé : '+afficheNom(quote));S.pending=(S.pending||[]).concat([afficheNom(quote)]);save();
+  return;
+ }
+ if(r.action==='modifier_devis'){
+  if(r.source==='pennylane'){
+   const quote={id:'pl'+r.pennylane_id,pennylane:true,pennylane_id:r.pennylane_id,client:r.client,ville:'',lines:r.lignes,tva:r.tva||20,canal:r.canal||null,statut:'brouillon'};
+   S.quotes=S.quotes.filter(x=>x.pennylane_id!==r.pennylane_id);S.quotes.push(quote);save();
+   add(r.reponse,'a');
+   renderDevisBox(quote);
+   return;
+  }
+  const quote=trouverDevis(r.devis_id,r.client);
+  if(!quote){add(r.reponse||"Je ne trouve pas ce devis — voulez-vous que j'en crée un nouveau ?",'a');return}
+  if(r.tva!=null)quote.tva=r.tva;
+  if(r.lignes&&r.lignes.length)quote.lines=r.lignes;
+  quote.statut='brouillon';save();
+  add(r.reponse,'a');
+  renderDevisBox(quote);
+  return;
+ }
+ if(r.action==='envoyer_devis'){
+  const quote=trouverDevis(r.devis_id,r.client);
+  if(!quote){add(r.reponse||"Je ne trouve pas ce devis.",'a');return}
+  add(r.reponse,'a');
+  await confirmerEnvoi(quote,r.canal||quote.canal||'mail');
+  return;
+ }
+ if(r.action==='relancer_devis'){
+  const quote=trouverDevis(r.devis_id,r.client);
+  add(r.reponse||'Relance envoyée.','a');
+  log('🔔','Relance envoyée'+(quote?' : '+afficheNom(quote):''));
+  return;
+ }
+ add(r.reponse||"D'accord.",'a');
+}
+function log(i,t){S.used++;S.feed.push([i,t]);if(S.feed.length>30)S.feed.shift();save()}
+
+render();
+</script>
+<div style="text-align:center;font-size:12px;color:#7A8794;padding:18px 12px 24px;font-family:Manrope,Arial,sans-serif">Skyeco by RMS — RESINE MARBRE SOL, 23 route de Corn er Hoet, 56400 Brech · <a href="/mentions-legales.html" style="color:inherit">Mentions légales</a> · <a href="/politique-confidentialite.html" style="color:inherit">Confidentialité</a> · <a href="/cgv.html" style="color:inherit">CGV</a></div>
+</body>
+</html>

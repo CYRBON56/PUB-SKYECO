@@ -728,6 +728,8 @@ function factuForm(){
  ${ch('assureur','Assureur','MAAF Pro')}${ch('contrat','N° de contrat','123456789')}${ch('zone','Zone géographique couverte','France métropolitaine')}
  <b style="display:block;margin-top:10px">Médiateur de la consommation <small style="font-weight:400">(obligatoire pour les clients particuliers)</small></b>
  ${ch('mediateur_nom','Nom du médiateur','CM2C','votre fédération ou votre assureur vous l\'indique')}${ch('mediateur_site','Site du médiateur','www.cm2c.net')}
+ <b style="display:block;margin-top:10px">Présentation de vos devis</b>
+ <div class="tiers" style="grid-template-columns:1fr 1fr;margin-bottom:8px">${[['simple','📄 Simple','Désignation et prix. Idéal auto-entrepreneur.'],['detaillee','📊 Détaillée','Quantité, prix unitaire, total HT et TTC par ligne.']].map(([v,t,dsc])=>`<label class="tier ${(F.presentation||(F.franchise?'simple':'detaillee'))===v?'on':''}" style="cursor:pointer"><input type="radio" name="f_pres" value="${v}" ${(F.presentation||(F.franchise?'simple':'detaillee'))===v?'checked':''} style="display:none" onchange="document.querySelectorAll('[name=f_pres]').forEach(r=>r.parentElement.classList.toggle('on',r.checked))"><b>${t}</b><br><small>${dsc}</small></label>`).join('')}</div>
  <b style="display:block;margin-top:10px">Vos conditions</b>
  ${ch('validite','Durée de validité du devis (jours)','30')}${ch('acompte','Acompte à la signature (%)','30','0 si aucun')}
  ${ch('paiement','Conditions de paiement','Solde à réception de facture, par virement')}
@@ -736,7 +738,7 @@ function factuForm(){
  <label class="chk" style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" id="f_devis_payant" style="width:auto" ${F.devis_payant?'checked':''}> Mes devis sont payants</label>
  ${S.cle?`<button class="btn sm light" type="button" onclick="factuApercu(this)">👁️ Voir un exemple de devis</button>`:''}
  <p class="hint">Mentions ajoutées automatiquement : pénalités de retard, indemnité de 40 € (clients pros), droit de rétractation de 14 jours (contrat à domicile), « Bon pour accord » et signature électronique.</p><div id="fErr"></div>`}
-function factuLire(){const F=Object.assign({},S.factu||{});['raison','forme','capital','adresse','siret','rcs','tva_intra','tel','email','assureur','contrat','zone','mediateur_nom','mediateur_site','validite','acompte','paiement','debut_travaux','mentions_libres'].forEach(k=>{const e=$('f_'+k);if(e)F[k]=e.value.trim()});F.franchise=!!($('f_franchise')&&$('f_franchise').checked);F.devis_payant=!!($('f_devis_payant')&&$('f_devis_payant').checked);S.factu=F;save();return factuManquants(F)}
+function factuLire(){const F=Object.assign({},S.factu||{});['raison','forme','capital','adresse','siret','rcs','tva_intra','tel','email','assureur','contrat','zone','mediateur_nom','mediateur_site','validite','acompte','paiement','debut_travaux','mentions_libres'].forEach(k=>{const e=$('f_'+k);if(e)F[k]=e.value.trim()});F.franchise=!!($('f_franchise')&&$('f_franchise').checked);F.devis_payant=!!($('f_devis_payant')&&$('f_devis_payant').checked);{const pr=document.querySelector('[name=f_pres]:checked');if(pr)F.presentation=pr.value}S.factu=F;save();return factuManquants(F)}
 function factuLogo(inp){const fi=inp.files&&inp.files[0];if(!fi)return;const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,400/im.width,160/im.height),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);S.factu=Object.assign({},S.factu||{},{logo:c.toDataURL('image/jpeg',0.85)});save();$('f_logoPrev').innerHTML=`<img src="${S.factu.logo}" style="max-height:50px">`};im.src=rd.result};rd.readAsDataURL(fi)}
 async function factuApercu(b){factuLire();b.disabled=true;await syncEtat(true);const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'apercu',cle:S.cle})}).catch(()=>null);b.disabled=false;if(!r||!r.ok){$('fErr').innerHTML='<div class="err">Aperçu impossible pour le moment.</div>';return}const u=URL.createObjectURL(await r.blob());window.open(u,'_blank')}
 /* Envoi réel d'un devis par le logiciel intégré (api/map-devis) */
@@ -748,7 +750,7 @@ async function envoyerDevisIntegre(quote,canal){
  if(man.length){add("Avant d'envoyer un vrai devis, il me manque sur vos devis : "+man.join(', ')+'. Complétez « Devis et factures » dans vos connexions.','a');return false}
  if(canal==='sms'?!quote.telephone:!quote.email)await demanderContactClient(quote,canal);
  await syncEtat(true);
- const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'envoyer',cle:S.cle,canal,devis:{client:quote.client,email:quote.email||'',telephone:quote.telephone||'',adresse:quote.adresse||'',ville:quote.adresse?'':(quote.ville||''),lignes:quote.lines,tva:tvaDevis(quote)}})}).then(x=>x.json()).catch(()=>null);
+ const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'envoyer',cle:S.cle,canal,devis:{client:quote.client,email:quote.email||'',telephone:quote.telephone||'',adresse:quote.adresse||'',ville:quote.adresse?'':(quote.ville||''),lignes:quote.lines,tva:tvaDevis(quote),objet:quote.objet||''}})}).then(x=>x.json()).catch(()=>null);
  if(!r||!r.ok){add((r&&r.erreur)||"L'envoi a échoué, réessayez dans un instant.",'a');return false}
  quote.numero=r.numero;quote.lien=r.lien;quote.pdf=r.pdf;save();return true}
 /* Secrétaire téléphonique : numéro pris dans la réserve Skyeco (api/map-numero) */
@@ -1265,7 +1267,7 @@ function trouverDevis(id,nom){
 function renderDevisBox(quote){
  const ht=devisHT(quote),tva=tvaDevis(quote),ttc=ht*(1+tva/100);
  const box=document.createElement('div');box.className='devis';
- box.innerHTML=`<b>Devis – ${esc(afficheNom(quote))}</b><table>${quote.lines.map(l=>`<tr><td>${esc(l[0])} <small style="color:#5D6678">(${esc(l[1])}${l[1]!=='forfait'?' × '+eur(l[2]):''})</small></td><td>${eur(l[3])}</td></tr>`).join('')}${estFranchise()?`<tr><td><b>Total à payer</b><br><small style="color:#5D6678">TVA non applicable, art. 293 B du CGI</small></td><td><b>${eur(ht)}</b></td></tr>`:`<tr><td><b>Total HT</b></td><td><b>${eur(ht)}</b></td></tr><tr><td>TVA ${String(tva).replace('.',',')} %</td><td>${eur(ht*tva/100)}</td></tr><tr><td><b>Total TTC</b></td><td><b>${eur(ttc)}</b></td></tr>`}</table><div style="display:flex;gap:8px;margin-top:10px"><div class="hint" style="width:100%;margin:-2px 0 4px;color:#92400E">⏳ En attente de votre validation</div><button class="btn sm">✅ J'ai vérifié, j'envoie</button><button class="btn sm light">✏️ Modifier</button></div>`;
+ box.innerHTML=`<b>Devis – ${esc(afficheNom(quote))}</b>${quote.objet?`<div class="hint">Objet : ${esc(quote.objet)}</div>`:''}<table>${quote.lines.map(l=>`<tr><td>${esc(l[0])} <small style="color:#5D6678">(${esc(l[1])}${l[1]!=='forfait'?' × '+eur(l[2]):''})</small></td><td>${eur(l[3])}</td></tr>`).join('')}${estFranchise()?`<tr><td><b>Total à payer</b><br><small style="color:#5D6678">TVA non applicable, art. 293 B du CGI</small></td><td><b>${eur(ht)}</b></td></tr>`:`<tr><td><b>Total HT</b></td><td><b>${eur(ht)}</b></td></tr><tr><td>TVA ${String(tva).replace('.',',')} %</td><td>${eur(ht*tva/100)}</td></tr><tr><td><b>Total TTC</b></td><td><b>${eur(ttc)}</b></td></tr>`}</table><div style="display:flex;gap:8px;margin-top:10px"><div class="hint" style="width:100%;margin:-2px 0 4px;color:#92400E">⏳ En attente de votre validation</div><button class="btn sm">✅ J'ai vérifié, j'envoie</button><button class="btn sm light">✏️ Modifier</button></div>`;
  $('msgs').appendChild(box);
  const [ok,ed]=box.querySelectorAll('button');
  ok.onclick=async()=>{ok.parentElement.remove();if(quote.pennylane){await envoyerPennylaneReel(quote)}else{await confirmerEnvoi(quote,quote.canal||'mail')}};
@@ -1346,7 +1348,7 @@ async function send(){
  if(r.action==='creer_devis'){
   const lignes=r.lignes&&r.lignes.length?r.lignes:parseDevis(q).lines;
   if(!lignes.length){add(r.reponse||"Je n'ai pas trouvé de quantités ni de prix. Dites-moi par exemple : « 40 m² de résine à 85 € le m² ».",'a');return}
-  const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:r.client||parseDevis(q).cli||'Nouveau client',ville:r.ville||'',lines:lignes,tva:estFranchise()?0:(r.tva||20),statut:'brouillon'};
+  const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:r.client||parseDevis(q).cli||'Nouveau client',ville:r.ville||'',lines:lignes,tva:estFranchise()?0:(r.tva||20),objet:r.objet||'',statut:'brouillon'};
   S.quotes.push(quote);
   add(r.reponse,'a');
   renderDevisBox(quote);

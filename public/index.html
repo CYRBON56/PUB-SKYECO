@@ -1,171 +1,96 @@
-<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skyeco — Les applis qui font tourner votre entreprise</title>
-<meta name="description" content="Contact Chantier, Skyeco l’assistant pro (secrétaire, commercial et agent marketing IA), chantiers près de chez vous, Google Ads, estimateur de prix : toutes les applis Skyeco pour les artisans et les entreprises, au même endroit.">
-<link rel="canonical" href="https://www.skyeco.fr/">
-<meta property="og:title" content="Skyeco — Les applis qui font tourner votre entreprise">
-<meta property="og:description" content="Choisissez l'appli qui vous fait gagner du temps ou des clients.">
-<meta property="og:url" content="https://www.skyeco.fr/">
-<meta property="og:locale" content="fr_FR">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-:root{--navy:#14304A;--blue:#2C5F8A;--orange:#E8622C;--orange-dark:#C74F20;--paper:#F4F7F9;--line:#DCE4E9;--muted:#5B6268;--text:#27394A;--ok:#2E7D5B;--ok-soft:#DDF0E6}
-*{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--text);font-family:"IBM Plex Sans",system-ui,sans-serif;font-size:17px;line-height:1.5}
-a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header{background:var(--navy);color:#fff}
-.top{display:flex;align-items:center;justify-content:space-between;padding:18px 0}
-.logo{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:30px;letter-spacing:1px;text-decoration:none}
-.logo span{color:#1FA67A}
-.top a.tel{color:#fff;text-decoration:none;font-weight:600;font-size:15px;opacity:.9}
-.hero{padding:44px 0 64px}
-.hero h1{font-family:"Big Shoulders Display",sans-serif;font-weight:900;font-size:clamp(40px,7vw,68px);line-height:1;margin:0 0 18px;text-transform:uppercase}
-.hero h1 em{font-style:normal;color:var(--orange)}
-.hero p{max-width:620px;font-size:19px;margin:0;color:#D6E1EA}
-main{margin-top:-36px;padding-bottom:40px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:18px}
-.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 24px 22px;display:flex;flex-direction:column;box-shadow:0 2px 10px rgba(20,48,74,.05)}
-.tag{align-self:flex-start;font-size:13px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:4px 10px;border-radius:20px;background:var(--ok-soft);color:var(--ok);margin-bottom:14px}
-.tag.pay{background:#FCE9E0;color:var(--orange-dark)}
-.card h2{font-family:"Big Shoulders Display",sans-serif;font-weight:700;font-size:30px;line-height:1.05;margin:0 0 10px;color:var(--navy)}
-.card p{margin:0 0 14px}
-.card ul{margin:0 0 18px;padding-left:20px;color:var(--muted);font-size:15.5px}
-.card li{margin-bottom:4px}
-.price{margin-top:auto;font-weight:700;color:var(--navy);font-size:16px;padding-top:14px;border-top:1px solid var(--line)}
-.price small{display:block;font-weight:400;color:var(--muted);font-size:14px}
-.btn{display:block;text-align:center;margin-top:16px;background:var(--orange);color:#fff;text-decoration:none;font-weight:700;padding:14px 16px;border-radius:10px}
-.btn:hover{background:var(--orange-dark)}
-.alt{display:block;text-align:center;margin-top:10px;font-size:14.5px;color:var(--blue)}
-.help{margin-top:30px;background:var(--navy);color:#fff;border-radius:14px;padding:28px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
-.help h3{font-family:"Big Shoulders Display",sans-serif;font-size:28px;margin:0 0 4px}
-.help p{margin:0;color:#D6E1EA}
-.help a.btn{margin:0;min-width:240px}
-footer{padding:26px 0 40px;font-size:14px;color:var(--muted)}
-footer a{color:var(--muted);margin-right:16px}
-@media (max-width:520px){.hero{padding:30px 0 56px}.top a.tel{display:none}.grid{grid-template-columns:1fr}}
-.section-title{font-family:"Big Shoulders Display",sans-serif;font-weight:700;font-size:26px;color:var(--navy);margin:34px 0 12px;text-transform:uppercase;letter-spacing:.5px}
-.section-title:first-child{margin-top:0}
-.card.star{border:2px solid var(--orange)}
-.tag.new{background:#FCE9E0;color:var(--orange-dark)}
-.start{background:#fff;border:1px solid var(--line);border-radius:14px;padding:26px 24px;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between}
-.start h2{font-family:"Big Shoulders Display",sans-serif;font-size:30px;margin:0 0 6px;color:var(--navy)}
-.start p{margin:0;max-width:600px}
-.start .btn{margin:0;min-width:240px}
-</style>
-</head>
-<body>
-<header>
-  <div class="wrap">
-    <div class="top">
-      <a class="logo" href="/">Sky<span>eco</span></a>
-      <span style="display:flex;gap:14px;align-items:center"><a href="/admin/" title="Administration Skyeco" style="font-size:13px;opacity:.75;text-decoration:none;color:inherit">⚙️ Administration</a><a class="tel" href="tel:+33645688394">06 45 68 83 94</a></span>
-    </div>
-    <div class="hero">
-      <h1>Les applis qui font<br><em>tourner</em> votre entreprise</h1>
-      <p>Artisans, TPE, jeunes entreprises : chantiers, secrétariat, clients, devis. Chaque appli se teste en démo, vous prenez seulement celles qui vous servent.</p>
-    </div>
-  </div>
-</header>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Administration Skyeco</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,Arial,sans-serif;background:#F3F5F8;color:#14213D}.top{background:#14213D;color:#fff;padding:14px 20px;font-weight:800;display:flex;justify-content:space-between;align-items:center}.in{max-width:1100px;margin:0 auto;padding:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tabs button{border:1px solid #CBD5E1;background:#fff;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer}.tabs button.on{background:#14213D;color:#fff;border-color:#14213D}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;border:1px solid #E3E9EE}.btn{display:inline-block;background:#F5B700;color:#14213D;border:0;border-radius:10px;padding:10px 16px;font-weight:800;cursor:pointer;text-decoration:none}.btn.d{background:#14213D;color:#fff}.btn.l{background:#fff;border:1px solid #CBD5E1}
+.hint{color:#5B6876;font-size:14px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:#E0E7FF;color:#1E3160}
+.code{font-size:28px;font-weight:900;letter-spacing:3px;background:#FFF4CC;border-radius:10px;padding:8px 14px;display:inline-block}video{width:100%;background:#000;border-radius:12px;max-height:78vh}input{padding:10px;border:1px solid #CBD5E1;border-radius:10px;width:320px;max-width:100%}
+.nav{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font-weight:700;cursor:pointer;text-decoration:none;font-size:14px}.nav:hover{background:rgba(255,255,255,.22)}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#DC2626;margin-right:6px;animation:b 1s infinite}@keyframes b{50%{opacity:.3}}</style></head>
+<body><div class="top"><span style="display:flex;gap:8px;align-items:center"><button class="nav" onclick="history.back()" title="Retour">◀ Retour</button><button class="nav" onclick="history.forward()" title="Avancer">Avancer ▶</button><a class="nav" href="/" title="Accueil skyeco.fr">🏠 skyeco.fr</a><span style="margin-left:6px">⚙️ Administration Skyeco</span></span><span style="display:flex;gap:10px;align-items:center"><span id="badge" class="hint" style="color:#C9D1E4"></span><a class="nav" href="/admin/suivi-freelances.html">👥 Suivi freelances</a><a class="nav" href="/admin/standard.html">📞 Standard freelances</a><button class="nav" id="lock" onclick="verrouiller()">🔒 Verrouiller</button></span></div><div class="in" id="app"></div>
+<script>
+const SB='https://wklddwumirkdjkbxvzyj.supabase.co',K='sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO',$=i=>document.getElementById(i);
+const rpc=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+let A=new URLSearchParams(location.search).get('k')||localStorage.getItem('map_admin')||'';if(A){localStorage.setItem('map_admin',A);if(location.search)history.replaceState(null,'',location.pathname)}
+let PIN=sessionStorage.getItem('map_pin')||'',ACT=Date.now();const AUTH=()=>A+':'+PIN;
+let T=(location.hash.slice(1)||'aide'),D=null,pc=null,cur=null,vu=0,dc=null,ctrlOn=false;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fd=x=>x?new Date(x).toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+const crd=c=>c?c.slice(0,4)+' '+c.slice(4,8)+' '+c.slice(8):'';
+async function charger(){if(!A||!PIN||cur)return;const r=await rpc('skyeco_admin',{p_admin:AUTH()});if(r.erreur){verrouiller();return}D=r;
+ const n=(D.aide||[]).length;$('badge').innerHTML=n?`<span class="dot"></span>${n} demande(s) d'aide en direct`:'';if(n>vu&&vu>=0)try{new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play()}catch(e){}vu=n;document.title=(n?'('+n+') ':'')+'Administration Skyeco';vue()}
+function verrouiller(){PIN='';sessionStorage.removeItem('map_pin');D=null;if(pc){try{pc.close()}catch(e){}pc=null;cur=null}vue()}
+async function entrer(){const c=$('pin').value;const r=await rpc('skyeco_admin_entrer',{p_cle:A,p_code:c});
+ if(r.ok){PIN=c;sessionStorage.setItem('map_pin',c);ACT=Date.now();D=null;vue();charger()}else{$('perr').textContent=r.erreur||r.message||'Erreur, réessayez';if(r.erreur==='Clé inconnue'){A='';localStorage.removeItem('map_admin');setTimeout(vue,1200)}}}
+async function ecranCode(){const e=await rpc('skyeco_admin_etat',{p_cle:A});if(!e.cle){A='';localStorage.removeItem('map_admin');return vue()}
+ $('app').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto;text-align:center"><div style="font-size:40px">🔒</div><b style="font-size:18px">${e.code_existe?"Code d'ouverture":"Créez votre code d'ouverture"}</b><p class="hint">${e.code_existe?"Tapez votre code pour ouvrir l'administration.":"Au moins 6 caractères. Il vous sera demandé à chaque ouverture. Ne le donnez à personne."}</p>
+ <div style="position:relative"><input id="pin" type="password" autocomplete="${e.code_existe?'current-password':'new-password'}" style="width:100%;text-align:center;font-size:20px;padding-right:52px" onkeydown="if(event.key==='Enter')entrer()"><button type="button" id="oeil" aria-label="Afficher le code" title="Afficher / masquer" onclick="const i=$('pin'),v=i.type==='password';i.type=v?'text':'password';this.textContent=v?'🙈':'👁️';i.focus()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;cursor:pointer;padding:6px">👁️</button></div><div id="perr" style="color:#B91C1C;margin:8px 0;min-height:18px"></div><button class="btn d" style="width:100%" onclick="entrer()">${e.code_existe?'Ouvrir':'Créer mon code'}</button></div>`;setTimeout(()=>$('pin')&&$('pin').focus(),50)}
+function vue(){
+ $('lock').style.display=A&&PIN?'':'none';
+ if(A&&!PIN){ecranCode();return}
+ if(!A){$('app').innerHTML=`<div class="card"><b>Clé administrateur</b><p class="hint">Collez votre clé (une seule fois sur cet appareil).</p><input id="k"> <button class="btn" onclick="A=$('k').value.trim();localStorage.setItem('map_admin',A);charger()">Entrer</button></div>`;return}
+ if(cur)return;if(!D){$('app').innerHTML='<div class="card hint">Chargement…</div>';return}
+ const tabs=[['aide','🆘 Aide en direct ('+D.aide.length+')'],['rdv','📅 Rendez-vous et rappels ('+(D.rappels.length+D.rdv.length)+')'],['applis','🧰 Applis et clients'],['inscrits','👥 Inscrits Assistant Pro ('+D.comptes.length+')']];
+ let h=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${T===k?'on':''}" onclick="location.hash='${k}'">${l}</button>`).join('')}</div>`;
+ if(T==='aide'){h+=`<div class="card hint">Les clients demandent de l'aide depuis l'appli (bouton « 🆘 Besoin d'aide »). <b>Voir l'écran</b> : rien à installer, vous voyez en direct et pouvez cocher « Prise de contrôle » pour cliquer/écrire à leur place DANS l'application. <b>Prendre la main</b> : pour agir hors de l'application (tout l'ordinateur), ils vous donnent un code Chrome Bureau à distance, avec un petit logiciel à installer une seule fois.</div>`+
+  (D.aide.map(a=>a.type==='controle'?`<div class="card"><div class="row"><div><b>🖱️ ${esc(a.nom)}</b> <span class="pill">${esc(a.app||'')}</span><div class="hint">${fd(a.quand)}${a.tel?' · <a href="tel:'+esc(a.tel)+'">'+esc(a.tel)+'</a>':''} · le code expire 5 min après sa création</div></div><button class="btn l" onclick="finir('${a.id}')">Terminé</button></div>
+   <p style="margin:12px 0 6px">Code d'accès :</p><span class="code">${crd(a.code_crd)}</span> <button class="btn l" onclick="navigator.clipboard.writeText('${a.code_crd}');this.textContent='✓ Copié'">Copier</button>
+   <p><a class="btn d" href="https://remotedesktop.google.com/support/" target="_blank" rel="noopener">🖱️ Prendre la main</a></p><div class="hint">Sur la page qui s'ouvre, rubrique « Donner de l'aide », collez le code puis « Se connecter ». Le client doit cliquer « Partager » de son côté.</div></div>`
+   :`<div class="card row"><div><b>🖥️ ${esc(a.nom)}</b> <span class="pill">${esc(a.app||'')}</span><div class="hint">Partage d'écran (lecture seule) · code ${esc(a.code)} · ${fd(a.quand)}${a.statut==='vu'?' · déjà ouvert':''}</div></div><div style="display:flex;gap:8px"><button class="btn d" ${a.offre?'':'disabled'} onclick="voir('${a.id}')">👀 Voir son écran</button><button class="btn l" onclick="finir('${a.id}')">Terminé</button></div></div>`).join('')||'<div class="card hint">Aucune demande d\'aide en ce moment. Cette page se met à jour toute seule et le titre de l\'onglet affiche le nombre de demandes.</div>')}
+ if(T==='rdv'){h+=`<div class="card"><b>📅 Rendez-vous à venir</b>${D.rdv.map(r=>`<div style="padding:8px 0;border-bottom:1px solid #EEF1F4"><b>${fd(r.quand)}</b> · ${esc(r.nom)} ${r.tel?'· <a href="tel:'+esc(r.tel)+'">'+esc(r.tel)+'</a>':''} <span class="pill">${esc(r.type||'rendez-vous')}</span><div class="hint">${esc(r.msg||'')}</div></div>`).join('')||'<div class="hint">Aucun.</div>'}</div>
+  <div class="card"><b>📞 Demandes de rappel et d'installation (60 jours)</b>${D.rappels.map(r=>`<div style="padding:8px 0;border-bottom:1px solid #EEF1F4"><div class="row"><span><b>${esc(r.nom)}</b> ${r.tel?'· <a href="tel:'+esc(r.tel)+'">'+esc(r.tel)+'</a>':''} <span class="pill">${esc(r.app)}</span></span><span class="hint">${fd(r.quand)}</span></div><div class="hint">${esc(r.quoi||'')}${r.msg?' · '+esc(r.msg):''}${r.statut?' · '+esc(r.statut):''}</div></div>`).join('')||'<div class="hint">Aucune.</div>'}</div>`}
+ if(T==='inscrits'){h+=comptesHTML()}
+ if(T==='applis'){const L=[['Skyeco l’assistant pro','/mon-assistant-pro/','Page de présentation'],['Skyeco l’assistant pro – inscription / appli','/mon-assistant-pro/inscription/','L\'appli des clients'],['Contact Chantier','/contact-chantier/','Appli de suivi de chantier'],['Accueil Skyeco','/','skyeco.fr']];
+  h+=`<div class="card"><b>🧰 Vos applis</b>${L.map(l=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #EEF1F4"><span><b>${l[0]}</b><div class="hint">${l[2]}</div></span><a class="btn l" href="${l[1]}" target="_blank">Ouvrir</a></div>`).join('')}</div>
+  ${comptesHTML()}`}
+ $('app').innerHTML=h}
+async function finir(id){await rpc('skyeco_aide_fin',{p_admin:AUTH(),p_id:id});charger()}
+function dcEnvoyer(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o))}
+function ctrlBasc(c){ctrlOn=c.checked;const v=$('v');if(v)v.style.cursor=ctrlOn?'crosshair':'default'}
+function ctrlTexte(){const i=$('txtEnv');if(!i||!i.value)return;dcEnvoyer({t:'texte',v:i.value});i.value=''}
+function ctrlTouche(k){dcEnvoyer({t:'touche',k})}
+async function voir(id){const l=await rpc('map_ecran_liste',{p_admin:AUTH()});const s=l.find(x=>x.id===id);if(!s||!s.offre)return alert("Le partage n'est plus disponible.");cur=s;dc=null;ctrlOn=false;history.pushState(null,'','#ecran');
+ $('app').innerHTML=`<div class="card row"><div><b>Écran de ${esc(s.nom)}</b><div class="hint" id="st">Connexion…</div></div><button class="btn" onclick="arreter()">Terminer</button></div>
+ <video id="v" autoplay playsinline muted></video>
+ <div class="card"><label><input type="checkbox" id="ctrlChk" onchange="ctrlBasc(this)"> 🖱️ Activer la prise de contrôle dans l'application (un clic sur l'écran ci-dessus cliquera chez l'artisan)</label>
+ <div id="ctrlSt" class="hint" style="margin-top:4px">Le canal de contrôle n'est pas encore prêt — ça arrive quelques secondes après la connexion.</div>
+ <div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><input id="txtEnv" placeholder="Texte à écrire dans le champ actif de l'artisan" style="flex:1;min-width:220px">
+ <button class="btn l" onclick="ctrlTexte()">Écrire</button><button class="btn l" onclick="ctrlTouche('Entree')">⏎ Entrée</button><button class="btn l" onclick="ctrlTouche('Effacer')">⌫ Effacer</button><button class="btn l" onclick="ctrlTouche('Tab')">↹ Tab suivant</button></div></div>`;
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ pc.ontrack=e=>{$('v').srcObject=e.streams[0];$('st').textContent='En direct'};
+ pc.ondatachannel=e=>{dc=e.channel;dc.onopen=()=>{const t=$('ctrlSt');if(t)t.textContent="Prêt : cochez la case ci-dessus pour cliquer, écrire ou appuyer sur une touche à la place de l'artisan, dans l'application."}};
+ pc.onconnectionstatechange=()=>{if(['failed','disconnected'].includes(pc.connectionState))$('st').textContent='Connexion perdue. Demandez au client de relancer le partage.'};
+ await pc.setRemoteDescription({type:'offer',sdp:s.offre});await pc.setLocalDescription(await pc.createAnswer());
+ await new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')r()};setTimeout(r,4000)});
+ await rpc('map_ecran_repondre',{p_admin:AUTH(),p_id:id,p_sdp:pc.localDescription.sdp});
+ $('v').addEventListener('click',e=>{if(!ctrlOn)return;const r=e.target.getBoundingClientRect();dcEnvoyer({t:'clic',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
+ $('v').addEventListener('wheel',e=>{if(!ctrlOn)return;e.preventDefault();dcEnvoyer({t:'defiler',dy:e.deltaY})},{passive:false})}
+async function arreter(){const c=cur;cur=null;dc=null;ctrlOn=false;if(c)await rpc('map_ecran_admin_fin',{p_admin:AUTH(),p_id:c.id});if(pc)pc.close();pc=null;if(location.hash==='#ecran')history.replaceState(null,'','#aide');T='aide';charger()}
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'aide';if(cur&&t!=='ecran'){arreter();}T=['aide','rdv','applis','inscrits'].includes(t)?t:'aide';vue()});
+['click','keydown','mousemove','touchstart'].forEach(ev=>addEventListener(ev,()=>ACT=Date.now(),{passive:true}));
+setInterval(()=>{if(PIN&&!cur&&Date.now()-ACT>30*60*1000)verrouiller()},30000);
+vue();charger();setInterval(charger,5000);
 
-<main class="wrap">
-
-  <h2 class="section-title">Gérer et gagner du temps</h2>
-  <div class="grid">
-    <article class="card star">
-      <span class="tag ">3 mois offerts</span>
-      <h2>Contact Chantier</h2>
-      <p>Le suivi de chantier partagé : photos, problèmes, plans et discussions de tous les intervenants, au même endroit.</p>
-      <ul><li>Pour l'architecte, le maître d'œuvre ou l'artisan qui pilote</li><li>Équipes et client final invités en un lien</li><li>Appli sur téléphone, rien à installer</li></ul>
-      <div class="price">Dès 39 € HT/mois<small>Sans engagement · mise en place clé en main en option : 149 € HT</small></div>
-      <a class="btn" href="/contact-chantier/">Voir Contact Chantier</a>
-      <a class="alt" href="/contact-chantier/demo.html">Voir la démo en vidéo</a>
-    </article>
-    <article class="card star">
-      <span class="tag ">7 jours gratuits</span>
-      <h2>Skyeco l’assistant pro</h2>
-      <p>Un seul assistant IA, trois métiers : votre secrétaire, votre commercial et votre agent marketing, disponibles 24h/24.</p>
-      <ul><li><strong>Secrétaire</strong> : répond au téléphone, fait vos devis et factures à la voix, trie vos mails</li><li><strong>Commercial</strong> : répond aux demandes et relance vos clients</li><li><strong>Agent marketing</strong> : gère vos réseaux sociaux, vos avis Google et vos pubs</li></ul>
-      <div class="price">Dès 89 € HT/mois<small>7 jours d'essai gratuit · mise en place clé en main en option : 290 € HT, déduits de l'abonnement si vous continuez</small></div>
-      <a class="btn" href="/mon-assistant-pro/">Voir la démo</a>
-    </article>
-  </div>
-
-  <h2 class="section-title">Trouver des clients</h2>
-  <div class="grid">
-    <article class="card ">
-      <span class="tag ">Premier chantier offert</span>
-      <h2>Recevoir des chantiers</h2>
-      <p>Des demandes de particuliers près de chez vous, avec la surface, la commune et le budget.</p>
-      <ul><li>Sans abonnement</li><li>Vous ne payez que le chantier que vous prenez</li><li>Tous les métiers du bâtiment</li></ul>
-      <div class="price">19 € à 39 € HT le chantier<small>Le premier est offert</small></div>
-      <a class="btn" href="/chantiers">Voir les chantiers</a>
-    </article>
-    <article class="card ">
-      <span class="tag ">Option de Skyeco l’assistant pro · 30 jours gratuits</span>
-      <h2>Skyeco Ads</h2>
-      <p>Vos annonces Google pilotées pour vous, vos prospects suivis et vos devis signés en ligne.</p>
-      <ul><li>Annonces Google Ads gérées</li><li>Devis avec signature électronique</li><li>Sans engagement, sans carte bancaire</li></ul>
-      <div class="price">39,90 € HT/mois après l'essai<small>+ votre budget pub, dont 30 % pour le pilotage des campagnes</small></div>
-      <a class="btn" href="/skyeco-ads-landing-nationale.html">Démarrer l'essai</a>
-    </article>
-    <article class="card ">
-      <span class="tag pay">Option de Skyeco l’assistant pro</span>
-      <h2>Skyeco Pro</h2>
-      <p>Votre site vitrine et toutes vos demandes clients au même endroit, avec alerte dès qu'un client écrit.</p>
-      <ul><li>Site vitrine à votre nom</li><li>Formulaire de demande personnalisé</li><li>Tableau de bord sur téléphone</li></ul>
-      <div class="price">Dès 390 € de mise en place +&nbsp;39&nbsp;€/mois<small>Rien à installer</small></div>
-      <a class="btn" href="/skyeco-pro-landing.html">Découvrir Skyeco Pro</a>
-      <a class="alt" href="/skyeco-pro-landing-paysagiste.html">Vous êtes paysagiste ? Version dédiée</a>
-    </article>
-  </div>
-
-  <h2 class="section-title">Chiffrer et vendre</h2>
-  <div class="grid">
-    <article class="card ">
-      <span class="tag ">2 jours d'essai gratuit</span>
-      <h2>Estimateur BTP</h2>
-      <p>Le prix du marché de 300 postes de travaux, sur votre téléphone, avant de chiffrer.</p>
-      <ul><li>Prix repères ajustés à votre secteur</li><li>Utilisable directement chez le client</li><li>Sans carte bancaire pour l'essai</li></ul>
-      <div class="price">29,90 € HT, achat unique<small>Pas d'abonnement</small></div>
-      <a class="btn" href="/estimateur-btp-demo.html">Essayer l'estimateur</a>
-    </article>
-    <article class="card ">
-      <span class="tag pay">Téléchargement immédiat</span>
-      <h2>Kit Pro Artisan</h2>
-      <p>Un modèle de devis conforme aux mentions légales 2026 et des visuels prêts à publier sur vos réseaux.</p>
-      <ul><li>Les mentions obligatoires, sans oubli</li><li>Posts Facebook et Instagram à personnaliser</li><li>À vous pour toujours</li></ul>
-      <div class="price">39 € TTC, paiement unique · Estimateur BTP inclus</div>
-      <a class="btn" href="/kit-pro-artisan-btp.html">Voir le kit</a>
-    </article>
-  </div>
-
-  <h2 class="section-title">Vous démarrez ?</h2>
-  <section class="start">
-    <div>
-      <h2>Qui veut me lancer ?</h2>
-      <p>Vous avez un projet ou une jeune entreprise ? Présentez-le à un jury, on vous aide à faire une vidéo qui donne envie, et une communauté vous aide à le faire connaître. Dépôt et avis du jury gratuits.</p>
-    </div>
-    <a class="btn" href="https://quiveutmelancer.fr/?src=skyeco">Présenter mon projet</a>
-  </section>
-
-  <section class="help">
-    <div>
-      <h3>Vous hésitez ?</h3>
-      <p>Dites-nous votre métier, on vous dit en deux minutes quelle appli vous servira vraiment.</p>
-    </div>
-    <a class="btn" href="mailto:infos@ecosky.fr?subject=Quelle%20appli%20Skyeco%20pour%20moi%20%3F">Nous écrire</a>
-  </section>
-</main>
-
-<footer class="wrap">
-  <p>Skyeco by RMS — RESINE MARBRE SOL, 23 route de Corn er Hoet, 56400 Brech.</p>
-  <p><a href="/prix-travaux.html">Vous êtes un particulier ? Estimez vos travaux</a><a href="/mentions-legales.html">Mentions légales</a><a href="/politique-confidentialite.html">Confidentialité</a><a href="/cgv.html">CGV</a><a href="/admin/">Administration</a></p>
-</footer>
-</body>
-</html>
+let FQ='';
+function statutCompte(c){const now=Date.now();
+ if(c.offert)return['Offert','#DCFCE7','#166534'];
+ if(c.abonnement&&/active|trialing|actif/i.test(c.abonnement))return['Abonné'+(c.forfait?' '+c.forfait:''),'#DCFCE7','#166534'];
+ if(c.abonnement&&/cancel|annul|past_due|unpaid/i.test(c.abonnement))return['Abonnement : '+c.abonnement,'#FEE2E2','#991B1B'];
+ if(c.essai_fin&&new Date(c.essai_fin).getTime()>now)return['Essai jusqu’au '+fd(c.essai_fin),'#FEF3C7','#92400E'];
+ if(c.essai_fin)return['Essai terminé','#E5E7EB','#374151'];
+ return['Inscription commencée','#E0E7FF','#1E3160']}
+function comptesHTML(){const q=FQ.toLowerCase();const L=D.comptes.filter(c=>!q||[c.nom,c.siret,c.email,c.forfait].join(' ').toLowerCase().includes(q));
+ const nAb=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Abonné')).length,nEs=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Essai jusqu')).length;
+ return `<div class="card"><div class="row"><b>👥 Inscrits Skyeco l’assistant pro — ${D.comptes.length} compte(s) · ${nAb} abonné(s) · ${nEs} en essai</b>
+ <input id="fq" placeholder="Rechercher (nom, SIRET, mail…)" value="${esc(FQ)}" oninput="FQ=this.value;vue();const i=$('fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div></div>`+
+ (L.length?L.map(c=>{const st=statutCompte(c);return `<div class="card"><div class="row"><span><b style="font-size:17px">${esc(c.nom||'(sans nom)')}</b>
+ <span class="pill" style="background:${st[1]};color:${st[2]};margin-left:6px">${esc(st[0])}</span>${c.test_freelance?' <span class="pill">Compte test freelance</span>':''}
+ <div class="hint">SIRET ${esc(c.siret)}${c.email?` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div>
+ <div class="hint">Inscrit le ${fd(c.cree)}${c.maj?' · dernière activité '+fd(c.maj):''}${c.numero?' · n° secrétaire '+esc(c.numero):''} · ${c.devis_mois} devis IA ce mois${c.freelance?' · apporté par '+esc(c.freelance):''}${c.mise_en_service?' · mise en service payée':''}</div></span>
+ <button class="btn l" style="color:#B91C1C;border-color:#FCA5A5" onclick="supprimerCompte('${esc(c.siret)}')">🗑️ Supprimer</button></div></div>`}).join(''):'<div class="card hint">Aucun inscrit'+(q?' pour cette recherche':'')+'.</div>')}
+async function supprimerCompte(siret){const c=D.comptes.find(x=>x.siret===siret);if(!c)return;
+ let m='Supprimer définitivement le compte « '+(c.nom||siret)+' » (SIRET '+siret+') ?\n\nSes devis, mails, appels et connexions seront effacés, et son numéro de secrétaire sera remis dans la réserve.';
+ if(c.stripe)m+='\n\n⚠️ Ce compte a un abonnement Stripe : pensez à l’annuler aussi dans Stripe, sinon il continuera d’être prélevé.';
+ if(!confirm(m))return;
+ const r=await rpc('skyeco_admin_supprimer_compte',{p_admin:AUTH(),p_siret:siret});
+ if(r&&r.ok){D.comptes=D.comptes.filter(x=>x.siret!==siret);vue();charger()}else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
+</script></body></html>

@@ -29,7 +29,7 @@ function vue(){
  if(A&&!PIN){ecranCode();return}
  if(!A){$('app').innerHTML=`<div class="card"><b>Clé administrateur</b><p class="hint">Collez votre clé (une seule fois sur cet appareil).</p><input id="k"> <button class="btn" onclick="A=$('k').value.trim();localStorage.setItem('map_admin',A);charger()">Entrer</button></div>`;return}
  if(cur)return;if(!D){$('app').innerHTML='<div class="card hint">Chargement…</div>';return}
- const tabs=[['aide','🆘 Aide en direct ('+D.aide.length+')'],['rdv','📅 Rendez-vous et rappels ('+(D.rappels.length+D.rdv.length)+')'],['applis','🧰 Applis et clients']];
+ const tabs=[['aide','🆘 Aide en direct ('+D.aide.length+')'],['rdv','📅 Rendez-vous et rappels ('+(D.rappels.length+D.rdv.length)+')'],['applis','🧰 Applis et clients'],['inscrits','👥 Inscrits Assistant Pro ('+D.comptes.length+')']];
  let h=`<div class="tabs">${tabs.map(([k,l])=>`<button class="${T===k?'on':''}" onclick="location.hash='${k}'">${l}</button>`).join('')}</div>`;
  if(T==='aide'){h+=`<div class="card hint">Les clients demandent de l'aide depuis l'appli (bouton « 🆘 Besoin d'aide »). <b>Voir l'écran</b> : rien à installer, vous voyez en direct et pouvez cocher « Prise de contrôle » pour cliquer/écrire à leur place DANS l'application. <b>Prendre la main</b> : pour agir hors de l'application (tout l'ordinateur), ils vous donnent un code Chrome Bureau à distance, avec un petit logiciel à installer une seule fois.</div>`+
   (D.aide.map(a=>a.type==='controle'?`<div class="card"><div class="row"><div><b>🖱️ ${esc(a.nom)}</b> <span class="pill">${esc(a.app||'')}</span><div class="hint">${fd(a.quand)}${a.tel?' · <a href="tel:'+esc(a.tel)+'">'+esc(a.tel)+'</a>':''} · le code expire 5 min après sa création</div></div><button class="btn l" onclick="finir('${a.id}')">Terminé</button></div>
@@ -38,9 +38,10 @@ function vue(){
    :`<div class="card row"><div><b>🖥️ ${esc(a.nom)}</b> <span class="pill">${esc(a.app||'')}</span><div class="hint">Partage d'écran (lecture seule) · code ${esc(a.code)} · ${fd(a.quand)}${a.statut==='vu'?' · déjà ouvert':''}</div></div><div style="display:flex;gap:8px"><button class="btn d" ${a.offre?'':'disabled'} onclick="voir('${a.id}')">👀 Voir son écran</button><button class="btn l" onclick="finir('${a.id}')">Terminé</button></div></div>`).join('')||'<div class="card hint">Aucune demande d\'aide en ce moment. Cette page se met à jour toute seule et le titre de l\'onglet affiche le nombre de demandes.</div>')}
  if(T==='rdv'){h+=`<div class="card"><b>📅 Rendez-vous à venir</b>${D.rdv.map(r=>`<div style="padding:8px 0;border-bottom:1px solid #EEF1F4"><b>${fd(r.quand)}</b> · ${esc(r.nom)} ${r.tel?'· <a href="tel:'+esc(r.tel)+'">'+esc(r.tel)+'</a>':''} <span class="pill">${esc(r.type||'rendez-vous')}</span><div class="hint">${esc(r.msg||'')}</div></div>`).join('')||'<div class="hint">Aucun.</div>'}</div>
   <div class="card"><b>📞 Demandes de rappel et d'installation (60 jours)</b>${D.rappels.map(r=>`<div style="padding:8px 0;border-bottom:1px solid #EEF1F4"><div class="row"><span><b>${esc(r.nom)}</b> ${r.tel?'· <a href="tel:'+esc(r.tel)+'">'+esc(r.tel)+'</a>':''} <span class="pill">${esc(r.app)}</span></span><span class="hint">${fd(r.quand)}</span></div><div class="hint">${esc(r.quoi||'')}${r.msg?' · '+esc(r.msg):''}${r.statut?' · '+esc(r.statut):''}</div></div>`).join('')||'<div class="hint">Aucune.</div>'}</div>`}
+ if(T==='inscrits'){h+=comptesHTML()}
  if(T==='applis'){const L=[['Skyeco l’assistant pro','/mon-assistant-pro/','Page de présentation'],['Skyeco l’assistant pro – inscription / appli','/mon-assistant-pro/inscription/','L\'appli des clients'],['Contact Chantier','/contact-chantier/','Appli de suivi de chantier'],['Accueil Skyeco','/','skyeco.fr']];
   h+=`<div class="card"><b>🧰 Vos applis</b>${L.map(l=>`<div class="row" style="padding:8px 0;border-bottom:1px solid #EEF1F4"><span><b>${l[0]}</b><div class="hint">${l[2]}</div></span><a class="btn l" href="${l[1]}" target="_blank">Ouvrir</a></div>`).join('')}</div>
-  <div class="card"><b>👥 Comptes Skyeco l’assistant pro</b>${D.comptes.map(c=>`<div style="padding:8px 0;border-bottom:1px solid #EEF1F4"><b>${esc(c.nom)}</b><div class="hint">SIRET ${esc(c.siret)} · créé ${fd(c.cree)}</div></div>`).join('')}</div>`}
+  ${comptesHTML()}`}
  $('app').innerHTML=h}
 async function finir(id){await rpc('skyeco_aide_fin',{p_admin:AUTH(),p_id:id});charger()}
 function dcEnvoyer(o){if(dc&&dc.readyState==='open')dc.send(JSON.stringify(o))}
@@ -64,8 +65,32 @@ async function voir(id){const l=await rpc('map_ecran_liste',{p_admin:AUTH()});co
  $('v').addEventListener('click',e=>{if(!ctrlOn)return;const r=e.target.getBoundingClientRect();dcEnvoyer({t:'clic',x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height})});
  $('v').addEventListener('wheel',e=>{if(!ctrlOn)return;e.preventDefault();dcEnvoyer({t:'defiler',dy:e.deltaY})},{passive:false})}
 async function arreter(){const c=cur;cur=null;dc=null;ctrlOn=false;if(c)await rpc('map_ecran_admin_fin',{p_admin:AUTH(),p_id:c.id});if(pc)pc.close();pc=null;if(location.hash==='#ecran')history.replaceState(null,'','#aide');T='aide';charger()}
-window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'aide';if(cur&&t!=='ecran'){arreter();}T=['aide','rdv','applis'].includes(t)?t:'aide';vue()});
+window.addEventListener('hashchange',()=>{const t=location.hash.slice(1)||'aide';if(cur&&t!=='ecran'){arreter();}T=['aide','rdv','applis','inscrits'].includes(t)?t:'aide';vue()});
 ['click','keydown','mousemove','touchstart'].forEach(ev=>addEventListener(ev,()=>ACT=Date.now(),{passive:true}));
 setInterval(()=>{if(PIN&&!cur&&Date.now()-ACT>30*60*1000)verrouiller()},30000);
 vue();charger();setInterval(charger,5000);
+
+let FQ='';
+function statutCompte(c){const now=Date.now();
+ if(c.offert)return['Offert','#DCFCE7','#166534'];
+ if(c.abonnement&&/active|trialing|actif/i.test(c.abonnement))return['Abonné'+(c.forfait?' '+c.forfait:''),'#DCFCE7','#166534'];
+ if(c.abonnement&&/cancel|annul|past_due|unpaid/i.test(c.abonnement))return['Abonnement : '+c.abonnement,'#FEE2E2','#991B1B'];
+ if(c.essai_fin&&new Date(c.essai_fin).getTime()>now)return['Essai jusqu’au '+fd(c.essai_fin),'#FEF3C7','#92400E'];
+ if(c.essai_fin)return['Essai terminé','#E5E7EB','#374151'];
+ return['Inscription commencée','#E0E7FF','#1E3160']}
+function comptesHTML(){const q=FQ.toLowerCase();const L=D.comptes.filter(c=>!q||[c.nom,c.siret,c.email,c.forfait].join(' ').toLowerCase().includes(q));
+ const nAb=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Abonné')).length,nEs=D.comptes.filter(c=>statutCompte(c)[0].startsWith('Essai jusqu')).length;
+ return `<div class="card"><div class="row"><b>👥 Inscrits Skyeco l’assistant pro — ${D.comptes.length} compte(s) · ${nAb} abonné(s) · ${nEs} en essai</b>
+ <input id="fq" placeholder="Rechercher (nom, SIRET, mail…)" value="${esc(FQ)}" oninput="FQ=this.value;vue();const i=$('fq');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div></div>`+
+ (L.length?L.map(c=>{const st=statutCompte(c);return `<div class="card"><div class="row"><span><b style="font-size:17px">${esc(c.nom||'(sans nom)')}</b>
+ <span class="pill" style="background:${st[1]};color:${st[2]};margin-left:6px">${esc(st[0])}</span>${c.test_freelance?' <span class="pill">Compte test freelance</span>':''}
+ <div class="hint">SIRET ${esc(c.siret)}${c.email?` · <a href="mailto:${esc(c.email)}">${esc(c.email)}</a>`:''}</div>
+ <div class="hint">Inscrit le ${fd(c.cree)}${c.maj?' · dernière activité '+fd(c.maj):''}${c.numero?' · n° secrétaire '+esc(c.numero):''} · ${c.devis_mois} devis IA ce mois${c.freelance?' · apporté par '+esc(c.freelance):''}${c.mise_en_service?' · mise en service payée':''}</div></span>
+ <button class="btn l" style="color:#B91C1C;border-color:#FCA5A5" onclick="supprimerCompte('${esc(c.siret)}')">🗑️ Supprimer</button></div></div>`}).join(''):'<div class="card hint">Aucun inscrit'+(q?' pour cette recherche':'')+'.</div>')}
+async function supprimerCompte(siret){const c=D.comptes.find(x=>x.siret===siret);if(!c)return;
+ let m='Supprimer définitivement le compte « '+(c.nom||siret)+' » (SIRET '+siret+') ?\n\nSes devis, mails, appels et connexions seront effacés, et son numéro de secrétaire sera remis dans la réserve.';
+ if(c.stripe)m+='\n\n⚠️ Ce compte a un abonnement Stripe : pensez à l’annuler aussi dans Stripe, sinon il continuera d’être prélevé.';
+ if(!confirm(m))return;
+ const r=await rpc('skyeco_admin_supprimer_compte',{p_admin:AUTH(),p_siret:siret});
+ if(r&&r.ok){D.comptes=D.comptes.filter(x=>x.siret!==siret);vue();charger()}else alert((r&&(r.erreur||r.message))||'Erreur, réessayez')}
 </script></body></html>

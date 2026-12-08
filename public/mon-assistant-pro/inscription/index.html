@@ -796,7 +796,7 @@ const VIDEO=/[?&]video=1/.test(location.search);
 function demoBadge(){return isDemoData()&&!VIDEO?'<p class="hint" style="background:#FEF3C7;color:#92400E;padding:6px 10px;border-radius:8px;margin-bottom:10px">Exemple : vos vrais mails apparaîtront ici une fois la messagerie branchée.</p>':''}
 function stg(i){return `style="animation:pop .35s ease ${(i*0.12).toFixed(2)}s both"`}
 function vJour(p){
- if(D)return vJourR(p);
+ if(dOk())return vJourR(p);
  const pend=(S.pending||[]);
  p.innerHTML=`${demoBadge()}
  <div class="card" style="background:#14213D;color:#fff;border:0" ${stg(0)}><b style="font-size:17px">☀️ Votre synthèse du matin</b><p style="color:#C9D1E4;margin-top:6px;font-size:14px">J'ai lu vos 8 nouveaux mails. 2 urgences, 1 demande de devis, 2 factures fournisseurs récupérées. Voici ce qu'il faut faire aujourd'hui.</p><button class="btn sm" style="margin-top:10px" onclick="smsSynth(this)">📱 Recevoir la synthèse par SMS</button></div>
@@ -825,7 +825,7 @@ function vJour(p){
 }
 function smsSynth(b){b.disabled=true;b.textContent='✓ Synthèse envoyée au '+(S.co.tel||'votre portable');log('📱','Synthèse du matin envoyée par SMS')}
 function vMails(p){
- if(D)return vMailsR(p);
+ if(dOk())return vMailsR(p);
  const R=mr();
  p.innerHTML=`${demoBadge()}<div class="card"><b>Boîte de réception triée par votre secrétaire</b><p class="hint">Chaque mail est lu, classé, et traité quand c'est possible.</p>
  <div class="row" style="margin-top:6px"><div><label>Pubs et newsletters</label><select onchange="setMR('pub',this.value)">${[['archive','Archiver'],['trash','Corbeille'],['none','Ne rien faire']].map(([v,l])=>`<option value="${v}" ${R.pub===v?'selected':''}>${l}</option>`).join('')}</select></div>
@@ -839,7 +839,7 @@ function vMails(p){
  <div class="feed" style="margin-top:6px"><div><span>📰</span><span>Lettre d'info Fournisseur Bois <small class="hint">archivée</small> <button class="btn sm light" style="margin-top:6px" onclick="notPub(this)">Ce n'était pas une pub</button></span></div></div></div>`;
 }
 function vComm(p){
- if(D)return vCommR(p);
+ if(dOk())return vCommR(p);
  const L=(i,a,b,c)=>`<div ${stg(i)}><span>${a}</span><span>${b}${c?` <small class="hint">${c}</small>`:''}</span></div>`;
  p.innerHTML=`${demoBadge()}
  <div class="card" ${stg(0)}><b>Demandes reçues</b><div class="feed">${L(1,'✓','M. Riou : terrasse 35 m²','réponse envoyée en 2 min, visite jeudi')}${L(2,'✓','Mme Allanic : entretien jardin','estimation envoyée')}${L(3,'✓','Appel manqué 06 xx xx xx 12','SMS de réponse envoyé')}</div></div>
@@ -899,6 +899,9 @@ function blocAbonnement(left,T){if(isFree())return'';if(S.testFL)return`<div cla
 (function(){const m=location.search.match(/[?&]ftest=([a-f0-9]{32,})/);if(m){S.ftest=m[1];delete S.ref;try{localStorage.removeItem('map_ref')}catch(e){}save();history.replaceState(null,'',location.pathname)}if(S.ftest||S.testFL)delete S.ref})();
 (function(){const m=location.search.match(/[?&]cle=([a-f0-9]{20,})/);if(m){S.cle=m[1];save();history.replaceState(null,'',location.pathname)}})();
 let D=null,Dload=false;
+/* 08/12/2026 : essai gratuit = page vide, jamais d'exemples (faux mails, faux devis, fausses demandes).
+   Seul le compte offert (RMS) ou une démo vidéo (?video=1) garde les données d'exemple. */
+function dOk(){if(!D&&!isFree()&&!/[?&]video=1/.test(location.search))D={appels:[],demandes:[],devis:[],pub:[],posts:[],docs:[],flux:[],maj:null,t:Date.now(),vide:true};return !!D}
 /* ===== Comptes : connexion par code e-mail, état sauvegardé (15/11/2026) ===== */
 const rpcP=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
 let _syncT=null;
@@ -963,7 +966,7 @@ function vMailsR(p){const m=fx('mails');
  (m.map(x=>`<div class="card" style="padding:14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${lienMail(x)?`<a href="${lienMail(x)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.titre)}</a>`:esc(x.titre)}</b><small class="hint">${fd(x.quand)}</small></div><div style="font-size:14px">${esc(x.detail||'')}</div>${lienMail(x)?`<a href="${lienMail(x)}" target="_blank" rel="noopener" class="hint" style="color:#1E3160">✉️ Ouvrir dans Gmail</a> `:''}${x.statut?`<span class="pill" style="background:#E0E7FF;color:#1E3160;margin-top:6px;display:inline-block">${esc(x.statut)}</span>`:''}</div>`).join('')||'<div class="card hint">L\'assistant n\'a pas encore fait son premier passage. Il lit vos mails toutes les 2 heures.</div>');
 }
 function vDocsR(p){const d=uniq(D.docs);
- p.innerHTML=vrai()+`<div class="card"><b>Dropbox · rangement automatique</b><div class="hint">Factures fournisseurs, devis et documents rangés dans vos dossiers Dropbox (01 à 05 RMS).</div></div>
+ p.innerHTML=vrai()+`<div class="card"><b>Dropbox · rangement automatique</b><div class="hint">Factures fournisseurs, devis et documents rangés dans vos dossiers Dropbox.</div></div>
  <div class="card"><b>Journal : ce que j'ai rangé</b>${d.map(j=>{const pa=(j.path||'').split('/');return`<div style="padding:9px 0;border-bottom:1px solid #E5E7EB"><a href="${dbx(j.path)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><b style="font-size:14px">📄 ${esc(pa.pop())}</b></a><div class="hint">${fd(j.quand)} · <a href="${dbxDir(j.path)}" target="_blank" rel="noopener" style="color:#5B6876">${esc(pa.join(' › ').replace(/^ › /,''))}</a> · ${lienDoc(j)}${j.statut&&j.statut!=='ok'?' · <b style="color:#B91C1C">'+esc(j.statut)+'</b>':''}</div></div>`}).join('')||vide('Rien de rangé pour le moment.')}</div>`;
 }
 function vCommR(p){const dem=D.demandes||[],rel=devisRelance(),dv=D.devis||[],imp=fx('impayes'),pay=fx('paiements');
@@ -1085,7 +1088,7 @@ function vReg(p){
  vConnInto($('regConn'));
 }
 function vDocs(p){
- if(D)return vDocsR(p);
+ if(dOk())return vDocsR(p);
  const prov=S.docs&&S.docs.prov;
  if(!S.conn.docs){p.innerHTML=`<div class="card"><b>Rangez tout automatiquement</b><p class="hint">Connectez votre Dropbox ou votre Google Drive : je classe devis, factures, mails et photos par client, et je note tout dans un journal.</p><button class="btn" onclick="connect('docs')">Connecter mes documents</button></div>`;return}
  const J=[['14/11 · 06:31','Facture F-88412 · Négoce Matériaux Ouest','Fournisseurs › Négoce Matériaux Ouest › Factures','mail'],
@@ -1109,8 +1112,8 @@ function vDash(){
  <div style="text-align:right;margin:-4px 0 8px"><a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
  <div id="pane"></div>`;
  const p=$('pane');
- if(ongletVerrouille(tab)){p.insertAdjacentHTML('beforebegin',`<div class="reco" style="margin:0 0 10px"><b>🔒 Aperçu : cet outil s'active dès l'abonnement</b><div class="hint">Pendant l'essai gratuit, vous profitez de la secrétaire téléphonique et du devis intégré. Voici ce que vous aurez en plus en vous abonnant.</div><button class="btn sm" style="margin-top:8px" onclick="payer(this)">Je m'abonne pour tout débloquer</button></div>`);p.style.cssText='opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none'}
- if(S.cle&&!D)chargerD();
+ if(ongletVerrouille(tab)){p.insertAdjacentHTML('beforebegin',`<div class="reco" style="margin:0 0 10px"><b>🔒 Aperçu : cet outil s'active dès l'abonnement</b><div class="hint">Pendant l'essai gratuit, vous profitez de la secrétaire téléphonique et du devis intégré.</div><button class="btn sm" style="margin-top:8px" onclick="payer(this)">Je m'abonne pour tout débloquer</button></div>`);p.style.cssText='opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none'}
+ if(S.cle&&(!D||D.vide))chargerD();
  if(tab==='mkt'&&D){vMktR(p);return}
  if(tab==='jour')vJour(p);
  else if(tab==='chat'){

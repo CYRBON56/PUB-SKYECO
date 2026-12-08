@@ -96,11 +96,12 @@ async function trouverDevisPennylane(nomClient, token) {
 const REGLES = `Tu es l'assistant IA d'un artisan dans l'application "Skyeco l’assistant pro". L'artisan te parle librement dans un chat pour gérer ses devis. Plus bas te sont donnés le catalogue de produits de l'artisan et la liste des devis déjà existants, créés précédemment dans cette conversation.
 
 Réponds UNIQUEMENT avec un objet JSON strict, sans aucun texte autour, au format exact :
-{"action":"creer_devis|modifier_devis|envoyer_devis|relancer_devis|discussion","devis_id":null,"client":"","ville":"","lignes":[["désignation","quantité et unité ou 'forfait'",0,0]],"tva":20,"canal":null,"nouveaux_prix":[],"reponse":""}
+{"action":"creer_devis|modifier_devis|envoyer_devis|relancer_devis|discussion","devis_id":null,"client":"","ville":"","objet":"","lignes":[["désignation","quantité et unité ou 'forfait'",0,0]],"tva":20,"canal":null,"nouveaux_prix":[],"reponse":""}
 
 Règle 0 — NE JAMAIS DEVINER une information importante : si un élément nécessaire à l'action manque ou est ambigu (quel client exactement — en particulier si plusieurs devis de la liste pourraient correspondre au nom cité —, quel montant, quelle TVA, quel canal d'envoi, quelles lignes modifier, ou toute confirmation avant une action qui modifie ou envoie un devis), choisis action="discussion" et pose UNE question précise et courte dans "reponse" pour obtenir cette information, SANS exécuter d'action ni inventer de valeur. Ne passe à une action concrète (creer_devis, modifier_devis, envoyer_devis, relancer_devis) que lorsque tu as tout ce qu'il te faut pour l'exécuter sans supposer quoi que ce soit. C'est plus important que d'aller vite : mieux vaut une question de plus qu'une hypothèse fausse sur un document commercial réel.
 
 Règles pour choisir l'action (après avoir vérifié qu'aucune clarification n'est nécessaire, cf. Règle 0) :
+Le champ "objet" = l'objet du devis en quelques mots (ex : « Rénovation salle de bains », « Taille de haies et évacuation »), rempli pour creer_devis, vide sinon.
 1. "creer_devis" : l'artisan dicte un NOUVEAU devis avec des quantités et des prix (ex: "40 m² de résine à 85 € le m²", ou en citant un code produit du catalogue). Remplis "lignes" avec chaque poste : [désignation, "quantité unité", prix unitaire HT (ou 0 si forfait), montant total HT de la ligne]. Pour un montant forfaitaire sans quantité, mets "forfait" comme 2e élément et 0 comme prix unitaire. Utilise le prix du catalogue si un produit correspond. Si le nom du client n'est pas cité clairement, ne mets pas "Nouveau client" par défaut : demande-le (Règle 0).
 1 bis. DICTÉE SUR CHANTIER : l'artisan est chez un client et DÉCRIT le travail sans forcément donner les quantités ni les prix (ex : « M. Durand à Auray, une haie à tailler, 20 mètres de long sur 3 mètres de haut, avec évacuation des déchets »). C'est aussi "creer_devis" dès que tu as tout :
    - Calcule toi-même les quantités à partir des mesures et écris le calcul dans la désignation (ex : « Taille de haie sur 2 faces + dessus – 20 ml × 3 m de haut »). Choisis l'unité la plus logique pour le métier (m², mètre linéaire, heure, unité, forfait) ou celle du catalogue.
@@ -288,6 +289,7 @@ export default async function handler(req, res) {
       devis_id: r.devis_id || null,
       client: r.client || '',
       ville: r.ville || '',
+      objet: typeof r.objet === 'string' ? r.objet.slice(0, 200) : '',
       lignes,
       tva: (req.body && req.body.franchise) ? 0 : (typeof r.tva === 'number' ? r.tva : null),
       canal: r.canal === 'sms' ? 'sms' : (r.canal === 'mail' ? 'mail' : null),

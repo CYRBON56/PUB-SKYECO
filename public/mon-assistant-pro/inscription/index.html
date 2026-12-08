@@ -133,6 +133,12 @@ body.dash .card{background:rgba(255,255,255,.93);backdrop-filter:blur(3px)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>h1,h2,h3{font-family:Archivo,Manrope,system-ui,sans-serif}</style>
+<link rel="manifest" href="/mon-assistant-pro/manifest.json">
+<link rel="apple-touch-icon" href="/mon-assistant-pro/apple-touch-icon.png">
+<meta name="theme-color" content="#14213D">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon assistant"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>@media(max-width:560px){#who{display:none}#btnDeco{font-size:0!important;padding:6px 9px!important}#btnDeco::before{content:'⏻';font-size:15px}.top .logo{font-size:15px}}</style>
 </head>
 <body>
 <div class="top"><div class="in"><button id="btnRetour" onclick="retour()" style="margin-right:10px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap">← Retour</button><a class="logo" href="/mon-assistant-pro/" style="color:#fff;text-decoration:none"><span style="display:flex"><svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#F5B700"/><path d="M13 32v4M19 27v14M25 30v8" stroke="#14213D" stroke-width="4" stroke-linecap="round"/><path d="M31 33l7 7 14-17" fill="none" stroke="#14213D" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Skyeco l’assistant pro</a><div class="who" id="who"></div><button id="btnDeco" onclick="deconnexion(this)" style="display:none;margin-left:12px;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;cursor:pointer">⏻ Se déconnecter</button></div><div class="prog" id="prog"></div></div>
@@ -213,13 +219,13 @@ async function lookup(){
   const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+v);const j=await r.json();const e=j.results&&j.results[0];
   if(!e)throw 0;
   const et=(v.length===9?e.siege:(e.matching_etablissements&&e.matching_etablissements[0]))||e.siege||{};
-  $('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';if(v.length===9&&(et.siret||(e.siege&&e.siege.siret)))$('siret').value=et.siret||e.siege.siret;
+  window._nj=e.nature_juridique||'';$('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';if(v.length===9&&(et.siret||(e.siege&&e.siege.siret)))$('siret').value=et.siret||e.siege.siret;
   m.innerHTML='<div class="okmsg">✓ Entreprise trouvée, vérifiez les informations.</div>';
  }catch(err){m.innerHTML='<div class="hint">Recherche automatique indisponible ici : remplissez les champs à la main.</div>'}
 }
 function signup(){
  const g=id=>$(id).value.trim();
- const c={siret:g('siret').replace(/\s/g,''),name:g('name'),addr:g('addr'),ape:g('ape'),size:g('size'),first:g('first'),last:g('last'),tel:g('tel'),mail:g('mail'),cgu:$('cgu').checked};
+ const c={siret:g('siret').replace(/\s/g,''),name:g('name'),addr:g('addr'),ape:g('ape'),size:g('size'),first:g('first'),last:g('last'),tel:g('tel'),mail:g('mail'),cgu:$('cgu').checked,nj:window._nj||(S.co&&S.co.nj)||''};
  const e=[];
  if(!c.name)e.push("le nom de l'entreprise");
  if(!c.first||!c.last)e.push('votre prénom et votre nom');
@@ -634,13 +640,30 @@ function choisirLogo(i){
 /* Logiciel de devis intégré : questionnaire « Mes devis » (logo + mentions légales obligatoires) */
 const FACTU_OBLIG={raison:"le nom de l'entreprise",adresse:"l'adresse",siret:'le SIRET',assureur:"l'assureur décennale",contrat:'le n° de contrat décennale',zone:'la zone couverte par la décennale',mediateur_nom:'le médiateur de la consommation',mediateur_site:'le site du médiateur'};
 function factuManquants(f){const m=Object.entries(FACTU_OBLIG).filter(([k])=>!String(f[k]||'').trim()).map(([,v])=>v);if(!f.franchise&&!String(f.tva_intra||'').trim())m.push('le n° de TVA intracommunautaire (ou « TVA non applicable »)');if(['SARL','EURL','SAS','SASU','SA'].includes(f.forme)&&!String(f.capital||'').trim())m.push('le capital social');return m}
+/* 08/12/2026 : fiche devis pré-remplie depuis l'inscription (SIRET → n° de TVA intracommunautaire, forme juridique) */
+function tvaDepuisSiret(x){const s=String(x||'').replace(/\D/g,'').slice(0,9);if(s.length!==9)return'';const k=(12+3*(parseInt(s,10)%97))%97;return'FR'+String(k).padStart(2,'0')+s}
+function formeDepuisNJ(nj){nj=String(nj||'');if(!nj)return'';if(nj==='1000')return'EI';const m={'5499':'SARL','5498':'EURL','5710':'SAS','5720':'SASU','5599':'SA','5505':'SA','5510':'SA','5485':'SARL','5460':'SARL'};return m[nj]||''}
+/* ---------- Mettre l'appli sur le téléphone (PWA) ---------- */
+let _pwaPrompt=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();_pwaPrompt=e});
+const estInstallee=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('/mon-assistant-pro/sw.js').catch(()=>{})}catch(e){}
+async function installerAppli(){if(_pwaPrompt){_pwaPrompt.prompt();try{await _pwaPrompt.userChoice}catch(e){}_pwaPrompt=null;return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ $('modal').innerHTML=`<h2 style="margin-top:0">📲 Mettre l'appli sur votre téléphone</h2>${ios?`<p><b>Sur iPhone (avec Safari) :</b></p><ol><li>Touchez le bouton <b>Partager</b> (le carré avec une flèche vers le haut ⬆️), en bas de l'écran.</li><li>Faites défiler et touchez <b>« Sur l'écran d'accueil »</b>.</li><li>Touchez <b>Ajouter</b>.</li></ol><p class="hint">Si vous êtes dans une autre appli (Gmail, Facebook…), ouvrez d'abord cette page dans Safari.</p>`:`<p><b>Sur Android (avec Chrome) :</b></p><ol><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Touchez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Confirmez.</li></ol>`}<p>L'icône <b>« Mon assistant »</b> apparaît alors sur votre écran, comme une vraie application.</p><button class="btn" onclick="closeM()">J'ai compris</button>`;
+ $('ov').classList.add('on')}
+function bienvenueHTML(){if(!enEssai()||S.bienvenueOk)return'';const prenom=esc((S.co&&S.co.first)||'');
+ return `<div class="card" style="background:#14213D;color:#fff;border:0"><b style="font-size:19px">👋 Bienvenue${prenom?' '+prenom:''} ! Voici votre tableau de bord</b>
+ <p style="color:#E5E9F2;margin:10px 0 6px">C'est votre espace d'<b>essai gratuit de 7 jours</b>. Pour l'instant, deux choses comptent :</p>
+ <div style="color:#fff;line-height:1.7">📝 <b>Dicter vos devis</b> : vous parlez, je prépare le devis à votre nom, avec votre logo et toutes les mentions obligatoires.<br>📞 <b>Votre secrétaire téléphonique</b> : elle répond à vos clients quand vous êtes sur le chantier.</div>
+ <p style="color:#C9D1E4;font-size:14px;margin:10px 0">Pour faire votre premier devis, commencez par votre <b>fiche entreprise</b> (logo, assurance…) : on a déjà rempli tout ce qu'on connaît (SIRET, adresse, téléphone, n° de TVA). Le branchement de vos autres outils (Pennylane, mails, réseaux…) viendra après l'essai : un conseiller Skyeco vous rappellera pour vous expliquer la suite.</p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="connect('soft')">📝 Remplir ma fiche entreprise</button><button class="btn" onclick="connect('tel')">📞 Activer ma secrétaire</button>${estInstallee()?'':'<button class="btn" onclick="installerAppli()">📲 Mettre l\'appli sur mon téléphone</button>'}<button class="btn" style="background:#fff;color:#14213D" onclick="S.bienvenueOk=true;save();vDash()">C'est parti</button></div></div>`}
 function factuForm(){
- const co=S.co||{},F=Object.assign({raison:co.name||'',adresse:co.addr||'',siret:co.siret||'',tel:co.tel||'',email:co.mail||'',validite:30,acompte:30},S.factu||{});
+ const co=S.co||{},F=Object.assign({raison:co.name||'',adresse:co.addr||'',siret:co.siret||'',tel:co.tel||'',email:co.mail||'',forme:formeDepuisNJ(co.nj),tva_intra:tvaDepuisSiret(co.siret),validite:30,acompte:30},S.factu||{});
  const ch=(k,lab,ph,aide)=>`<label>${lab}${aide?` <small>(${aide})</small>`:''}</label><input id="f_${k}" value="${esc(F[k]??'')}" placeholder="${esc(ph||'')}">`;
  return `<p class="sub">Je fais vos devis moi-même, avec <b>toutes les mentions obligatoires</b> du bâtiment. Remplissez une seule fois : elles s'ajouteront à chaque devis.</p>
  <label>Votre logo <small>(PNG ou JPG : il apparaîtra sur tous vos devis)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
  <div class="reco" style="margin:6px 0 10px"><b>✨ Pas de logo ? Je vous en crée un</b> <small style="color:#5B6476">(inclus dès la formule Starter)</small>
-  <div class="row"><div><label>Votre métier</label><input id="lg_metier" placeholder="Ex. plombier chauffagiste"></div><div><label>Style</label><select id="lg_style"><option>Moderne</option><option>Classique</option><option>Artisanal</option><option>Élégant</option><option>Robuste</option></select></div></div>
+  <div class="row"><div><label>Votre métier</label><input id="lg_metier" value="${esc(S.metier||(S.bot&&S.bot.job)||'')}" placeholder="Ex. plombier chauffagiste"></div><div><label>Style</label><select id="lg_style"><option>Moderne</option><option>Classique</option><option>Artisanal</option><option>Élégant</option><option>Robuste</option></select></div></div>
   <label>Couleurs <small>(facultatif)</small></label><input id="lg_coul" placeholder="Ex. bleu marine et orange">
   <button type="button" class="btn" id="lg_btn" onclick="genLogo(this)" style="margin-top:8px">✨ Créer mon logo</button> <span id="lg_etat" class="hint"></span>
   <div id="lg_choix" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div></div>
@@ -890,7 +913,7 @@ async function payer(b,seulMes){const mes=seulMes||!!($('abMes')&&$('abMes').che
  const r=await fetch('/api/map-abonnement',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(seulMes?{cle:S.cle,seulement_mise_en_service:true}:{cle:S.cle,forfait:S.tier||2,mise_en_service:mes})}).then(x=>x.json()).catch(()=>({}));
  if(r&&r.url){S.mesDemandee=mes;save();location.href=r.url;return}
  b.disabled=false;b.textContent='Réessayer';alert(r&&r.erreur||'Paiement indisponible pour le moment, réessayez.')}
-function blocAbonnement(left,T){if(isFree())return'';if(S.testFL)return`<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>🧪 Compte test freelance</b><p class="hint">Gratuit pendant 30 jours, toutes les fonctions du forfait Premium, sans paiement. Testez-le sur votre propre entreprise pour bien le présenter à vos clients.</p></div>`;
+function blocAbonnement(left,T){if(isFree())return'';if(enEssai()&&left>2)return'';/* essai : on propose l'abonnement seulement les 2 derniers jours */if(S.testFL)return`<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>🧪 Compte test freelance</b><p class="hint">Gratuit pendant 30 jours, toutes les fonctions du forfait Premium, sans paiement. Testez-le sur votre propre entreprise pour bien le présenter à vos clients.</p></div>`;
  if(S.abonne)return S.mes?'':`<div class="card" style="background:#F8FAFC"><b>🔌 Mise en service clé en main</b><p class="hint">On branche pour vous vos mails, votre logiciel de devis et votre téléphonie. 290 € HT, une seule fois.</p><button class="btn sm" onclick="payer(this,true)">Ajouter la mise en service</button></div>`;
  return `<div class="card" style="${left<=0?'background:#FEF2F2;border-color:#FCA5A5':'background:#FFF7ED;border-color:#FDBA74'}"><b>${left<=0?'⏰ Votre essai gratuit est terminé':'💳 Gardez votre assistant après l\'essai'}</b>
  <p class="hint">${left<=0?"Votre assistante est en pause : vos réglages sont gardés 30 jours. Abonnez-vous et elle reprend tout de suite. ":""}Forfait ${T.n} : ${T.p} € HT / mois, sans engagement. Paiement par carte ou prélèvement SEPA.${T.n!=='Starter'?" Les fonctions "+T.n+" s'activent dès l'abonnement.":""}</p>
@@ -1108,8 +1131,9 @@ function vDash(){
  const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=S.essaiFin?new Date(S.essaiFin):new Date(d.getTime()+7*864e5);
  const left=Math.max(0,Math.ceil((end-Date.now())/864e5));
  $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`${S.testFL?'🧪 compte test freelance':'essai gratuit'} : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
+ ${bienvenueHTML()}
  <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()" ${ongletVerrouille(k)?'style="opacity:.55" title="Disponible dès l\'abonnement"':''}>${l}${ongletVerrouille(k)?' 🔒':''}</button>`).join('')}</div>
- <div style="text-align:right;margin:-4px 0 8px"><a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
+ <div style="text-align:right;margin:-4px 0 8px">${estInstallee()?'':`<a href="#" onclick="installerAppli();return false" class="hint" style="color:#1E3160;margin-right:14px">📲 Mettre l'appli sur mon téléphone</a>`}<a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
  <div id="pane"></div>`;
  const p=$('pane');
  if(ongletVerrouille(tab)){p.insertAdjacentHTML('beforebegin',`<div class="reco" style="margin:0 0 10px"><b>🔒 Aperçu : cet outil s'active dès l'abonnement</b><div class="hint">Pendant l'essai gratuit, vous profitez de la secrétaire téléphonique et du devis intégré.</div><button class="btn sm" style="margin-top:8px" onclick="payer(this)">Je m'abonne pour tout débloquer</button></div>`);p.style.cssText='opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none'}

@@ -362,7 +362,7 @@ async function runBot(){
 }
 
 /* Forfait choisi AVANT les connexions : l'artisan sait tout de suite ce qu'il aura et à quel prix */
-const FORFAIT_RESUME={1:'la secrétaire : téléphone, devis à la voix, factures, relances, synthèse des mails',2:'tout le Starter + les réseaux sociaux (Facebook, Instagram, TikTok), les avis Google et les factures d\'achat',3:'tout le Pro + la publicité (Google Ads, Facebook) et la prospection par mail'};
+const FORFAIT_RESUME={1:'la secrétaire : téléphone, devis à la voix, factures, relances, synthèse des mails, création de votre logo',2:'tout le Starter + les réseaux sociaux (Facebook, Instagram, TikTok), les avis Google et les factures d\'achat',3:'tout le Pro + la publicité (Google Ads, Facebook) et la prospection par mail'};
 function forfaitConseille(){const p=S.bot.pain||[];let t=1;if(p.includes('Les réseaux sociaux'))t=2;if(p.includes('Trouver des clients'))t=3;const acts=S.vol.devis*2.2+S.vol.factures*1.4+S.vol.rdv+30;if(t<2&&acts>300*0.8)t=2;if(t<3&&acts>800*0.8)t=3;return t}
 async function choisirForfaitBot(){
  if(isFree()){S.tier=3;save();await say('Votre compte offert comprend toutes les fonctions (forfait Premium) : vous pourrez tout connecter.',600);return}
@@ -589,6 +589,28 @@ const BANK_HINT={
  'Crédit Agricole':"Le Crédit Agricole propose l'encaissement en ligne avec Up2pay : demandez-le à votre conseiller, puis collez votre lien ci-dessous.",
  'Je préfère le virement seul':"Pas de lien : le client recevra seulement votre IBAN pour faire un virement."};
 function bankHint(){const b=$('pBank');if(!b)return;$('pHint').textContent=BANK_HINT[b.value]||"Demandez à votre conseiller sa solution de lien de paiement, ou créez un lien gratuit chez SumUp, Stripe ou PayPal, puis collez-le ci-dessous. Sinon, l'IBAN suffit.";}
+/* Générateur de logo (08/12/2026) : 4 propositions SVG, l'artisan clique pour l'adopter */
+let LOGOS=[];
+async function genLogo(b){
+ const ent=(($('f_raison')||{}).value||(S.co||{}).name||'').trim();
+ if(!ent){$('lg_etat').textContent="Indiquez d'abord le nom de votre entreprise ci-dessous.";return}
+ const n=(S.logosGen||[]).filter(x=>Date.now()-x<864e5).length;if(n>=5){$('lg_etat').textContent='5 créations par jour maximum. Réessayez demain.';return}
+ b.disabled=true;$('lg_etat').textContent='Création de 4 logos en cours… (30 à 60 secondes)';$('lg_choix').innerHTML='';
+ try{const r=await fetch('/api/generer-logo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({entreprise:ent,metier:$('lg_metier').value,style:$('lg_style').value,couleurs:$('lg_coul').value})});
+  const d=await r.json();if(!r.ok||!d.logos)throw new Error(d.erreur||'échec');
+  LOGOS=d.logos;S.logosGen=[...(S.logosGen||[]),Date.now()];save();
+  $('lg_choix').innerHTML=LOGOS.map((v,i)=>`<button type="button" onclick="choisirLogo(${i})" style="background:#fff;border:2px solid #E3E7EE;border-radius:10px;padding:6px;cursor:pointer"><img alt="Logo ${i+1}" style="width:100%;display:block" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(v)}"></button>`).join('');
+  $('lg_etat').textContent='Cliquez sur le logo qui vous plaît. Pas convaincu ? Recliquez sur « Créer mon logo ».'}
+ catch(x){$('lg_etat').textContent='Impossible de créer le logo pour le moment ('+x.message+'). Réessayez.'}
+ b.disabled=false}
+function choisirLogo(i){
+ const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=400;c.height=160;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,400,160);x.drawImage(im,0,0,400,160);
+  S.factu=Object.assign({},S.factu||{},{logo:c.toDataURL('image/jpeg',0.9)});save();
+  $('f_logoPrev').innerHTML=`<img src="${S.factu.logo}" style="max-height:60px">`;
+  [...$('lg_choix').children].forEach((e,j)=>e.style.borderColor=j===i?'#F5B700':'#E3E7EE');
+  $('lg_etat').textContent='✅ Logo adopté : il apparaîtra sur tous vos devis.';try{log('🎨','Logo créé')}catch(e){}};
+ im.onerror=()=>{$('lg_etat').textContent='Ce logo ne s\'affiche pas, choisissez-en un autre.'};
+ im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGOS[i])}
 /* Logiciel de devis intégré : questionnaire « Mes devis » (logo + mentions légales obligatoires) */
 const FACTU_OBLIG={raison:"le nom de l'entreprise",adresse:"l'adresse",siret:'le SIRET',assureur:"l'assureur décennale",contrat:'le n° de contrat décennale',zone:'la zone couverte par la décennale',mediateur_nom:'le médiateur de la consommation',mediateur_site:'le site du médiateur'};
 function factuManquants(f){const m=Object.entries(FACTU_OBLIG).filter(([k])=>!String(f[k]||'').trim()).map(([,v])=>v);if(!f.franchise&&!String(f.tva_intra||'').trim())m.push('le n° de TVA intracommunautaire (ou « TVA non applicable »)');if(['SARL','EURL','SAS','SASU','SA'].includes(f.forme)&&!String(f.capital||'').trim())m.push('le capital social');return m}
@@ -597,6 +619,11 @@ function factuForm(){
  const ch=(k,lab,ph,aide)=>`<label>${lab}${aide?` <small>(${aide})</small>`:''}</label><input id="f_${k}" value="${esc(F[k]??'')}" placeholder="${esc(ph||'')}">`;
  return `<p class="sub">Je fais vos devis moi-même, avec <b>toutes les mentions obligatoires</b> du bâtiment. Remplissez une seule fois : elles s'ajouteront à chaque devis.</p>
  <label>Votre logo <small>(PNG ou JPG : il apparaîtra sur tous vos devis)</small></label><input type="file" id="f_logo" accept="image/png,image/jpeg" onchange="factuLogo(this)"><div id="f_logoPrev" style="margin:6px 0">${F.logo?`<img src="${F.logo}" style="max-height:50px">`:''}</div>
+ <div class="reco" style="margin:6px 0 10px"><b>✨ Pas de logo ? Je vous en crée un</b> <small style="color:#5B6476">(inclus dès la formule Starter)</small>
+  <div class="row"><div><label>Votre métier</label><input id="lg_metier" placeholder="Ex. plombier chauffagiste"></div><div><label>Style</label><select id="lg_style"><option>Moderne</option><option>Classique</option><option>Artisanal</option><option>Élégant</option><option>Robuste</option></select></div></div>
+  <label>Couleurs <small>(facultatif)</small></label><input id="lg_coul" placeholder="Ex. bleu marine et orange">
+  <button type="button" class="btn" id="lg_btn" onclick="genLogo(this)" style="margin-top:8px">✨ Créer mon logo</button> <span id="lg_etat" class="hint"></span>
+  <div id="lg_choix" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:8px"></div></div>
  <b style="display:block;margin-top:10px">Votre entreprise</b>
  ${ch('raison',"Nom de l'entreprise",'Plomberie Riou')}
  <label>Forme juridique</label><select id="f_forme">${['Entreprise individuelle (EI)','Micro-entreprise','EURL','SARL','SASU','SAS','SA'].map(x=>{const v=x.replace(/ \(EI\)/,'').replace('Entreprise individuelle','EI');return`<option value="${v}" ${F.forme===v?'selected':''}>${x}</option>`}).join('')}</select>

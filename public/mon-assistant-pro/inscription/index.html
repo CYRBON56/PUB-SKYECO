@@ -173,7 +173,7 @@ function luhn(s){let sum=0;for(let i=0;i<s.length;i++){let d=+s[s.length-1-i];if
 function vSignup(){
  const c=S.co;
  $('app').innerHTML=loginHTML()+`
- <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit du Starter, tout branché, sans carte bancaire."}</p>
+ <h1>Créez votre assistant</h1><p class="sub">${S.ftest?"🧪 <b>Compte test freelance</b> : 30 jours gratuits, toutes les fonctions (Premium), sans paiement. Inscrivez votre propre entreprise pour l'essayer en vrai.":"2 minutes. 7 jours d'essai gratuit : secrétaire téléphonique et devis intégré, sans carte bancaire."}</p>
  <div class="card">
   <label>SIREN (9 chiffres) ou SIRET (14 chiffres) <small>(facultatif, il remplit le reste pour vous)</small></label>
   <div class="inl"><input id="siret" inputmode="numeric" placeholder="9 ou 14 chiffres" value="${esc(c.siret)}"><button class="btn dark sm" onclick="lookup()">Rechercher</button></div>
@@ -370,17 +370,21 @@ async function choisirForfaitBot(){
  const c=forfaitConseille();
  await say(`Je vous conseille le forfait ${TIERS[c].n} à ${TIERS[c].p} € HT/mois : ${FORFAIT_RESUME[c]}.`,700);
  await say(`Les 3 forfaits :\n• Starter 89 € : ${FORFAIT_RESUME[1]}\n• Pro 159 € : ${FORFAIT_RESUME[2]}\n• Premium 279 € : ${FORFAIT_RESUME[3]}\nLequel choisissez-vous ? (vous pourrez changer à tout moment)`,900);
- if(!(S.ftest||S.testFL))await say("Les 7 jours gratuits se font sur le Starter, avec tout branché : téléphone, mails, agenda, devis. Les fonctions Pro et Premium (réseaux, avis, publicité) demandent des branchements spécifiques : elles s'activent dès votre abonnement. Commencez doucement, vous ajouterez le reste ensuite.",900);
+ if(!(S.ftest||S.testFL))await say("Pendant les 7 jours gratuits, vous avez la secrétaire téléphonique et le devis intégré. Vous voyez aussi tous les autres outils (mails, documents, agenda, réseaux, avis, publicité) : ils restent grisés et s'activent dès votre abonnement.",900);
  const lib=i=>`${TIERS[i].n} – ${TIERS[i].p} €${i===c?' (conseillé)':''}`;
  const r=await ask([1,2,3].map(lib));
  S.tier=[1,2,3].find(i=>r.startsWith(TIERS[i].n))||c;save();
 }
 const NIVEAU={Pro:2,Premium:3};
-/* Essai gratuit (7 jours) = le Starter, tout branché. Les fonctions Pro/Premium demandent des branchements
+/* Essai gratuit (7 jours) = secrétaire + devis intégré (voir ESSAI_CONN). Les fonctions Pro/Premium demandent des branchements
    spécifiques : elles s'activent dès l'abonnement (02/12/2026). */
 function enEssai(){return !isFree()&&!S.abonne&&!S.testFL&&!S.ftest}
 function tierEffectif(){return enEssai()?1:(S.tier||1)}
-function connAccessible(c){return !c.tier||tierEffectif()>=NIVEAU[c.tier]}
+/* 08/12/2026 : pendant l'essai, l'artisan VOIT tout mais n'utilise que la secrétaire téléphonique
+   et le devis intégré (avec la validation des devis par SMS/WhatsApp). Le reste est grisé : dès l'abonnement. */
+const ESSAI_CONN=['tel','soft','sms'],ESSAI_TABS=['jour','chat','plus','reg'];
+function connAccessible(c){if(enEssai())return ESSAI_CONN.includes(c.id);return !c.tier||tierEffectif()>=NIVEAU[c.tier]}
+function ongletVerrouille(k){return enEssai()&&!ESSAI_TABS.includes(k)}
 
 /* ---------- 3. connexions ---------- */
 const CONN=[
@@ -459,6 +463,7 @@ function oauthOuvrir(p){if(!S.cle){toutConnecterPrepare();return}window.open('/a
 async function toutConnecterPrepare(){await creerCompteServeur();if(!S.cle){alert("Je n'arrive pas à créer votre compte pour l'instant. Réessayez dans un instant.");return}vConn()}
 window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||!e.data.map_oauth||!e.data.ok)return;const o=OAUTH.find(x=>x.p===e.data.map_oauth);if(!o)return;S.oauth=S.oauth||{};S.oauth[o.p]=true;o.conn.forEach(c=>S.conn[c]=true);if(o.p==='google')S.docs={prov:'Google Drive'};if(o.p==='dropbox')S.docs={prov:'Dropbox'};save();if(S.step===2)vConn();else if(S.step>=5&&typeof render==='function')render()});
 function toutConnecterHTML(){
+ if(enEssai())return '';
  const t=tierEffectif(),liste=OAUTH.filter(o=>o.tier<=t),fait=o=>S.oauth&&S.oauth[o.p];
  const suivant=liste.find(o=>!fait(o)&&!o.option);
  return `<div class="card" style="background:#EEF2FF;border-color:#C7D2FE"><b>⚡ Tout connecter en 1 minute</b><p class="hint">Ouvrez vos comptes dans ce navigateur (Gmail, Facebook…), puis touchez chaque bouton : un onglet s'ouvre, vous cliquez <b>« Autoriser »</b>, il se referme. Aucun mot de passe à taper.</p>
@@ -467,12 +472,12 @@ function toutConnecterHTML(){
 function changerForfaitConn(){const t=prompt('Quel forfait ? Tapez 1 pour Starter (89 €), 2 pour Pro (159 €), 3 pour Premium (279 €)',String(S.tier||1));const n=parseInt(t);if(n>=1&&n<=3){S.tier=n;save();vConn()}}
 function vConn(){
  const n=CONN.filter(c=>S.conn[c.id]===true).length;
- $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">${enEssai()?"Pendant les 7 jours d'essai, vos devis se font avec le <b>devis intégré</b> : remplissez une fois votre logo et vos mentions obligatoires. Connectez aussi votre messagerie. Le reste peut attendre.":"Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard."}</p>
+ $('app').innerHTML=`<h1>Connectez vos outils</h1><p class="sub">${enEssai()?"Pendant les 7 jours d'essai gratuit, vous profitez de <b>la secrétaire téléphonique</b> et du <b>devis intégré</b> : remplissez une fois votre logo et vos mentions obligatoires. Tout le reste est visible ci-dessous et s'active dès l'abonnement.":"Connectez au moins votre logiciel de devis et votre messagerie. Le reste peut attendre, vous pourrez le faire plus tard."}</p>
  ${S.bot.soft!=='Pennylane'?`<div class="reco"><b>Conseillé : Pennylane Essentiel</b><div class="hint">Devis, factures, comptabilité automatisée et collaboration avec votre expert-comptable. Branché à votre assistant, votre comptable n'a plus qu'à valider.</div><a class="btn sm" href="${PENNYLANE_URL}" target="_blank" rel="noopener">Découvrir Pennylane</a></div>`:''}
  ${toutConnecterHTML()}
  ${invHTML()}
- <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a>${enEssai()?'<br>Essai gratuit : vous testez le <b>Starter</b>, tout branché. Les fonctions Pro et Premium s\'activent dès l\'abonnement.':''}</p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
- ${connAccessible(c)?pillConn(c.id):(enEssai()&&(S.tier||1)>=NIVEAU[c.tier])?`<span class="tag" style="white-space:nowrap">🔒 Dès l'abonnement</span>`:`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
+ <h2 style="margin:18px 0 8px;font-size:18px">Connexions</h2><p class="hint">Votre forfait : <b>${TIERS[S.tier||1].n} – ${TIERS[S.tier||1].p} € HT/mois</b> <a href="#" onclick="changerForfaitConn();return false" style="color:#1E3160">changer</a>${enEssai()?'<br>Essai gratuit : <b>secrétaire téléphonique + devis intégré</b>. Les autres outils (grisés) s\'activent dès l\'abonnement.':''}</p><div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}${c.imp?'<span class="tag" style="background:#FEF3C7;color:#92400E">Important</span>':''}</b><small>${c.desc}</small></div>
+ ${connAccessible(c)?pillConn(c.id):enEssai()?`<span class="tag" style="white-space:nowrap">🔒 Dès l'abonnement</span>`:`<button class="btn sm light" onclick="S.tier=${NIVEAU[c.tier]};save();vConn()">🔒 Inclus en ${c.tier}</button>`}</div>`).join('')}</div>
  <p class="hint">${n} outil${n>1?'s':''} connecté${n>1?'s':''} sur ${CONN.length}.</p>
  <div class="actions"><button class="btn light" onclick="go(1)">Retour</button><button class="btn" onclick="go(3)">${n?'Continuer':'Passer pour l\'instant'}</button></div>`;
 }
@@ -1077,10 +1082,11 @@ function vDash(){
  const T=TIERS[S.tier||1];const d=new Date(S.started||Date.now());const end=S.essaiFin?new Date(S.essaiFin):new Date(d.getTime()+7*864e5);
  const left=Math.max(0,Math.ceil((end-Date.now())/864e5));
  $('app').innerHTML=`<h1>Bonjour ${esc(S.co.first)} 👋</h1><p class="sub">${esc(S.co.name)} · forfait ${T.n} · ${isFree()?'<b style="color:#166534">compte offert</b>':`${S.abonne?'<b style="color:#166534">abonné</b>':`${S.testFL?'🧪 compte test freelance':'essai gratuit'} : ${left} jour${left>1?'s':''} restant${left>1?'s':''}`}`}</p>${blocAbonnement(left,T)}
- <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()">${l}</button>`).join('')}</div>
+ <div class="tabs">${[['jour','☀️ Ma journée'],['chat','🎙️ Assistant'],['mails','📬 Mails'],['docs','📁 Documents'],['comm','💬 Commercial'],['mkt','📣 Marketing'],['stock','📦 Stock'],['plus','➕ Plus'],['reg','⚙️ Réglages']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}" onclick="tab='${k}';vDash()" ${ongletVerrouille(k)?'style="opacity:.55" title="Disponible dès l\'abonnement"':''}>${l}${ongletVerrouille(k)?' 🔒':''}</button>`).join('')}</div>
  <div style="text-align:right;margin:-4px 0 8px"><a href="#" onclick="tab='plus';vDash();return false" class="hint" style="color:#1E3160">🆘 Besoin d'aide ? Partager mon écran avec Skyeco</a></div>
  <div id="pane"></div>`;
  const p=$('pane');
+ if(ongletVerrouille(tab)){p.insertAdjacentHTML('beforebegin',`<div class="reco" style="margin:0 0 10px"><b>🔒 Aperçu : cet outil s'active dès l'abonnement</b><div class="hint">Pendant l'essai gratuit, vous profitez de la secrétaire téléphonique et du devis intégré. Voici ce que vous aurez en plus en vous abonnant.</div><button class="btn sm" style="margin-top:8px" onclick="payer(this)">Je m'abonne pour tout débloquer</button></div>`);p.style.cssText='opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none'}
  if(S.cle&&!D)chargerD();
  if(tab==='mkt'&&D){vMktR(p);return}
  if(tab==='jour')vJour(p);
@@ -1099,7 +1105,7 @@ function vDash(){
  else if(tab==='plus')vPlus(p);
  else vReg(p);
 }
-function vConnInto(p){p.innerHTML=`<div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}</b><small>${c.desc}</small></div>${connAccessible(c)?pillConn(c.id):`<span class="pill">🔒 Forfait ${c.tier}</span>`}</div>`).join('')}</div>`;}
+function vConnInto(p){p.innerHTML=`<div class="card">${CONN.map(c=>`<div class="conn" ${connAccessible(c)?'':'style="opacity:.55"'}><div class="ico">${c.ico}</div><div class="t"><b>${esc(c.name())}${c.tier?`<span class="tag">${c.tier}</span>`:''}</b><small>${c.desc}</small></div>${connAccessible(c)?pillConn(c.id):`<span class="pill">🔒 ${enEssai()?"Dès l'abonnement":'Forfait '+c.tier}</span>`}</div>`).join('')}</div>`;}
 // recharger le bon écran après connexion depuis le tableau de bord
 const _doConn=doConn;doConn=async function(id){await _doConn(id);if(S.step===5){tab='reg';vDash()}};
 

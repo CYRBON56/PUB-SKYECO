@@ -11,8 +11,15 @@
 // Rien n'est enregistré ni importé automatiquement ici — l'artisan valide
 // ce qu'il garde, comme pour le reste des suggestions IA de ce formulaire.
 //
+// Sécurité (09/12/2026, audit) : ce endpoint allait chercher l'URL fournie
+// par l'appelant sans filtrer les adresses privées/locales — un vecteur
+// SSRF potentiel côté serveur. Ajout du même filtrage que
+// api/suggerer-mots-cles.js.
+//
 // Variable d'environnement requise :
 //   ANTHROPIC_API_KEY (même clé que api/suggerer-titre.js)
+
+import { urlEstAutorisee } from './_lib/ssrf-guard.js';
 
 const METIER_LABELS = {
   paysagiste: 'Paysagiste',
@@ -80,6 +87,9 @@ export default async function handler(req, res) {
   }
   const url = /^https?:\/\//i.test(urlBrute) ? urlBrute : `https://${urlBrute}`;
   const metiersConnus = Array.isArray(metiers) ? metiers.filter(m => Object.prototype.hasOwnProperty.call(METIER_LABELS, m)) : [];
+  if (!(await urlEstAutorisee(url))) {
+    return res.status(200).json({ success: false, error: 'Cette adresse ne peut pas être récupérée.' });
+  }
 
   try {
     const resp = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (SkyecoProBot)' } });

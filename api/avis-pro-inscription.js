@@ -5,6 +5,7 @@
 import { ficheSiret } from './_lib/sirene.js';
 import { sb } from './_lib/prix-travaux-commande.js';
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { signerJetonAvisPro } from './_lib/avis-pro-jeton.js';
 
 function toE164(t) { let n = String(t || '').replace(/[^\d+]/g, ''); if (n.startsWith('00')) n = '+' + n.slice(2); if (/^0[1-9]\d{8}$/.test(n)) n = '+33' + n.slice(1); return /^\+\d{10,15}$/.test(n) ? n : null; }
 const txt = (v, max) => String(v || '').replace(/[<>]/g, '').trim().slice(0, max);
@@ -42,7 +43,7 @@ export default async function handler(req, res) {
         html: `<p><b>${esc(f.entreprise)}</b> (SIRET ${esc(f.siret)}) veut le forfait <b>${forfait === 'pro' ? 'Pro' : 'Starter'}</b>${ligne.mise_en_place ? ' + mise en place clé en main' : ''}.</p>
 <p>Contact : ${esc(ligne.contact_nom)} — ${esc(tel)} — ${esc(email)}<br>Fiche Google : ${esc(ligne.fiche_google) || 'non précisée'}<br>Compte Google : ${esc(compte)}<br>Ton des réponses : ${esc(ton)} — signature : ${esc(ligne.signature_reponse) || '(par défaut)'}</p>
 <p>À faire : le rappeler sous 24 h, créer dans Qonto sa facture récurrente mensuelle (${forfait === 'pro' ? '49' : '29'} € HT) avec paiement par prélèvement SEPA, et lui envoyer l'adresse à ajouter comme gestionnaire de sa fiche.</p>` }) }).catch(() => {});
-    return res.status(200).json({ ok: true, entreprise: f.entreprise, id: ins?.id, jeton: ins ? `${ins.siret}-${new Date(ins.created_at).getTime()}` : null });
+    return res.status(200).json({ ok: true, entreprise: f.entreprise, id: ins?.id, jeton: ins ? signerJetonAvisPro(ins.id, ins.siret) : null });
   } catch (e) {
     console.error('avis-pro-inscription :', e.message);
     return res.status(500).json({ error: "L'inscription a échoué. Réessayez dans un instant." });

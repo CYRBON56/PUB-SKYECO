@@ -39,8 +39,7 @@
 // email + mot de passe — est alors créé, voir dashboard-set-password.js).
 import crypto from 'crypto';
 
-function signerTokenAutoConnexion(draftId) {
-  const dureeSecondes = 60 * 60 * 24 * 90; // 90 jours
+function signerTokenAutoConnexion(draftId, dureeSecondes = 60 * 60 * 24 * 90) {
   const exp = Math.floor(Date.now() / 1000) + dureeSecondes;
   const payload = `${draftId}.admin.${exp}`;
   const sig = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
@@ -75,7 +74,26 @@ export default async function handler(req, res) {
       return res.status(404).json({ success: false, error: 'Brouillon introuvable' });
     }
     if (draft.essai_gratuit_fin) {
-      return res.status(200).json({ success: true, essaiFin: draft.essai_gratuit_fin, dejaDemarre: true, token: signerTokenAutoConnexion(draftId) });
+      // 09/12/2026 (audit sécurité) : CE endpoint ne vérifie aucune session —
+      // c'est voulu pour le tout premier appel (l'artisan n'a encore ni mot
+      // de passe ni e-mail à ce stade). Mais ça voulait aussi dire que
+      // n'importe qui connaissant un draftId (visible dans l'URL du
+      // dashboard et dans le SMS de relance avant expiration de l'essai —
+      // voir api/verifier-essais-a-programmer.js, qui n'envoie qu'un lien
+      // nu, sans jeton) pouvait rappeler cet endpoint à tout moment et
+      // recevoir un jeton admin flambant neuf — jusqu'ici valable 90 jours,
+      // soit prise de contrôle complète et durable du compte. On ne peut
+      // pas supprimer ce jeton (choisir-forfait.html doit pouvoir en
+      // obtenir un pour appeler api/definir-mode-vitrine, et le lien SMS de
+      // relance n'a pas d'autre moyen de fournir un jeton), mais on réduit
+      // sa durée de vie à 15 minutes sur CETTE branche au lieu de 90 jours
+      // — largement suffisant pour choisir un forfait et payer dans la
+      // foulée, et ça réduit la fenêtre d'exploitation d'un draftId qui
+      // aurait fuité de 90 jours à 15 minutes. Seul le tout premier
+      // démarrage (branche ci-dessous, où l'artisan est par construction le
+      // seul à avoir jamais vu ce draftId) garde un jeton longue durée.
+      const dureeCourte = 60 * 15; // 15 minutes
+      return res.status(200).json({ success: true, essaiFin: draft.essai_gratuit_fin, dejaDemarre: true, token: signerTokenAutoConnexion(draftId, dureeCourte) });
     }
 
     const maintenant = new Date();

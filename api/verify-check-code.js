@@ -1,11 +1,18 @@
 // /api/verify-check-code.js
 // Vérifie le code SMS saisi par l'utilisateur via Twilio Verify.
+//
+// Sécurité (09/12/2026, audit) : contrairement à api/verify-send-code.js,
+// ce endpoint n'avait aucune limite applicative par numéro/IP — il
+// comptait entièrement sur le verrouillage interne de Twilio Verify après
+// trop d'essais. Ajout d'une limite de défense en profondeur par numéro.
+//
 // Variables d'environnement requises (identiques à verify-send-code.js) :
 //   TWILIO_ACCOUNT_SID
 //   TWILIO_AUTH_TOKEN
 //   TWILIO_VERIFY_SERVICE_SID
 
 import twilio from 'twilio';
+import { verifierLimite } from './_lib/rate-limit.js';
 
 function toE164(rawPhone) {
   const digits = rawPhone.replace(/\D/g, '');
@@ -23,6 +30,10 @@ export default async function handler(req, res) {
   const phoneE164 = toE164(telephone || '');
   if (!phoneE164 || !code) {
     return res.status(400).json({ success: false, error: 'Numéro ou code manquant.' });
+  }
+  const autorise = await verifierLimite(`verify-check-code:${phoneE164}`, 10, 10 * 60);
+  if (!autorise) {
+    return res.status(429).json({ success: false, error: 'Trop de tentatives. Merci de patienter quelques minutes.' });
   }
 
   try {

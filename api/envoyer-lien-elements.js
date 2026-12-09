@@ -1,11 +1,23 @@
 // /api/envoyer-lien-elements.js
 // Envoie par SMS le lien personnalisé vers construire-ma-vitrine.html à l'artisan
 // concerné, pour qu'il puisse déposer ses vrais éléments (logo, photos,
-// légal, chiffrage).
+// légal, chiffrage). Outil admin de mes-artisans.html.
+//
+// Sécurité (09/12/2026, audit) : ce endpoint ne demandait aucun mot de
+// passe — contrairement à ce que dit le commentaire historique
+// ("la page elle-même n'étant accessible qu'à qui en connaît l'URL"),
+// mes-artisans.js (qui alimente cette page) est maintenant protégé par
+// INTERNAL_ACCESS_PASSWORD ; ce endpoint restait donc la seule porte
+// ouverte, exploitable directement (SMS-bombing d'un artisan tiers via son
+// draftId public, aux frais du compte Twilio). Aligné sur le reste de
+// mes-artisans.html.
 //
 // Variables d'environnement requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
+//   INTERNAL_ACCESS_PASSWORD
+
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 const SITE_BASE_URL = 'https://app.skyeco.fr';
 
@@ -45,7 +57,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
 
-  const { draftId } = req.body || {};
+  const { draftId, motDePasseInterne } = req.body || {};
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) return res.status(verif.status).json({ success: false, error: verif.error });
+
   if (!draftId) {
     return res.status(400).json({ success: false, error: 'draftId manquant' });
   }

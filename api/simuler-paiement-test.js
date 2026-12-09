@@ -23,6 +23,8 @@
 // id 5 (03/09) : tarif de la 3e/4e vitrine d'un même compte. id 6 (18/09) :
 // tarif de la 5e/6e vitrine et suivantes — voir api/create-checkout-session.js
 // pour le détail des prix.
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const PLANS_VALIDES = [1, 2, 3, 4, 5, 6];
 
 export default async function handler(req, res) {
@@ -34,11 +36,9 @@ export default async function handler(req, res) {
   if (!draftId || !plan) {
     return res.status(400).json({ success: false, error: 'Paramètres manquants.' });
   }
-  if (!process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Mot de passe interne non configuré côté serveur.' });
-  }
-  if (motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
   const planNum = parseInt(plan, 10);
   if (!PLANS_VALIDES.includes(planNum)) {

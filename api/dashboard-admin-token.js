@@ -13,6 +13,7 @@
 // Variable d'environnement requise : INTERNAL_ACCESS_PASSWORD, DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 function signerToken(draftId, role, dureeSecondes) {
   const exp = Math.floor(Date.now() / 1000) + dureeSecondes;
@@ -29,11 +30,9 @@ export default async function handler(req, res) {
   if (!draftId || !motDePasseInterne) {
     return res.status(400).json({ success: false, error: 'Paramètres manquants.' });
   }
-  if (!process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Mot de passe interne non configuré côté serveur.' });
-  }
-  if (motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const token = signerToken(draftId, 'admin', 60 * 10); // 10 minutes

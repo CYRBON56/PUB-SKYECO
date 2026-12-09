@@ -7,6 +7,7 @@ import { sb, METIERS } from './_lib/prix-travaux-commande.js';
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
 import { notifierArtisans } from './_lib/chantiers.js';
 import { envoyerLot, statistiques, contenu, SUJET } from './_lib/campagne-chantiers.js';
+import { estMotDePasseInterneValide } from './_lib/internal-auth.js';
 
 // Codes d'activité (NAF/APE) des entreprises compétentes pour chaque métier
 const APE = {
@@ -24,7 +25,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
   if (!(await verifierLimite('pt-admin:' + ipDepuisRequete(req), 120, 600))) return res.status(429).json({ error: 'Trop de requêtes.' });
   const { motDePasseInterne, action, id } = req.body || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) return res.status(401).json({ error: 'Mot de passe interne invalide.' });
+  if (!estMotDePasseInterneValide(motDePasseInterne)) return res.status(401).json({ error: 'Mot de passe interne invalide.' });
   const idOk = typeof id === 'string' && /^[0-9a-f-]{36}$/.test(id);
   const aid = typeof req.body.artisan_id === 'string' && /^[0-9a-f-]{36}$/.test(req.body.artisan_id) ? req.body.artisan_id : null;
   const achatId = typeof req.body.achat_id === 'string' && /^[0-9a-f-]{36}$/.test(req.body.achat_id) ? req.body.achat_id : null;

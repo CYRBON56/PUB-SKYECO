@@ -1,5 +1,7 @@
 // api/collecte-batiment-batch.js
 //
+// Sécurité (09/12/2026, audit) : vérification du mot de passe interne en
+// temps constant + limite de tentatives par IP (voir _lib/internal-auth.js).
 // Collecte nationale (métropole + DROM) des professionnels du bâtiment :
 // SIRENE (recherche-entreprises.api.gouv.fr, gratuit) pour la liste des
 // entreprises par code APE x département, puis recherche d'email par
@@ -17,6 +19,8 @@
 // Requête : POST { motDePasseInterne }
 // Réponse : { success, combo: {codeApe, departement}, entreprises,
 //             nouvellesEnBase, emailsTrouves, toutTermine }
+
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 const METIERS = {
   '4399D': 'Autres travaux spécialisés (résine, étanchéité...)',
@@ -121,8 +125,9 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
   const { motDePasseInterne } = req.body || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const supaHeaders = {

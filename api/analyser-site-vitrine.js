@@ -39,6 +39,15 @@
 // api/generer-image-gamma.js, qui héberge lui aussi des images externes
 // téléchargées côté serveur avec cette même clé).
 
+// Sécurité (09/12/2026, audit) : ce endpoint allait chercher l'URL fournie
+// par l'appelant (et, en mode "propre_site", jusqu'à 4 images qu'elle
+// référence) sans filtrer les adresses privées/locales — un vecteur SSRF
+// potentiel côté serveur (ex: http://169.254.169.254/, réseau interne
+// Vercel), avec en plus une re-publication des images sur un bucket PUBLIC
+// via telechargerEtHeberger ci-dessous (risque d'exfiltration de contenu
+// interne). Ajout du même filtrage que api/suggerer-mots-cles.js.
+import { urlEstAutorisee } from './_lib/ssrf-guard.js';
+
 const SUPABASE_URL = 'https://wklddwumirkdjkbxvzyj.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrbGRkd3VtaXJrZGprYnh2enlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyMTMzNDksImV4cCI6MjA5ODc4OTM0OX0._2cVv3rmhHb-7VLTCqiMRq0F2S30NMnD8qRhTiBM7nc';
 const BUCKET = 'skyeco-pro-media';
@@ -185,6 +194,7 @@ function extraireLogoEtPhotos(html, baseUrl) {
 }
 
 async function telechargerEtHeberger(urlImage, draftId, prefixe) {
+  if (!(await urlEstAutorisee(urlImage))) throw new Error('adresse non autorisée');
   const reponse = await fetch(urlImage);
   if (!reponse.ok) throw new Error('image inaccessible (' + reponse.status + ')');
   const contentType = (reponse.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
@@ -380,6 +390,9 @@ export default async function handler(req, res) {
     if (urlValidee.protocol !== 'http:' && urlValidee.protocol !== 'https:') throw new Error('protocole');
   } catch {
     return res.status(400).json({ success: false, error: 'Merci de coller un lien complet (https://...).' });
+  }
+  if (!(await urlEstAutorisee(urlValidee.toString()))) {
+    return res.status(400).json({ success: false, error: 'Cette adresse ne peut pas être récupérée.' });
   }
   if (typeof description === 'string' && description.length > 2000) {
     return res.status(400).json({ success: false, error: 'Description trop longue (2000 caractères maximum).' });

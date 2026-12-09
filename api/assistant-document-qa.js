@@ -53,12 +53,14 @@ export default async function handler(req, res) {
     return res.status(400).json({ success: false, error: 'Document trop volumineux (4 Mo maximum).' });
   }
 
-  // Limite par artisan (siret) quand connu, sinon par IP — évite qu'un appel
-  // en boucle côté front ne fasse grimper la facture Anthropic sans contrôle.
-  const cle = siret && typeof siret === 'string' && siret.trim()
-    ? `assistant-doc-qa:siret:${siret.trim()}`
-    : `assistant-doc-qa:ip:${ipDepuisRequete(req)}`;
-  const autorise = await verifierLimite(cle, 20, 10 * 60);
+  // Limite par IP (09/12/2026 : le siret envoyé par le client n'est pas
+  // authentifié — un attaquant pouvait en changer à chaque appel pour
+  // contourner entièrement la limite précédente, qui ne portait que sur ce
+  // siret auto-déclaré. La limite porte désormais sur l'IP, qu'un siret soit
+  // fourni ou non, ce qui évite qu'un appel en boucle ne fasse grimper la
+  // facture Anthropic sans contrôle.
+  const ip = ipDepuisRequete(req);
+  const autorise = await verifierLimite(`assistant-doc-qa:ip:${ip}`, 20, 10 * 60);
   if (!autorise) {
     return res.status(429).json({ success: false, error: 'Trop de documents envoyés. Merci de patienter quelques minutes.' });
   }

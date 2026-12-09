@@ -8,6 +8,7 @@
 // Variables : GOOGLE_BUSINESS_OAUTH_CLIENT_ID/SECRET, META_APP_ID/SECRET, DROPBOX_APP_KEY/SECRET.
 import crypto from 'crypto';
 import { chiffrer } from './_lib/map-mail.js';
+import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
 
 const RETOUR = 'https://www.skyeco.fr/api/map-oauth';
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
@@ -64,9 +65,11 @@ function page(res, titre, texte, p, ok) {
 
 export default async function handler(req, res) {
   try {
+    const ip = ipDepuisRequete(req);
     if (req.method === 'POST') {
       const cle = String(req.body?.cle || '');
       if (req.body?.action !== 'etat' || !/^[a-f0-9]{20,}$/.test(cle)) return res.status(400).json({ erreur: 'Requête invalide.' });
+      if (!(await verifierLimite('map-oauth-etat:' + ip, 20, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
       const l = await sb(`map_oauth?compte_cle=eq.${cle}&select=fournisseur,compte_email,maj`);
       return res.status(200).json(Object.fromEntries((l || []).map((x) => [x.fournisseur, { email: x.compte_email, le: x.maj }])));
     }
@@ -76,8 +79,9 @@ export default async function handler(req, res) {
       const p = String(q.p), cle = String(q.cle || '');
       if (!F[p] || !/^[a-f0-9]{20,}$/.test(cle)) return page(res, 'Lien invalide', 'Ce lien de connexion est incomplet.', p, false);
       if (!F[p].id()) return page(res, 'Bientôt disponible', `La connexion ${F[p].nom} n'est pas encore activée chez Skyeco.`, p, false);
+      if (!(await verifierLimite('map-oauth-depart:' + ip, 20, 600))) return page(res, 'Lien invalide', 'Reconnectez-vous à Skyeco l’assistant pro puis réessayez.', p, false);
       const c = (await sb(`map_comptes?cle=eq.${cle}&select=cle`))[0];
-      if (!c) return page(res, 'Compte introuvable', 'Reconnectez-vous à Skyeco l’assistant pro puis réessayez.', p, false);
+      if (!c) return page(res, 'Lien invalide', 'Ce lien de connexion est incomplet.', p, false);
       const u = new URL(F[p].auth);
       u.searchParams.set('client_id', F[p].id());
       u.searchParams.set('redirect_uri', RETOUR);

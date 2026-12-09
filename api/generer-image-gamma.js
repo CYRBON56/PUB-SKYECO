@@ -16,6 +16,30 @@ import { ipDepuisRequete, verifierLimite } from './_lib/rate-limit.js';
 
 const GAMMA_API_BASE = 'https://public-api.gamma.app/v1.0';
 
+// UUID public du brouillon : on ne l'utilise jamais comme preuve d'identité
+// (n'importe qui ayant vu un lien de devis le connaît), mais on vérifie au
+// moins qu'une génération "status" porte sur le MÊME draftId que celui déclaré
+// au "start" qui l'a créée — sinon un appelant pourrait lancer sa propre
+// génération puis la faire enregistrer dans le dossier de stockage d'un autre
+// draftId (le sien ou celui, deviné/observé, d'un tiers). Correctif 09/12/2026.
+const DRAFT_ID_RE = /^[a-zA-Z0-9_-]{3,64}$/;
+const generationsParDraft = new Map(); // generationId -> { draftId, resetAt }
+function purgerGenerations(maintenant) {
+  for (const [id, v] of generationsParDraft) if (v.resetAt <= maintenant) generationsParDraft.delete(id);
+}
+
+const SB_ADMIN = process.env.SUPABASE_URL + '/rest/v1/';
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function compteExiste(cle) {
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(cle || '') || !process.env.SUPABASE_URL || !SB_KEY) return false;
+  const r = await fetch(`${SB_ADMIN}map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle`, {
+    headers: { apikey: SB_KEY, Authorization: `Bearer ${SB_KEY}` },
+  });
+  if (!r.ok) return false;
+  const j = await r.json().catch(() => []);
+  return Array.isArray(j) && j.length > 0;
+}
+
 const SUPABASE_URL = 'https://wklddwumirkdjkbxvzyj.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrbGRkd3VtaXJrZGprYnh2enlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyMTMzNDksImV4cCI6MjA5ODc4OTM0OX0._2cVv3rmhHb-7VLTCqiMRq0F2S30NMnD8qRhTiBM7nc';
 const BUCKET = 'skyeco-pro-media';
@@ -90,13 +114,17 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { action, prompt, generationId, draftId } = req.body || {};
+    const { action, prompt, generationId, draftId, cle } = req.body || {};
 
     if (action === 'start') {
-      // Sécurité (08/12/2026) : limite par adresse IP pour éviter qu'on vide
-      // les crédits Gamma (point d'accès public, sans compte).
+      // Sécurité (08/12/2026, renforcé 09/12/2026) : limite par adresse IP et
+      // réservé aux comptes existants, pour éviter qu'on vide les crédits
+      // Gamma depuis un point d'accès ouvert à tout Internet.
       if (!(await verifierLimite(`gamma:ip:${ipDepuisRequete(req)}`, 8, 60 * 60))) {
         return res.status(429).json({ success: false, error: "Trop d'images demandées. Réessayez dans une heure." });
+      }
+      if (!(await compteExiste(cle))) {
+        return res.status(403).json({ success: false, error: "Créez d'abord votre compte Skyeco l'assistant pro." });
       }
       if (String(prompt || '').length > 2000) {
         return res.status(400).json({ success: false, error: 'Description trop longue' });
@@ -104,18 +132,30 @@ export default async function handler(req, res) {
       if (!prompt || !prompt.trim()) {
         return res.status(400).json({ success: false, error: 'Prompt vide' });
       }
+      if (!DRAFT_ID_RE.test(String(draftId || ''))) {
+        return res.status(400).json({ success: false, error: 'draftId manquant ou invalide' });
+      }
       const result = await demarrerGeneration(prompt.trim());
+      if (generationsParDraft.size > 2000) purgerGenerations(Date.now());
+      generationsParDraft.set(result.imageGenerationId, { draftId: String(draftId), resetAt: Date.now() + 60 * 60 * 1000 });
       return res.status(200).json({ success: true, generationId: result.imageGenerationId });
     }
 
     if (action === 'status') {
+      if (!(await verifierLimite(`gamma-status:ip:${ipDepuisRequete(req)}`, 60, 60 * 60))) {
+        return res.status(429).json({ success: false, error: 'Trop de requêtes. Réessayez plus tard.' });
+      }
       if (!generationId) {
         return res.status(400).json({ success: false, error: 'generationId manquant' });
       }
       const result = await verifierStatut(generationId);
 
       if (result.status === 'completed' && result.image && result.image.url) {
-        const urlPermanente = await copierVersSupabase(result.image.url, draftId || 'sans-id');
+        const assoc = generationsParDraft.get(String(generationId));
+        if (!assoc || assoc.draftId !== String(draftId || '')) {
+          return res.status(403).json({ success: false, error: 'Ce brouillon ne correspond pas à cette génération.' });
+        }
+        const urlPermanente = await copierVersSupabase(result.image.url, assoc.draftId);
         return res.status(200).json({ success: true, status: 'completed', url: urlPermanente });
       }
       if (result.status === 'failed') {

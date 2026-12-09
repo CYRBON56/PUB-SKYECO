@@ -258,6 +258,7 @@ export default async function handler(req, res) {
     if (b.action === 'envoyer') {
       const cle = String(b.cle || '');
       if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-ip:' + ipDepuisRequete(req), 20, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
       if (!(await verifierLimite('map-devis:' + cle, 40, 86400))) return res.status(429).json({ erreur: "Limite de devis atteinte pour aujourd'hui." });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,etat`))[0];
       if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
@@ -299,6 +300,8 @@ export default async function handler(req, res) {
     // ----- aperçu PDF pour l'artisan (vérifier ses mentions avant le 1er envoi) -----
     if (b.action === 'apercu') {
       const cle = String(b.cle || '');
+      if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-apercu:' + ipDepuisRequete(req), 20, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=etat`))[0];
       if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
       const f = c.etat?.factu || {};

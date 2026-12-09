@@ -2,10 +2,26 @@
 // Générateur de logo pour les artisans (Skyeco l'Assistant Pro, inclus dès la formule Starter 89 €).
 // POST { entreprise, metier, style, couleurs } → { logos: [svg, svg, svg, svg] }
 // Logos dessinés en SVG par Claude (texte net, vectoriel), nettoyés avant envoi au navigateur.
-import { verifierLimite } from "./_lib/rate-limit.js";
+import { verifierLimite, ipDepuisRequete } from "./_lib/rate-limit.js";
 
 const MODELE_CLAUDE = "claude-sonnet-4-6";
 export const config = { maxDuration: 120 };
+
+// Sécurité (09/12/2026) : endpoint coûteux (API Claude, 8000 tokens de sortie),
+// réservé aux comptes existants plutôt qu'ouvert à tout Internet — la limite
+// par IP seule (ci-dessous) ne protège pas contre un abus réparti sur
+// plusieurs adresses.
+const SB = process.env.SUPABASE_URL + "/rest/v1/";
+const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
+async function compteExiste(cle) {
+  if (!/^[A-Za-z0-9_-]{10,}$/.test(cle || "") || !process.env.SUPABASE_URL || !K) return false;
+  const r = await fetch(`${SB}map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle`, {
+    headers: { apikey: K, Authorization: `Bearer ${K}` },
+  });
+  if (!r.ok) return false;
+  const j = await r.json().catch(() => []);
+  return Array.isArray(j) && j.length > 0;
+}
 
 function nettoyerSvg(svg) {
   let s = String(svg || "").trim();
@@ -24,10 +40,11 @@ function nettoyerSvg(svg) {
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ erreur: "POST uniquement" });
-  const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "inconnu";
+  const ip = ipDepuisRequete(req);
   if (!(await verifierLimite(`logo:${ip}`, 8, 3600))) return res.status(429).json({ erreur: "Trop de créations : réessayez dans une heure." });
 
   const b = req.body || {};
+  if (!(await compteExiste(b.cle))) return res.status(403).json({ erreur: "Créez d'abord votre compte Skyeco l'assistant pro." });
   const entreprise = String(b.entreprise || "").slice(0, 60).trim();
   if (!entreprise) return res.status(400).json({ erreur: "Indiquez le nom de l'entreprise." });
   const metier = String(b.metier || "artisan du bâtiment").slice(0, 80);

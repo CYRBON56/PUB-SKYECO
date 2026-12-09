@@ -140,10 +140,19 @@ function systemPrompt(devis, produits, franchise) {
 // voir db/2026-12-07-quota-devis-ia.sql). Seule la CRÉATION d'un devis compte :
 // les corrections et renvois du même devis sont gratuits. Si le compteur
 // n'est pas joignable (base non migrée, pas de SIRET), on laisse passer.
-async function compterDevisIA(siret) {
+// Sécurité (09/12/2026) : sans compte reconnu (pas de `cle` valide → siret
+// vide), le quota ci-dessous était totalement contourné (`return {autorise:
+// true}` immédiat). On applique alors un plafond strict par IP, pour qu'un
+// appelant anonyme ne puisse pas générer des devis IA sans aucune limite en
+// omettant simplement `cle`.
+async function compterDevisIA(siret, req) {
   const SB = process.env.SUPABASE_URL;
   const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!siret || !SB || !KEY) return { autorise: true };
+  if (!siret) {
+    const autorise = await verifierLimite(`assistant-chat:devis-anon:${ipDepuisRequete(req)}`, 2, 24 * 60 * 60);
+    return autorise ? { autorise: true } : { autorise: false, essai: true, max: 2, nb: 2 };
+  }
+  if (!SB || !KEY) return { autorise: true };
   try {
     const r = await fetch(`${SB}/rest/v1/rpc/map_compter_devis_ia`, {
       method: 'POST',
@@ -298,7 +307,7 @@ export default async function handler(req, res) {
     };
 
     if (sortie.action === 'creer_devis') {
-      const q = await compterDevisIA(siret);
+      const q = await compterDevisIA(siret, req);
       if (q.autorise === false) {
         sortie.action = 'discussion';
         sortie.lignes = [];

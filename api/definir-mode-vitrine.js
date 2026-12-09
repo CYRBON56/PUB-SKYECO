@@ -18,12 +18,50 @@
 //                      la vitrine Skyeco par défaut reste utilisée en
 //                      attendant que Cyrille l'ait construite.
 //
+// 09/12/2026 (audit sécurité) : ce endpoint ne vérifiait AUCUNE session —
+// n'importe qui connaissant un draftId (visible dans l'URL du dashboard)
+// pouvait rediriger l'annonce Google Ads d'un artisan vers un site
+// externe de son choix, ou déclencher une fausse demande "vitrine sur
+// mesure". Ajout du même jeton de session que les autres endpoints du
+// dashboard (voir api/gerer-lead.js pour le pattern d'origine).
+//
 // Variables d'environnement requises :
-//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER (si mode sur_mesure)
 //   RESEND_API_KEY, ADMIN_EMAIL, ADMIN_PHONE (si mode sur_mesure)
 
+import crypto from 'crypto';
 import { normaliserUrlSite } from './_lib/destination-vitrine.js';
+
+async function verifierToken(token, draftIdAttendu) {
+  try {
+    const decode = Buffer.from(token, 'base64url').toString('utf8');
+    const parties = decode.split('.');
+    if (parties.length !== 4) return false;
+    const [sujet, role, expStr, sig] = parties;
+    const exp = parseInt(expStr, 10);
+    if (!exp || Date.now() / 1000 > exp) return false;
+    const payload = `${sujet}.${role}.${expStr}`;
+    const attendu = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
+    const sigBuf = Buffer.from(sig, 'hex');
+    const attenduBuf = Buffer.from(attendu, 'hex');
+    if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
+    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'artisan') {
+      let email;
+      try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }
+      if (!email) return false;
+      const resp = await fetch(
+        `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftIdAttendu}&select=email`,
+        { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` } }
+      );
+      const rows = await resp.json();
+      const draft = rows[0];
+      return !!(draft && draft.email && draft.email.toLowerCase() === email.toLowerCase());
+    }
+    return false;
+  } catch (e) { return false; }
+}
 
 const MODES_VALIDES = ['ia', 'site_externe', 'sur_mesure'];
 
@@ -75,12 +113,15 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
 
-  const { draftId, mode, siteUrl, note } = req.body || {};
-  if (!draftId) {
-    return res.status(400).json({ success: false, error: 'draftId manquant' });
+  const { draftId, mode, siteUrl, note, token } = req.body || {};
+  if (!draftId || !token) {
+    return res.status(400).json({ success: false, error: 'draftId ou jeton manquant' });
   }
   if (!MODES_VALIDES.includes(mode)) {
     return res.status(400).json({ success: false, error: 'mode invalide' });
+  }
+  if (!(await verifierToken(token, draftId))) {
+    return res.status(401).json({ success: false, error: 'session_invalide' });
   }
 
   let siteUrlNormalisee = null;

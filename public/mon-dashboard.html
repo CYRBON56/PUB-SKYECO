@@ -2403,7 +2403,7 @@
             await fetch('/api/definir-mode-vitrine', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ draftId, mode: 'ia' }),
+              body: JSON.stringify({ draftId, mode: 'ia', token: tokenCalendrierActuel }),
             });
           } catch (e) { /* pas bloquant */ }
         } else {
@@ -2427,7 +2427,7 @@
           const res = await fetch('/api/definir-mode-vitrine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url }),
+            body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url, token: tokenCalendrierActuel }),
           });
           const data = await res.json();
           if (data.success) {
@@ -2459,7 +2459,7 @@
           const res = await fetch('/api/definir-mode-vitrine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftId, mode: 'sur_mesure', note }),
+            body: JSON.stringify({ draftId, mode: 'sur_mesure', note, token: tokenCalendrierActuel }),
           });
           const data = await res.json();
           if (data.success) {

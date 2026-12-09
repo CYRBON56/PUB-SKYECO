@@ -297,15 +297,32 @@ export default async function handler(req, res) {
           // choisir-forfait.html — mon-dashboard.html redirige vers cette
           // page tant que status === 'essai_expire', et rien ne remettait
           // jamais ce champ à jour ici (seul subscription_status l'était).
-          // On force donc explicitement status: 'published' à chaque
-          // paiement réussi, comme le fait déjà simuler-paiement-test.js
-          // pour le parcours de test.
+          // On force donc explicitement status: 'published' quand c'est le
+          // cas, comme le fait déjà simuler-paiement-test.js pour le
+          // parcours de test — mais UNIQUEMENT quand le statut actuel est
+          // encore 'essai_expire' (filtre status=eq.essai_expire ci-dessous).
+          // Les événements Stripe peuvent arriver dans le désordre : sans ce
+          // filtre, une facture payée reçue après coup (retry, facture d'une
+          // période antérieure…) pourrait republier une vitrine déjà
+          // 'desactive' suite à une résiliation (customer.subscription.deleted
+          // traité juste avant) — repéré en revue de code le 09/12/2026.
+          await fetch(
+            `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${invoice.subscription}&status=eq.essai_expire`,
+            {
+              method: 'PATCH',
+              headers: { ...supaHeaders, Prefer: 'return=minimal' },
+              body: JSON.stringify({ status: 'published' }),
+            }
+          );
+          // Dans tous les cas (y compris quand le filtre ci-dessus ne
+          // matche pas), subscription_status reflète l'abonnement Stripe
+          // réel et doit rester à jour.
           await fetch(
             `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${invoice.subscription}`,
             {
               method: 'PATCH',
               headers: { ...supaHeaders, Prefer: 'return=minimal' },
-              body: JSON.stringify({ status: 'published', subscription_status: 'active', echec_paiement_depuis_le: null }),
+              body: JSON.stringify({ subscription_status: 'active', echec_paiement_depuis_le: null }),
             }
           );
 

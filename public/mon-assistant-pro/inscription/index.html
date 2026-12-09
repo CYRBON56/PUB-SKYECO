@@ -211,17 +211,26 @@ function vSignup(){
  <button class="btn full" onclick="signup()">Créer mon compte</button>`;
 }
 async function lookup(){
- const v=$('siret').value.replace(/\s/g,'');const m=$('sirmsg');
+ /* 09/12/2026 : accepte espaces, points, tirets ; si l'annuaire ne répond pas depuis le navigateur, on passe par notre serveur ; message clair si l'entreprise est introuvable ou fermée */
+ const v=$('siret').value.replace(/\D/g,'');const m=$('sirmsg');$('siret').value=v;
  if(!/^(\d{9}|\d{14})$/.test(v)){m.innerHTML='<div class="err">Tapez le SIREN (9 chiffres) ou le SIRET (14 chiffres).</div>';return}
- if(!luhn(v)&&!v.startsWith('356000000'))m.innerHTML='<div class="err">Ce numéro semble incorrect, vérifiez-le.</div>';
+ const douteux=!luhn(v)&&!v.startsWith('356000000');
  m.innerHTML='<div class="hint">Recherche en cours…</div>';
+ const remplir=(nom,adr,ape,nj,siret)=>{window._nj=nj||'';$('name').value=nom||'';$('addr').value=adr||'';$('ape').value=ape||'';if(siret)$('siret').value=siret};
+ let trouve=false,ferme=false,joint=false;
  try{
-  const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+v);const j=await r.json();const e=j.results&&j.results[0];
-  if(!e)throw 0;
-  const et=(v.length===9?e.siege:(e.matching_etablissements&&e.matching_etablissements[0]))||e.siege||{};
-  window._nj=e.nature_juridique||'';$('name').value=e.nom_complet||'';$('addr').value=et.adresse||'';$('ape').value=e.activite_principale||'';if(v.length===9&&(et.siret||(e.siege&&e.siege.siret)))$('siret').value=et.siret||e.siege.siret;
-  m.innerHTML='<div class="okmsg">✓ Entreprise trouvée, vérifiez les informations.</div>';
- }catch(err){m.innerHTML='<div class="hint">Recherche automatique indisponible ici : remplissez les champs à la main.</div>'}
+  const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+v);
+  if(r.ok){joint=true;const j=await r.json();const e=j.results&&j.results[0];
+   if(e){const et=(v.length===9?e.siege:(e.matching_etablissements&&e.matching_etablissements[0]))||e.siege||{};
+    remplir(e.nom_complet,et.adresse,e.activite_principale,e.nature_juridique,v.length===9?(et.siret||(e.siege&&e.siege.siret)):'');trouve=true}}
+ }catch(err){}
+ if(!trouve){try{
+  const r=await fetch('/api/verifier-siret',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({siret:v})});
+  if(r.ok){joint=true;const j=await r.json();if(j&&j.trouve){remplir(j.denomination,j.adresse,j.ape,j.natureJuridique,v.length===9?j.siret:'');trouve=true;ferme=!!j.ferme}}
+ }catch(err){}}
+ if(trouve)m.innerHTML=ferme?'<div class="err">Cette entreprise est indiquée fermée dans l\'annuaire officiel : vérifiez le numéro.</div>':'<div class="okmsg">✓ Entreprise trouvée, vérifiez les informations.</div>';
+ else if(!joint)m.innerHTML='<div class="hint">Recherche automatique indisponible pour le moment : remplissez les champs à la main.</div>';
+ else m.innerHTML='<div class="err">'+(douteux?'Ce numéro semble incorrect, vérifiez-le. ':'Numéro introuvable dans l\'annuaire public (entreprise toute récente ou non diffusée). ')+'Vous pouvez remplir les champs à la main.</div>';
 }
 function signup(){
  const g=id=>$(id).value.trim();

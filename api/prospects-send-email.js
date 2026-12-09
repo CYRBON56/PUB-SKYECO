@@ -7,6 +7,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { verifierLimite } from './_lib/rate-limit.js';
 
 const BASE_URL = "https://app.skyeco.fr";
 const TAILLE_LOT = 100;
@@ -115,6 +116,13 @@ export default async function handler(req, res) {
     return res.status(401).json({ success: false, error: "session_invalide" });
   }
   if (!Array.isArray(ids) || ids.length === 0) return res.status(400).json({ success: false, error: "Aucun prospect sélectionné." });
+  // Sécurité (09/12/2026) : un compte artisan authentifié restait un vecteur
+  // d'envoi en masse sans aucune limite (volume par appel ni fréquence) —
+  // on plafonne les deux pour éviter un abus de l'infrastructure d'envoi.
+  if (ids.length > 300) return res.status(400).json({ success: false, error: "300 prospects maximum par envoi." });
+  if (!(await verifierLimite('prospects-send-email:' + draft_id, 20, 3600))) {
+    return res.status(429).json({ success: false, error: "Trop d'envois. Réessayez dans un instant." });
+  }
 
   const supaHeaders = { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`, "Content-Type": "application/json" };
 

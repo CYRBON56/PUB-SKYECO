@@ -15,6 +15,7 @@
 // Variables d'environnement requises : RESEND_API_KEY, INTERNAL_ACCESS_PASSWORD
 
 import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
 
 const RESEND_FROM = 'Skyeco Pro <notifications@ecoskybyrms.fr>';
 const DESTINATION_PROSPECTION_ARTISANS = 'https://www.skyeco.fr/skyeco-pro-formulaire-creation.html';
@@ -55,6 +56,13 @@ export default async function handler(req, res) {
   const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
   if (!verif.ok) {
     return res.status(verif.status).json({ success: false, error: verif.error });
+  }
+  // Sécurité (09/12/2026) : le mot de passe interne n'était vérifié que par
+  // tentative ratée — un envoi réussi en boucle (mot de passe déjà connu)
+  // pouvait servir de relais de spam à volume illimité vers une adresse
+  // quelconque. On limite aussi les envois réussis.
+  if (!(await verifierLimite('prospection-send-test:' + ipDepuisRequete(req), 20, 3600))) {
+    return res.status(429).json({ success: false, error: "Trop d'envois de test. Réessayez plus tard." });
   }
   if (!emailValide(destinataire)) {
     return res.status(400).json({ success: false, error: 'Adresse email de test invalide.' });

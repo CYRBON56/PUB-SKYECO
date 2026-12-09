@@ -2877,7 +2877,7 @@
       const resp = await fetch('/api/demander-avis-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId, telephone: telephone.trim() }),
+        body: JSON.stringify({ leadId, telephone: telephone.trim(), token: tokenCalendrierActuel }),
       });
       const data = await resp.json();
       alert(data.success ? '✓ SMS envoyé au client.' : (data.error || "Impossible d'envoyer le SMS pour le moment."));

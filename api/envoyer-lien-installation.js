@@ -18,6 +18,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { sujetAdminValide, sujetAdminPour } from './_lib/admin-token.js';
 
 async function verifierToken(token, draftIdAttendu) {
   try {
@@ -34,7 +35,7 @@ async function verifierToken(token, draftIdAttendu) {
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
 
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }
@@ -56,9 +57,11 @@ async function verifierToken(token, draftIdAttendu) {
 // Jeton admin longue durée (24h — juste pour le confort d'ouvrir le SMS
 // quand l'artisan le souhaite, pas une action sensible en soi une fois émis
 // puisqu'il ne fait qu'ouvrir SON PROPRE dashboard).
-function signerLienInstallation(draftId) {
+async function signerLienInstallation(draftId) {
+  const sujet = await sujetAdminPour(draftId);
+  if (!sujet) return null;
   const exp = Math.floor(Date.now() / 1000) + 60 * 60 * 24;
-  const payload = `${draftId}.admin.${exp}`;
+  const payload = `${sujet}.admin.${exp}`;
   const sig = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
   return Buffer.from(`${payload}.${sig}`).toString('base64url');
 }
@@ -113,9 +116,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ success: false, error: "Aucun numéro de téléphone enregistré sur ce compte." });
     }
 
-    const lienToken = signerLienInstallation(draftId);
+    const lienToken = await signerLienInstallation(draftId);
     const base = process.env.SITE_BASE_URL || 'https://www.skyeco.fr';
-    const lien = `${base}/mon-dashboard.html?id=${draftId}&admin_token=${lienToken}&installer=1`;
+    const lien = lienToken
+      ? `${base}/mon-dashboard.html?id=${draftId}&admin_token=${lienToken}&installer=1`
+      : `${base}/mon-dashboard.html?id=${draftId}&installer=1`;
 
     await envoyerSMS(
       telephone,

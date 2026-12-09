@@ -19,6 +19,8 @@
 //   - Scopes activés sur l'app : user.info.basic, video.publish.
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './_lib/admin-token.js';
+
 import { creerEtatOAuth } from './_lib/oauth-state.js';
 
 // Sécurité (09/12/2026, audit) : pour le rôle "artisan", cette fonction ne
@@ -40,7 +42,7 @@ async function verifierToken(token, draftIdAttendu) {
     const sigBuf = Buffer.from(sig, 'hex');
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }

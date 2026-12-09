@@ -9,6 +9,7 @@
 //   Body: { ids: ["uuid1", "uuid2", ...] }
 
 import { authentifierEntreprise } from "./_lib/auth-entreprise.js";
+import { verifierLimite } from "./_lib/rate-limit.js";
 
 const BASE_URL = "https://skyeco-pro.vercel.app";
 const TAILLE_LOT = 100;
@@ -126,6 +127,14 @@ export default async function handler(req, res) {
   const { ids } = req.body || {};
   if (!Array.isArray(ids) || ids.length === 0) {
     return res.status(400).json({ success: false, error: "Aucun prospect sélectionné." });
+  }
+  // Sécurité (09/12/2026) : plafond par appel + limite de fréquence, pour
+  // qu'un compte authentifié ne serve pas de relais d'envoi en masse illimité.
+  if (ids.length > 300) {
+    return res.status(400).json({ success: false, error: "300 prospects maximum par envoi." });
+  }
+  if (!(await verifierLimite('client-prospects-send-email:' + entreprise.id, 20, 3600))) {
+    return res.status(429).json({ success: false, error: "Trop d'envois. Réessayez dans un instant." });
   }
 
   const supaHeaders = {

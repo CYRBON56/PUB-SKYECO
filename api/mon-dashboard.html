@@ -1386,7 +1386,7 @@
             const res = await fetch('/api/social-publish-post', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ postId: post.id }),
+              body: JSON.stringify({ postId: post.id, draftId, token: tokenCalendrierActuel }),
             });
             const data = await res.json();
             if (!data.success) alert(data.error || 'Nouvelle tentative échouée.');
@@ -1514,7 +1514,7 @@
         const res = await fetch('/api/social-generate-caption', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ draftId, photoUrls: photoUrl ? [photoUrl] : [], note }),
+          body: JSON.stringify({ draftId, token: tokenCalendrierActuel, photoUrls: photoUrl ? [photoUrl] : [], note }),
         });
         const data = await res.json();
         if (!data.success) throw new Error(data.error || 'Échec de la génération.');
@@ -1550,7 +1550,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            draftId, photoUrl: videoUrl ? null : (photoUrl || null), videoUrl: videoUrl || null,
+            draftId, token: tokenCalendrierActuel, photoUrl: videoUrl ? null : (photoUrl || null), videoUrl: videoUrl || null,
             legende, hashtags, statut: planifier ? 'planifie' : 'brouillon', scheduledAt,
           }),
         });
@@ -1562,7 +1562,7 @@
           const pubRes = await fetch('/api/social-publish-post', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ postId: saveData.post.id }),
+            body: JSON.stringify({ postId: saveData.post.id, draftId, token: tokenCalendrierActuel }),
           });
           const pubData = await pubRes.json();
           if (!pubData.success) throw new Error(pubData.error || 'Publication échouée — le post reste enregistré en brouillon, réessayez depuis la liste.');

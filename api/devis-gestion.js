@@ -26,6 +26,11 @@
 //   (13/11/2026) devis_envoyer_email ajoute aussi le bouton « Signer mon devis » (même lien que le SMS)
 //   'devis_ajouter_media'  { draftId, token, devisId, fichierBase64, contentType, type? } -- ajoute une photo/vidéo de chantier (max ~3,5 Mo, limite Vercel)
 //   'devis_supprimer_media' { draftId, token, devisId, url }      -- retire une photo/vidéo de la liste (le fichier reste dans le bucket)
+//   (09/12/2026) devis_sauver accepte aussi { categorie } -- tag libre posé depuis
+//   l'écran "Nouveau chantier" (public/mon-assistant-pro/nouveau-chantier.html),
+//   utilisé uniquement pour pré-filtrer la recherche du catalogue, jamais dans les calculs.
+//   'categories_travaux_get'    { draftId, token }                -- catégories de travaux personnalisées de l'artisan (ou défaut si jamais réglées)
+//   'categories_travaux_sauver' { draftId, token, categories: [{ label, icone }] } -- 1 à 10 entrées
 //
 // Important (rappel legal, voir sql-creation-devis.sql) : cet outil ne suit
 // JAMAIS le paiement/encaissement d'une facture — uniquement la generation
@@ -105,6 +110,19 @@ async function verifierToken(token, draftIdAttendu) {
 }
 
 const UNITES_VALIDES = new Set(['m2', 'ml', 'm3', 'forfait', 'heure', 'unite', 'jour']);
+
+// Catégories par défaut pour l'écran "Nouveau chantier" tant que l'artisan
+// n'a pas personnalisé les siennes — dérivées des 7 corps de métier du
+// catalogue BTP (voir api/_lib/catalogue-btp.js).
+const CATEGORIES_TRAVAUX_DEFAUT = [
+  { label: 'Terrassement', icone: '🚜' },
+  { label: 'Maçonnerie générale', icone: '🧱' },
+  { label: 'VRD (voirie et réseaux divers)', icone: '🛣️' },
+  { label: 'Assainissement non collectif', icone: '🚰' },
+  { label: 'Clôtures et portails', icone: '🚧' },
+  { label: 'Revêtements de sol extérieurs', icone: '🟫' },
+  { label: 'Espaces verts / paysagisme', icone: '🌳' },
+];
 
 // Lu et appliqué côté serveur (jamais fait confiance au client) : un
 // artisan en franchise en base de TVA (auto-entrepreneur) ne doit JAMAIS
@@ -412,6 +430,7 @@ export default async function handler(req, res) {
           client_email: d.clientEmail ? String(d.clientEmail).trim().substring(0, 160) : null,
           client_telephone: d.clientTelephone ? String(d.clientTelephone).trim().substring(0, 30) : null,
           client_adresse: d.clientAdresse ? String(d.clientAdresse).trim().substring(0, 300) : null,
+          categorie: d.categorie ? String(d.categorie).trim().substring(0, 60) : null,
           lignes,
           total_ht: totalHt,
           total_tva: totalTva,
@@ -561,6 +580,39 @@ export default async function handler(req, res) {
         );
         if (!resp.ok) throw new Error(await resp.text());
         return res.status(200).json({ success: true, nbImportes: lignes.length });
+      }
+
+      // Catégories de travaux (écran "Nouveau chantier", 09/12/2026) ----------
+      case 'categories_travaux_get': {
+        const resp = await fetch(
+          `${SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftId}&select=categories_travaux`,
+          { headers: supaHeaders() }
+        );
+        const rows = await resp.json();
+        const categories = (rows[0] && Array.isArray(rows[0].categories_travaux) && rows[0].categories_travaux.length)
+          ? rows[0].categories_travaux
+          : CATEGORIES_TRAVAUX_DEFAUT;
+        return res.status(200).json({ success: true, categories, personnalisees: !!(rows[0] && rows[0].categories_travaux) });
+      }
+
+      case 'categories_travaux_sauver': {
+        const brut = Array.isArray(req.body.categories) ? req.body.categories : [];
+        const categories = brut
+          .filter(c => c && typeof c.label === 'string' && c.label.trim())
+          .slice(0, 10)
+          .map(c => ({
+            label: String(c.label).trim().substring(0, 24),
+            icone: c.icone ? String(c.icone).trim().substring(0, 4) : '🔧',
+          }));
+        if (!categories.length) {
+          return res.status(400).json({ success: false, error: 'Au moins une catégorie est requise.' });
+        }
+        const resp = await fetch(
+          `${SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftId}`,
+          { method: 'PATCH', headers: supaHeaders(), body: JSON.stringify({ categories_travaux: categories }) }
+        );
+        if (!resp.ok) throw new Error(await resp.text());
+        return res.status(200).json({ success: true, categories });
       }
 
       case 'devis_envoyer_email': {

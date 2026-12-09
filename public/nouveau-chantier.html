@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Nouveau chantier — Skyeco Ads</title>
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#163A63">
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f3f5f8; color:#1E2328; padding:20px 14px 60px; }
+  .wrap { max-width:520px; margin:0 auto; }
+  .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; }
+  h1 { font-size:1.2rem; font-weight:800; }
+  .retour { color:#163A63; text-decoration:none; font-weight:700; font-size:0.85rem; }
+  .card { background:#fff; border-radius:16px; padding:18px; margin-bottom:14px; box-shadow:0 6px 20px rgba(22,58,99,0.08); }
+  label { display:block; font-size:0.78rem; color:#5c6b74; margin-bottom:5px; margin-top:12px; font-weight:700; }
+  label:first-child { margin-top:0; }
+  input[type=text], input[type=tel] { width:100%; padding:11px 12px; border:1px solid #dde2ea; border-radius:10px; font-size:0.95rem; font-family:inherit; }
+  .avec-mic { display:flex; gap:8px; align-items:center; }
+  .avec-mic input { flex:1; }
+  .btn-mic { background:#eef1f7; border:1px solid #dde2ea; border-radius:10px; width:44px; height:44px; font-size:1.1rem; cursor:pointer; flex:none; }
+  .btn-mic.actif { background:#163A63; color:#fff; }
+  .btn { display:block; width:100%; background:#163A63; color:#fff; border:none; padding:13px 18px; border-radius:12px; font-weight:800; font-size:1rem; cursor:pointer; text-align:center; }
+  .btn:disabled { opacity:0.5; cursor:not-allowed; }
+  .btn-secondaire { background:#eef1f7; color:#163A63; }
+  .btn-loc { width:100%; margin-top:8px; background:#eef1f7; color:#163A63; border:1px solid #163A63; border-radius:10px; padding:10px; font-weight:700; font-size:0.85rem; cursor:pointer; }
+  .photo-zone { border:2px dashed #c7cfdb; border-radius:14px; padding:18px; text-align:center; cursor:pointer; color:#5c6b74; font-weight:700; }
+  .photo-zone img { max-width:100%; max-height:220px; border-radius:10px; display:block; margin:0 auto; }
+  .categories { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-top:4px; }
+  .categorie-btn { background:#f3f5f8; border:2px solid transparent; border-radius:12px; padding:12px 6px; text-align:center; cursor:pointer; font-size:0.78rem; font-weight:700; color:#1E2328; }
+  .categorie-btn .ic { font-size:1.5rem; display:block; margin-bottom:4px; }
+  .categorie-btn.choisie { border-color:#163A63; background:#eaf0f8; }
+  .lien-perso { display:block; text-align:center; font-size:0.78rem; color:#5c6b74; margin-top:12px; text-decoration:underline; cursor:pointer; background:none; border:none; }
+  .edit-cat { display:flex; gap:6px; margin-bottom:6px; }
+  .edit-cat input[type=text]:first-child { width:52px; flex:none; text-align:center; }
+  .btn-x { background:none; border:none; color:#c0392b; font-size:1.2rem; cursor:pointer; padding:0 8px; }
+  .hint { font-size:0.76rem; color:#8a9891; margin-top:6px; }
+  .err { color:#c0392b; font-size:0.85rem; margin-top:10px; text-align:center; }
+  .loading { text-align:center; padding:60px 20px; color:#8a9891; }
+</style>
+</head>
+<body>
+
+<div class="loading" id="chargement">Chargement…</div>
+
+<div class="wrap" id="app" style="display:none;">
+  <div class="header">
+    <h1>📸 Nouveau chantier</h1>
+    <a class="retour" id="lienRetour" href="#">← Retour</a>
+  </div>
+
+  <div class="card">
+    <label>Photo du chantier</label>
+    <div class="photo-zone" id="zonePhoto">📷 Prendre la photo</div>
+    <input type="file" id="inputPhoto" accept="image/*" capture="environment" style="display:none;">
+  </div>
+
+  <div class="card">
+    <label>Adresse</label>
+    <input type="text" id="adresse" placeholder="Numéro, rue, ville…">
+    <button type="button" class="btn-loc" id="btnLocaliser">📍 Me localiser ici</button>
+    <div class="hint" id="msgLoc"></div>
+
+    <label>Nom du client</label>
+    <div class="avec-mic">
+      <input type="text" id="clientNom" placeholder="M. Dupont">
+      <button type="button" class="btn-mic" id="micNom" title="Dicter">🎤</button>
+    </div>
+
+    <label>Téléphone</label>
+    <div class="avec-mic">
+      <input type="tel" id="clientTelephone" placeholder="06…">
+      <button type="button" class="btn-mic" id="micTel" title="Dicter">🎤</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label style="margin-bottom:8px;">Type de travaux</label>
+    <div class="categories" id="grilleCategories"></div>
+    <button type="button" class="lien-perso" id="btnPersonnaliser">✏️ Personnaliser mes catégories</button>
+    <div id="editeurCategories" style="display:none; margin-top:12px;">
+      <div id="listeEdit"></div>
+      <button type="button" class="btn btn-secondaire" id="btnAjouterCategorie" style="margin-top:6px;">+ Ajouter une catégorie</button>
+      <div class="hint">Mettez un emoji (ex : 🏠) et un libellé court (ex : Couverture). 10 catégories maximum.</div>
+      <button type="button" class="btn" id="btnSauverCategories" style="margin-top:10px;">Enregistrer mes catégories</button>
+    </div>
+  </div>
+
+  <button type="button" class="btn" id="btnEnregistrer">✅ Enregistrer le chantier</button>
+  <div class="err" id="msgErreur"></div>
+</div>
+
+<script>
+  const SUPABASE_URL = 'https://wklddwumirkdjkbxvzyj.supabase.co';
+  const params = new URLSearchParams(window.location.search);
+  const draftId = params.get('id');
+  let token = null;
+  let categories = [];
+  let categorieChoisie = null;
+  let photoDataUrl = null;
+
+  document.getElementById('lienRetour').href = '/mon-dashboard.html?id=' + draftId;
+
+  if (!draftId) {
+    document.getElementById('chargement').textContent = 'Lien invalide — identifiant du site manquant.';
+  } else {
+    verifierAccesPuisCharger();
+  }
+
+  function lienConnexionAvecRetour() {
+    return '/acces-dashboard.html?id=' + draftId;
+  }
+
+  async function appelerApi(action, extra = {}) {
+    const res = await fetch('/api/devis-gestion', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, draftId, token, ...extra })
+    });
+    const data = await res.json();
+    if (!data.success) throw new Error(data.error || 'Erreur inconnue.');
+    return data;
+  }
+
+  async function verifierAccesPuisCharger() {
+    const adminToken = params.get('admin_token');
+    token = adminToken || sessionStorage.getItem('skyeco_dashboard_token_' + draftId) || sessionStorage.getItem('skyeco_dashboard_token');
+    if (!token) { window.location.href = lienConnexionAvecRetour(); return; }
+
+    const res = await fetch('/api/dashboard-verify-session', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ draftId, token })
+    });
+    const data = await res.json();
+    if (!data.valid) { window.location.href = lienConnexionAvecRetour(); return; }
+
+    await chargerCategories();
+    document.getElementById('chargement').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  }
+
+  // ---------- Catégories de travaux ----------
+  async function chargerCategories() {
+    try {
+      const data = await appelerApi('categories_travaux_get');
+      categories = data.categories || [];
+    } catch (e) { categories = []; }
+    rendreCategories();
+  }
+
+  function rendreCategories() {
+    const grille = document.getElementById('grilleCategories');
+    grille.innerHTML = categories.map((c, i) => `
+      <div class="categorie-btn${categorieChoisie === c.label ? ' choisie' : ''}" data-label="${echapper(c.label)}">
+        <span class="ic">${echapper(c.icone)}</span>${echapper(c.label)}
+      </div>`).join('');
+    grille.querySelectorAll('.categorie-btn').forEach(el => {
+      el.addEventListener('click', () => { categorieChoisie = el.dataset.label; rendreCategories(); });
+    });
+  }
+
+  function echapper(s) { return String(s || '').replace(/</g, '&lt;'); }
+
+  document.getElementById('btnPersonnaliser').addEventListener('click', () => {
+    const editeur = document.getElementById('editeurCategories');
+    const ouvert = editeur.style.display !== 'none';
+    editeur.style.display = ouvert ? 'none' : 'block';
+    if (!ouvert) rendreEditeurCategories();
+  });
+
+  let categoriesEdit = [];
+  function rendreEditeurCategories() {
+    categoriesEdit = categories.map(c => ({ ...c }));
+    dessinerEditeurCategories();
+  }
+  function dessinerEditeurCategories() {
+    const conteneur = document.getElementById('listeEdit');
+    conteneur.innerHTML = categoriesEdit.map((c, i) => `
+      <div class="edit-cat">
+        <input type="text" value="${echapper(c.icone)}" data-i="${i}" data-champ="icone">
+        <input type="text" value="${echapper(c.label)}" data-i="${i}" data-champ="label" style="flex:1;">
+        <button type="button" class="btn-x" data-sup="${i}">✕</button>
+      </div>`).join('');
+    conteneur.querySelectorAll('input').forEach(inp => {
+      inp.addEventListener('input', () => { categoriesEdit[inp.dataset.i][inp.dataset.champ] = inp.value; });
+    });
+    conteneur.querySelectorAll('[data-sup]').forEach(btn => {
+      btn.addEventListener('click', () => { categoriesEdit.splice(Number(btn.dataset.sup), 1); dessinerEditeurCategories(); });
+    });
+  }
+
+  document.getElementById('btnAjouterCategorie').addEventListener('click', () => {
+    if (categoriesEdit.length >= 10) { alert('10 catégories maximum.'); return; }
+    categoriesEdit.push({ label: '', icone: '🔧' });
+    dessinerEditeurCategories();
+  });
+
+  document.getElementById('btnSauverCategories').addEventListener('click', async () => {
+    const valides = categoriesEdit.filter(c => c.label && c.label.trim());
+    if (!valides.length) { alert('Ajoutez au moins une catégorie.'); return; }
+    try {
+      const data = await appelerApi('categories_travaux_sauver', { categories: valides });
+      categories = data.categories;
+      categorieChoisie = null;
+      rendreCategories();
+      document.getElementById('editeurCategories').style.display = 'none';
+    } catch (e) { alert('Erreur : ' + e.message); }
+  });
+
+  // ---------- Photo ----------
+  document.getElementById('zonePhoto').addEventListener('click', () => document.getElementById('inputPhoto').click());
+  document.getElementById('inputPhoto').addEventListener('change', (e) => {
+    const fichier = e.target.files && e.target.files[0];
+    if (!fichier) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      photoDataUrl = reader.result;
+      document.getElementById('zonePhoto').innerHTML = `<img src="${photoDataUrl}" alt="Photo du chantier">`;
+    };
+    reader.readAsDataURL(fichier);
+  });
+
+  // ---------- Géolocalisation ----------
+  document.getElementById('btnLocaliser').addEventListener('click', () => {
+    const msg = document.getElementById('msgLoc');
+    if (!navigator.geolocation) { msg.textContent = "La géolocalisation n'est pas disponible sur cet appareil."; return; }
+    msg.textContent = 'Localisation en cours…';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      try {
+        const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&accept-language=fr`);
+        const data = await resp.json();
+        if (data && data.display_name) {
+          document.getElementById('adresse').value = data.display_name;
+          msg.textContent = '✅ Adresse trouvée';
+        } else {
+          document.getElementById('adresse').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+          msg.textContent = 'Adresse non trouvée — coordonnées GPS utilisées, à corriger si besoin.';
+        }
+      } catch (e) {
+        document.getElementById('adresse').value = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        msg.textContent = 'Adresse non trouvée — coordonnées GPS utilisées, à corriger si besoin.';
+      }
+    }, (err) => {
+      msg.textContent = "Localisation refusée ou indisponible — renseignez l'adresse à la main.";
+    });
+  });
+
+  // ---------- Dictée vocale ----------
+  function brancherDictee(boutonId, champId) {
+    const bouton = document.getElementById(boutonId);
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { bouton.style.display = 'none'; return; }
+    const reco = new SR();
+    reco.lang = 'fr-FR';
+    reco.continuous = true;
+    reco.interimResults = true;
+    reco.maxAlternatives = 1;
+    let enEcoute = false;
+    reco.addEventListener('result', (e) => {
+      let texte = '';
+      for (let i = 0; i < e.results.length; i++) texte += e.results[i][0].transcript + ' ';
+      document.getElementById(champId).value = texte.trim();
+    });
+    reco.addEventListener('end', () => { enEcoute = false; bouton.classList.remove('actif'); });
+    reco.addEventListener('error', () => { enEcoute = false; bouton.classList.remove('actif'); });
+    bouton.addEventListener('click', () => {
+      if (enEcoute) { reco.stop(); return; }
+      enEcoute = true; bouton.classList.add('actif');
+      try { reco.start(); } catch (e) { enEcoute = false; bouton.classList.remove('actif'); }
+    });
+  }
+  brancherDictee('micNom', 'clientNom');
+  brancherDictee('micTel', 'clientTelephone');
+
+  // ---------- Enregistrer et transmettre à "Mes devis" ----------
+  document.getElementById('btnEnregistrer').addEventListener('click', () => {
+    const msg = document.getElementById('msgErreur');
+    msg.textContent = '';
+    const clientNom = document.getElementById('clientNom').value.trim();
+    if (!clientNom) { msg.textContent = 'Le nom du client est requis.'; return; }
+    if (!categorieChoisie) { msg.textContent = 'Choisissez un type de travaux.'; return; }
+
+    const payload = {
+      clientNom,
+      clientTelephone: document.getElementById('clientTelephone').value.trim(),
+      clientAdresse: document.getElementById('adresse').value.trim(),
+      categorie: categorieChoisie,
+      lignes: [],
+      photoDataUrl: photoDataUrl || undefined,
+    };
+    let encode;
+    try {
+      encode = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+    } catch (e) {
+      msg.textContent = "La photo est trop volumineuse — réessayez avec une photo plus légère.";
+      return;
+    }
+    const adminToken = params.get('admin_token');
+    const suffixe = adminToken ? '&admin_token=' + encodeURIComponent(adminToken) : '';
+    window.location.href = `/mes-devis.html?id=${draftId}${suffixe}&import=${encodeURIComponent(encode)}`;
+  });
+</script>
+</body>
+</html>

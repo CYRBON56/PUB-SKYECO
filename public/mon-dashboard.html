@@ -2858,7 +2858,7 @@
       const resp = await fetch('/api/envoyer-sms-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId, telephone: telephone.trim() }),
+        body: JSON.stringify({ leadId, telephone: telephone.trim(), token: tokenCalendrierActuel }),
       });
       const data = await resp.json();
       alert(data.success ? '✓ SMS envoyé au client.' : (data.error || "Impossible d'envoyer le SMS pour le moment."));
@@ -3278,7 +3278,7 @@
         fetch('/api/alerter-changement-zone', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ draftId, entreprise: draftInfo.entreprise, zone: nouvelleZone, rayon: nouveauRayon }),
+          body: JSON.stringify({ draftId, entreprise: draftInfo.entreprise, zone: nouvelleZone, rayon: nouveauRayon, token: tokenCalendrierActuel }),
         }).catch(() => {});
       } catch (e) {
         alert("Impossible d'enregistrer la zone pour le moment.");

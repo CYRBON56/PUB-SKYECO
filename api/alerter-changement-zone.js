@@ -6,15 +6,58 @@
 // donc Cyrille doit aller le mettre à jour manuellement dans Google Ads à
 // chaque changement.
 //
+// Sécurité (09/12/2026, audit) : ce endpoint ne vérifiait aucune session —
+// n'importe qui connaissant un draftId pouvait déclencher à volonté un SMS
+// + email vers Cyrille (bruit, coût Twilio/Resend), avec entreprise/zone
+// insérés tels quels dans le HTML de l'email. Ajout du même jeton de
+// session que le reste du dashboard, et échappement HTML du texte inséré
+// dans l'email.
+//
 // Variables d'environnement requises :
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
 //   RESEND_API_KEY, ADMIN_EMAIL, ADMIN_PHONE
-//   DASHBOARD_SESSION_SECRET (03/09 : pour générer un lien d'accès direct)
+//   DASHBOARD_SESSION_SECRET (03/09 : pour générer un lien d'accès direct —
+//   aussi utilisé depuis le 09/12/2026 pour vérifier la session appelante)
+//   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (vérification d'un jeton "artisan")
 
 import crypto from 'crypto';
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'infos@ecosky.fr';
 const ADMIN_PHONE = process.env.ADMIN_PHONE || '';
+
+async function verifierToken(token, draftIdAttendu) {
+  try {
+    const decode = Buffer.from(token, 'base64url').toString('utf8');
+    const parties = decode.split('.');
+    if (parties.length !== 4) return false;
+    const [sujet, role, expStr, sig] = parties;
+    const exp = parseInt(expStr, 10);
+    if (!exp || Date.now() / 1000 > exp) return false;
+    const payload = `${sujet}.${role}.${expStr}`;
+    const attendu = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
+    const sigBuf = Buffer.from(sig, 'hex');
+    const attenduBuf = Buffer.from(attendu, 'hex');
+    if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
+    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'artisan') {
+      let email;
+      try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }
+      if (!email) return false;
+      const resp = await fetch(
+        `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftIdAttendu}&select=email`,
+        { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` } }
+      );
+      const rows = await resp.json();
+      const draft = rows[0];
+      return !!(draft && draft.email && draft.email.toLowerCase() === email.toLowerCase());
+    }
+    return false;
+  } catch (e) { return false; }
+}
+
+function echapperHtml(texte) {
+  return String(texte || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 
 // Même logique que signerToken() dans api/dashboard-admin-token.js : un jeton
 // admin court (10 min, largement suffisant pour cliquer le lien depuis le
@@ -73,9 +116,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
 
-  const { draftId, entreprise, zone, rayon } = req.body || {};
-  if (!draftId) {
-    return res.status(400).json({ success: false, error: 'draftId manquant' });
+  const { draftId, entreprise, zone, rayon, token } = req.body || {};
+  if (!draftId || !token) {
+    return res.status(400).json({ success: false, error: 'draftId ou jeton manquant' });
+  }
+  if (!(await verifierToken(token, draftId))) {
+    return res.status(401).json({ success: false, error: 'session_invalide' });
   }
 
   // Lien direct vers la section "Où voulez-vous être visible ?" du dashboard
@@ -95,10 +141,11 @@ export default async function handler(req, res) {
   }
   const precisionRayon = rayon ? ` (rayon ${rayon} km)` : '';
   const texte = `📍 ${entreprise || 'Un artisan'} a changé sa zone de ciblage : "${zone}"${precisionRayon} — pense à mettre à jour le ciblage géographique dans Google Ads. ${lien}`;
+  const texteHtml = `📍 ${echapperHtml(entreprise || 'Un artisan')} a changé sa zone de ciblage : "${echapperHtml(zone)}"${echapperHtml(precisionRayon)} — pense à mettre à jour le ciblage géographique dans Google Ads. ${lien}`;
 
   const resultats = await Promise.allSettled([
     envoyerSMS(ADMIN_PHONE, texte),
-    envoyerEmail('📍 Changement de zone à reporter dans Google Ads — ' + (entreprise || 'Artisan'), texte),
+    envoyerEmail('📍 Changement de zone à reporter dans Google Ads — ' + (entreprise || 'Artisan'), texteHtml),
   ]);
   const [resultSms, resultEmail] = resultats;
   if (resultSms.status === 'rejected') console.error('Échec envoi SMS alerte-zone :', resultSms.reason);

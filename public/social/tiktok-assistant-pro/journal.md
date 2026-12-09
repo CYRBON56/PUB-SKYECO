@@ -10,6 +10,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-06 | tri clients / proches / fournisseurs | « Un client. Votre mère. Un démarcheur. » | « Qui vous appelle le plus pendant que vous travaillez ? » | 2026-12-06_tiktok_tri-appels.mp4 | 07/12 19:12 (Paris) — 06/12 déjà pris par la vidéo du 05/12 |
 | 2026-12-07 | elle ne vous remplacera pas sur le terrain (humour) | « Elle ne posera JAMAIS votre carrelage. » | « Quelle corvée lui donneriez-vous en premier ? » | 2026-12-07_tiktok_humour-terrain.mp4 | 08/12 19:12 (Paris) — 07/12 déjà pris par la vidéo du 06/12 |
 | 2026-12-08 | compte rendu SMS + créneau de rappel | « Appel manqué. Numéro inconnu. C'était qui ? » | « Vous rappelez vos clients quand ? Le midi ou le soir ? » | 2026-12-08_tiktok_compte-rendu-sms.mp4 | 09/12 19:12 (Paris) — 08/12 déjà pris par la vidéo du 07/12 |
+| 2026-12-09 | appelez-la à minuit, elle répond (24 h/24) | « Il est minuit. Le téléphone sonne. » | « Votre appel client le plus tardif ? » | 2026-12-09_tiktok_appel-minuit.mp4 | 10/12 19:12 (Paris) — 09/12 déjà pris par la vidéo du 08/12 |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)

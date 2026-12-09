@@ -7,10 +7,13 @@
 // fonction serverless au lieu d'être servi comme fichier JS, et ne
 // fonctionnerait pas du tout comme service worker.
 //
-// L'ancien fichier api/skyeco-service-worker.js (jamais réellement
-// atteignable à la bonne URL depuis mon-dashboard.html, qui enregistre
-// '/sw.js') reste dans le repo sans être utilisé — à supprimer un jour si
-// Cyrille veut nettoyer, sans urgence.
+// 09/12/2026 : c'était justement le cas — ce fichier vivait par erreur dans
+// /api (jamais réellement atteignable comme service worker à l'URL '/sw.js'
+// enregistrée par mon-dashboard.html, ce qui empêchait toute installation en
+// PWA). Déplacé ici, dans /public, où il appartient.
+//
+// L'ancien fichier api/skyeco-service-worker.js reste dans le repo sans
+// être utilisé — à supprimer un jour si Cyrille veut nettoyer, sans urgence.
 
 const CACHE_NAME = "skyeco-pro-dashboard-v1";
 const STATIC_ASSETS = [

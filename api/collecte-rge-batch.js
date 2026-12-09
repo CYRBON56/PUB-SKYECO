@@ -20,6 +20,8 @@
 // Requête : POST { motDePasseInterne, recommencer? }
 // Variables : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, INTERNAL_ACCESS_PASSWORD
 
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const URL_DEPART = 'https://data.ademe.fr/data-fair/api/v1/datasets/liste-des-entreprises-rge-2/lines?size=1000&select=siret,nom_entreprise,adresse,code_postal,commune,telephone,email,site_internet,domaine,meta_domaine,organisme,nom_qualification,lien_date_fin';
 const PAGES_PAR_APPEL = 3;
 
@@ -48,8 +50,9 @@ function departementDepuisCP(cp) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   const { motDePasseInterne, recommencer } = req.body || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const supa = process.env.SUPABASE_URL;

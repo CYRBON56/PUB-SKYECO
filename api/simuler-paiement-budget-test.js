@@ -33,6 +33,8 @@
 // Variables d'environnement requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, INTERNAL_ACCESS_PASSWORD
 
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const TAUX_TVA = 0.20;
 const DUREE_ESSAI_JOURS = 30;
 
@@ -45,11 +47,9 @@ export default async function handler(req, res) {
   if (!draftId || !budget) {
     return res.status(400).json({ success: false, error: 'draftId et budget requis.' });
   }
-  if (!process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Mot de passe interne non configuré côté serveur.' });
-  }
-  if (motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const budgetTTC = parseFloat(budget);

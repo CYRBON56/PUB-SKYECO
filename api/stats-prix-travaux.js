@@ -3,6 +3,7 @@
 // Google Ads (via Windsor.ai) + parcours sur le site + ventes réelles (Supabase)
 // + dernier audit de l'agent. Protégé par le mot de passe interne (INTERNAL_ACCESS_PASSWORD).
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { estMotDePasseInterneValide } from './_lib/internal-auth.js';
 
 const COMPTE = '784-990-3984', CAMPAGNE_ID = '24304238293', LANCEMENT = '2026-09-28';
 const GROUPES = { '200910235655': 'toiture', '209057891228': 'pac', '204219133121': 'isolation', '200910239975': 'menuiseries', '204351643327': 'ravalement', '199322283783': 'sdb' };
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
   if (!(await verifierLimite('pt-stats:' + ipDepuisRequete(req), 60, 600))) return res.status(429).json({ error: 'Trop de requêtes, patientez quelques minutes.' });
   const { motDePasseInterne, periode } = req.body || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) return res.status(401).json({ error: 'Mot de passe interne invalide.' });
+  if (!estMotDePasseInterneValide(motDePasseInterne)) return res.status(401).json({ error: 'Mot de passe interne invalide.' });
 
   const auj = new Date(), jour = (d) => d.toISOString().slice(0, 10);
   const jours = { aujourdhui: 0, '7j': 6, '30j': 29 }[periode];

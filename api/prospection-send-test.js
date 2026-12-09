@@ -14,6 +14,8 @@
 //
 // Variables d'environnement requises : RESEND_API_KEY, INTERNAL_ACCESS_PASSWORD
 
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const RESEND_FROM = 'Skyeco Pro <notifications@ecoskybyrms.fr>';
 const DESTINATION_PROSPECTION_ARTISANS = 'https://www.skyeco.fr/skyeco-pro-formulaire-creation.html';
 
@@ -50,8 +52,9 @@ export default async function handler(req, res) {
 
   const { motDePasseInterne, destinataire, subject, html, videoUrl } = req.body || {};
 
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
   if (!emailValide(destinataire)) {
     return res.status(400).json({ success: false, error: 'Adresse email de test invalide.' });

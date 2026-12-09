@@ -211,6 +211,8 @@
   let entreprise = {};
   let produitsCache = [];
   let leadInfos = null; // rempli si on arrive depuis "Gérer les clients"
+  let categorieEnCours = null; // tag "Nouveau chantier" (09/12/2026), posé sur le prochain devis créé
+  let photoChantierEnAttente = null; // photo prise sur "Nouveau chantier", attachée au devis juste après sa création
 
   if (!draftId) {
     document.getElementById('chargement').textContent = 'Lien invalide — identifiant du site manquant.';
@@ -254,12 +256,19 @@
     } catch (e) {
       return; // lien corrompu — on ignore silencieusement plutôt que de bloquer la page
     }
-    if (!payload || !Array.isArray(payload.lignes) || !payload.lignes.length) return;
+    if (!payload) return;
+    // "Nouveau chantier" (09/12/2026) : pas de lignes encore (prix choisis
+    // ensuite dans le catalogue), mais un nom de client valide le lien.
+    const depuisNouveauChantier = !!(payload.clientNom && payload.clientNom.trim());
+    if (!depuisNouveauChantier && (!Array.isArray(payload.lignes) || !payload.lignes.length)) return;
+    if (!Array.isArray(payload.lignes)) payload.lignes = [];
 
     const bandeau = document.createElement('div');
     bandeau.style.cssText = 'background:#fff4e9; color:#c74f20; padding:12px 16px; border-radius:10px; font-size:0.85rem; font-weight:700; margin-bottom:16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;';
     bandeau.innerHTML = `
-      <span>📲 Un devis créé sur le calculateur mobile (${payload.lignes.length} ligne${payload.lignes.length > 1 ? 's' : ''}) est prêt à être récupéré ici.</span>
+      <span>${depuisNouveauChantier
+        ? `📲 Chantier "${echapper(payload.clientNom)}" prêt à être transformé en devis.`
+        : `📲 Un devis créé sur le calculateur mobile (${payload.lignes.length} ligne${payload.lignes.length > 1 ? 's' : ''}) est prêt à être récupéré ici.`}</span>
       <span style="display:flex; gap:8px;">
         <button class="btn btn-orange btn-petit" id="btnImporterPwa" type="button">Importer</button>
         <button class="btn btn-secondaire btn-petit" id="btnIgnorerPwa" type="button">Ignorer</button>
@@ -273,12 +282,16 @@
     }
     document.getElementById('btnIgnorerPwa').addEventListener('click', () => { bandeau.remove(); nettoyerUrl(); });
     document.getElementById('btnImporterPwa').addEventListener('click', () => {
-      document.getElementById('titreModalDevis').textContent = 'Nouveau devis (importé du calculateur mobile)';
+      document.getElementById('titreModalDevis').textContent = payload.categorie
+        ? 'Nouveau devis (chantier : ' + payload.categorie + ')'
+        : 'Nouveau devis (importé du calculateur mobile)';
       document.getElementById('devisId').value = '';
       document.getElementById('clientNom').value = payload.clientNom || '';
       document.getElementById('clientTelephone').value = payload.clientTelephone || '';
       document.getElementById('clientEmail').value = payload.clientEmail || '';
       document.getElementById('clientAdresse').value = payload.clientAdresse || '';
+      categorieEnCours = payload.categorie || null;
+      photoChantierEnAttente = payload.photoDataUrl || null;
       lignesEnCours = payload.lignes.map(l => ({
         produitId: null,
         nom: l.nom || '',
@@ -665,18 +678,32 @@
     if (!clientNom) { alert('Le nom du client est requis.'); return; }
     const lignesValides = lignesEnCours.filter(l => l.nom && l.nom.trim());
     if (!lignesValides.length) { alert('Ajoute au moins une ligne.'); return; }
+    const idExistant = document.getElementById('devisId').value || undefined;
     try {
-      await appelerApi('devis_sauver', {
+      const resultat = await appelerApi('devis_sauver', {
         devis: {
-          id: document.getElementById('devisId').value || undefined,
-          leadId: document.getElementById('devisId').value ? undefined : leadId, // seulement à la création
+          id: idExistant,
+          leadId: idExistant ? undefined : leadId, // seulement à la création
           clientNom,
           clientTelephone: document.getElementById('clientTelephone').value.trim(),
           clientEmail: document.getElementById('clientEmail').value.trim(),
           clientAdresse: document.getElementById('clientAdresse').value.trim(),
+          categorie: idExistant ? undefined : categorieEnCours, // seulement à la création
           lignes: lignesValides,
         }
       });
+      // Photo prise sur "Nouveau chantier" (09/12/2026), en attente d'un devisId.
+      if (!idExistant && photoChantierEnAttente && resultat.document && resultat.document.id) {
+        try {
+          const [entete, donnees] = photoChantierEnAttente.split(',');
+          const contentType = (entete.match(/data:(.*);base64/) || [])[1] || 'image/jpeg';
+          await appelerApi('devis_ajouter_media', {
+            devisId: resultat.document.id, fichierBase64: donnees, contentType, type: 'photo',
+          });
+        } catch (e) { /* la photo n'est pas bloquante pour le devis */ }
+      }
+      categorieEnCours = null;
+      photoChantierEnAttente = null;
       document.getElementById('modalDevis').classList.remove('actif');
       await chargerDevis();
     } catch (e) { alert('Erreur : ' + e.message); }
@@ -698,7 +725,7 @@
   window.telechargerPdf = async function (id) {
     try {
       const data = await appelerApi('devis_get', { devisId: id });
-      construirePdf(data.document).save(`${data.document.type}-${data.document.numero}.pdf`);
+      (await construirePdf(data.document)).save(`${data.document.type}-${data.document.numero}.pdf`);
     } catch (e) { alert('Erreur : ' + e.message); }
   };
 
@@ -708,7 +735,7 @@
     bouton.disabled = true; bouton.textContent = 'Envoi…';
     try {
       const data = await appelerApi('devis_get', { devisId: id });
-      const doc = construirePdf(data.document);
+      const doc = await construirePdf(data.document);
       const pdfBase64 = doc.output('datauristring').split('base64,')[1];
       await appelerApi('devis_envoyer_email', { devisId: id, pdfBase64 });
       await chargerDevis();
@@ -856,7 +883,26 @@
     }
   }
 
-  function construirePdf(d) {
+  // Récupère la 1ère photo de chantier du devis en data URL, pour l'intégrer
+  // au PDF (09/12/2026) — jamais bloquant : une photo manquante/inaccessible
+  // ne doit pas empêcher de générer le devis.
+  async function premierePhotoEnDataUrl(d) {
+    const photo = (d.medias || []).find(m => m.type === 'photo');
+    if (!photo) return null;
+    try {
+      const resp = await fetch(photo.url);
+      if (!resp.ok) return null;
+      const blob = await resp.blob();
+      return await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(blob);
+      });
+    } catch (e) { return null; }
+  }
+
+  async function construirePdf(d) {
     const { jsPDF } = window.jspdf;
     const doc = new jsPDF();
     const estFacture = d.type === 'facture';
@@ -891,6 +937,16 @@
     if (d.client_telephone) { doc.text(String(d.client_telephone), 14, y); y += 5; }
     if (d.client_email) { doc.text(String(d.client_email), 14, y); y += 5; }
     y += 6;
+
+    // Photo de chantier (09/12/2026), si prise depuis "Nouveau chantier"
+    const photoDataUrl = await premierePhotoEnDataUrl(d);
+    if (photoDataUrl) {
+      try {
+        const format = photoDataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG';
+        doc.addImage(photoDataUrl, format, 14, y, 70, 52);
+        y += 58;
+      } catch (e) { /* image illisible par jsPDF — on continue sans */ }
+    }
 
     // Tableau lignes
     doc.setFontSize(8.5); doc.setTextColor(120);

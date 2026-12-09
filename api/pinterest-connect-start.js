@@ -21,7 +21,13 @@
 import crypto from 'crypto';
 import { creerEtatOAuth } from './_lib/oauth-state.js';
 
-function verifierToken(token, draftIdAttendu) {
+// Sécurité (09/12/2026, audit) : pour le rôle "artisan", cette fonction ne
+// vérifiait que la signature du jeton, jamais que l'email qu'il contient
+// possède bien le draftId visé — un artisan connecté à SON PROPRE compte
+// pouvait donc fournir le draftId d'un AUTRE artisan et réussir ce contrôle
+// (contrairement à prospects-update.js, social-basculer-agent.js, etc. qui
+// font la vérification complète). Ajout du lookup Supabase manquant.
+async function verifierToken(token, draftIdAttendu) {
   try {
     const decode = Buffer.from(token, 'base64url').toString('utf8');
     const parties = decode.split('.');
@@ -34,7 +40,20 @@ function verifierToken(token, draftIdAttendu) {
     const sigBuf = Buffer.from(sig, 'hex');
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
-    return role === 'admin' ? sujet === draftIdAttendu : role === 'artisan';
+    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'artisan') {
+      let email;
+      try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }
+      if (!email) return false;
+      const resp = await fetch(
+        `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftIdAttendu}&select=email`,
+        { headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}` } }
+      );
+      const rows = await resp.json();
+      const draft = rows[0];
+      return !!(draft && draft.email && draft.email.toLowerCase() === email.toLowerCase());
+    }
+    return false;
   } catch (e) {
     return false;
   }
@@ -46,7 +65,7 @@ const SCOPES = ['boards:read', 'boards:write', 'pins:read', 'pins:write', 'user_
 export default async function handler(req, res) {
   const draftId = req.query?.id;
   const token = req.query?.token;
-  if (!draftId || !token || !verifierToken(token, draftId)) {
+  if (!draftId || !token || !(await verifierToken(token, draftId))) {
     return res.status(401).send('Session invalide — retournez sur votre dashboard et réessayez.');
   }
   if (!process.env.PINTEREST_APP_ID) {

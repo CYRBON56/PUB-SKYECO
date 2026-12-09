@@ -291,12 +291,21 @@ export default async function handler(req, res) {
         // Un paiement a réussi — si un échec était en cours de suivi, on l'efface.
         const invoice = event.data.object;
         if (invoice.subscription) {
+          // 09/12/2026 : un artisan dont l'essai gratuit avait expiré
+          // (status passé à "essai_expire" par verifier-essais-a-programmer.js)
+          // puis qui souscrit réellement restait bloqué indéfiniment sur
+          // choisir-forfait.html — mon-dashboard.html redirige vers cette
+          // page tant que status === 'essai_expire', et rien ne remettait
+          // jamais ce champ à jour ici (seul subscription_status l'était).
+          // On force donc explicitement status: 'published' à chaque
+          // paiement réussi, comme le fait déjà simuler-paiement-test.js
+          // pour le parcours de test.
           await fetch(
             `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${invoice.subscription}`,
             {
               method: 'PATCH',
               headers: { ...supaHeaders, Prefer: 'return=minimal' },
-              body: JSON.stringify({ subscription_status: 'active', echec_paiement_depuis_le: null }),
+              body: JSON.stringify({ status: 'published', subscription_status: 'active', echec_paiement_depuis_le: null }),
             }
           );
 

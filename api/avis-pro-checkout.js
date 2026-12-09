@@ -6,6 +6,7 @@
 import Stripe from 'stripe';
 import { sb } from './_lib/prix-travaux-commande.js';
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { verifierJetonAvisPro } from './_lib/avis-pro-jeton.js';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 const TAUX_TVA = 0.20;
@@ -21,10 +22,10 @@ export default async function handler(req, res) {
   const jeton = String(req.body?.jeton || '');
   if (!id || !jeton) return res.status(400).json({ error: 'Inscription introuvable.' });
   try {
-    const rows = await sb(`avis_pro_inscriptions?id=eq.${id}&select=id,siret,entreprise,email,forfait,created_at`);
+    const rows = await sb(`avis_pro_inscriptions?id=eq.${id}&select=id,siret,entreprise,email,forfait`);
     const ins = rows && rows[0];
-    // Jeton = SIRET + date de création : empêche de payer pour l'inscription de quelqu'un d'autre en devinant un id.
-    if (!ins || jeton !== `${ins.siret}-${new Date(ins.created_at).getTime()}`) return res.status(404).json({ error: 'Inscription introuvable.' });
+    // Jeton signé (HMAC) : empêche de payer pour l'inscription de quelqu'un d'autre en devinant un id.
+    if (!ins || !verifierJetonAvisPro(ins.id, ins.siret, jeton)) return res.status(404).json({ error: 'Inscription introuvable.' });
     const f = FORFAITS[ins.forfait] || FORFAITS.pro;
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',

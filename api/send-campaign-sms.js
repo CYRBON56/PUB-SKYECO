@@ -1,8 +1,17 @@
 // /api/send-campaign-sms.js
 // Envoie un SMS de prospection à une liste de prospects (Twilio — même compte que les autres SMS Skyeco Pro).
-// Variables d'environnement requises : TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
+//
+// Sécurité (09/12/2026, audit) : ce endpoint n'exigeait aucune authentification
+// — un relais ouvert permettant à quiconque de faire envoyer un SMS
+// arbitraire, à n'importe quel numéro, depuis le compte Twilio de
+// l'entreprise, sans aucune limite. Protégé maintenant par le même mot de
+// passe interne que les autres endpoints d'envoi en masse (voir
+// api/prospection-send-batch.js).
+//
+// Variables d'environnement requises : TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, INTERNAL_ACCESS_PASSWORD
 
 import twilio from 'twilio';
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 function toE164(rawPhone) {
   const digits = (rawPhone || '').replace(/\D/g, '');
@@ -16,7 +25,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
 
-  const { prospects, message } = req.body || {};
+  const { motDePasseInterne, prospects, message } = req.body || {};
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) return res.status(verif.status).json({ success: false, error: verif.error });
+
   if (!Array.isArray(prospects) || !prospects.length || !message) {
     return res.status(400).json({ success: false, error: 'Prospects ou message manquant.' });
   }

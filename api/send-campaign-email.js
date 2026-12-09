@@ -1,13 +1,26 @@
 // /api/send-campaign-email.js
 // Envoie un email de prospection à une liste de prospects via l'API Resend.
-// Variables d'environnement requises : RESEND_API_KEY, RESEND_FROM_EMAIL (ex: "Cyrille <infos@ecosky.fr>")
+//
+// Sécurité (09/12/2026, audit) : ce endpoint n'exigeait aucune authentification
+// — un relais ouvert permettant à quiconque de faire envoyer un email
+// arbitraire (sujet, contenu HTML et destinataires totalement libres) depuis
+// le compte Resend de l'entreprise, sans aucune limite. Protégé maintenant
+// par le même mot de passe interne que les autres endpoints d'envoi en masse
+// (voir api/prospection-send-batch.js).
+//
+// Variables d'environnement requises : RESEND_API_KEY, RESEND_FROM_EMAIL (ex: "Cyrille <infos@ecosky.fr>"), INTERNAL_ACCESS_PASSWORD
+
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
 
-  const { prospects, subject, html } = req.body || {};
+  const { motDePasseInterne, prospects, subject, html } = req.body || {};
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) return res.status(verif.status).json({ success: false, error: verif.error });
+
   if (!Array.isArray(prospects) || !prospects.length || !subject || !html) {
     return res.status(400).json({ success: false, error: 'Prospects, sujet ou contenu manquant.' });
   }

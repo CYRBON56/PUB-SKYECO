@@ -7,11 +7,18 @@
 // liste de ces vitrines est renvoyée pour alimenter un sélecteur de site
 // dans le tableau de bord.
 //
+// Sécurité (09/12/2026, audit) : ce endpoint de connexion par mot de passe
+// n'avait aucune limite de tentatives — le hachage scrypt ralentit un peu
+// le brute force mais ne le bloque pas. Ajout d'une limite par email ET
+// par IP (la plus stricte des deux s'applique), même mécanisme que
+// api/_lib/internal-auth.js.
+//
 // Variables d'environnement requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 //   DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { ipDepuisRequete, verifierLimite } from './_lib/rate-limit.js';
 
 function verifierMotDePasse(motDePasse, stocke) {
   if (!stocke || !stocke.includes(':')) return false;
@@ -42,6 +49,13 @@ export default async function handler(req, res) {
   const { email, motDePasse } = req.body || {};
   if (!email || !motDePasse) {
     return res.status(400).json({ success: false, error: 'Email et mot de passe requis.' });
+  }
+
+  const ip = ipDepuisRequete(req);
+  const autoriseParEmail = await verifierLimite(`dashboard-login:email:${email.trim().toLowerCase()}`, 10, 15 * 60);
+  const autoriseParIp = await verifierLimite(`dashboard-login:ip:${ip}`, 20, 15 * 60);
+  if (!autoriseParEmail || !autoriseParIp) {
+    return res.status(429).json({ success: false, error: 'Trop de tentatives. Merci de patienter quelques minutes.' });
   }
 
   const supaHeaders = {

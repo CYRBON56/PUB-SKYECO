@@ -10,6 +10,14 @@
 //   RESEND_API_KEY
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER
 
+// Sécurité (09/12/2026, audit) : draftId n'est pas secret (visible dans les
+// URLs de dashboard/vitrine) — sans limite, ce endpoint pouvait être appelé
+// en boucle pour harceler un artisan de SMS/emails, aux frais du compte
+// Twilio/Resend. Même principe que api/envoyer-bienvenue-essai.js, avec une
+// limite plus large (ce endpoint est aussi appelé en secours juste après un
+// paiement, pas seulement une fois par essai).
+import { verifierLimite } from './_lib/rate-limit.js';
+
 const SITE_BASE_URL = 'https://app.skyeco.fr';
 const RESEND_FROM = 'Skyeco Pro <notifications@ecoskybyrms.fr>';
 
@@ -66,6 +74,10 @@ export default async function handler(req, res) {
   const { draftId } = req.body || {};
   if (!draftId) {
     return res.status(400).json({ success: false, error: 'draftId manquant' });
+  }
+  const autorise = await verifierLimite(`envoyer-acces-dashboard:${draftId}`, 5, 3600);
+  if (!autorise) {
+    return res.status(200).json({ success: true, dejaEnvoye: true });
   }
 
   const supaHeaders = {

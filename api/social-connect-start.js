@@ -16,6 +16,7 @@
 //   DASHBOARD_SESSION_SECRET, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './_lib/admin-token.js';
 
 async function verifierToken(token, draftIdAttendu) {
   try {
@@ -30,7 +31,7 @@ async function verifierToken(token, draftIdAttendu) {
     const sigBuf = Buffer.from(sig, 'hex');
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }

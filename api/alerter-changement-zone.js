@@ -21,6 +21,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (vérification d'un jeton "artisan")
 
 import crypto from 'crypto';
+import { sujetAdminValide, sujetAdminPour } from './_lib/admin-token.js';
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'infos@ecosky.fr';
 const ADMIN_PHONE = process.env.ADMIN_PHONE || '';
@@ -38,7 +39,7 @@ async function verifierToken(token, draftIdAttendu) {
     const sigBuf = Buffer.from(sig, 'hex');
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }
@@ -64,9 +65,11 @@ function echapperHtml(texte) {
 // SMS/email et arriver sur le dashboard) signé avec le même secret, pour que
 // le lien envoyé à Cyrille l'authentifie directement au lieu de le renvoyer
 // vers la page de connexion.
-function signerTokenAdmin(draftId) {
+async function signerTokenAdmin(draftId) {
+  const sujet = await sujetAdminPour(draftId);
+  if (!sujet) return null;
   const exp = Math.floor(Date.now() / 1000) + 60 * 10;
-  const payload = `${draftId}.admin.${exp}`;
+  const payload = `${sujet}.admin.${exp}`;
   const sig = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
   return Buffer.from(`${payload}.${sig}`).toString('base64url');
 }
@@ -133,8 +136,8 @@ export default async function handler(req, res) {
   let lien = `https://app.skyeco.fr/mon-dashboard.html?id=${draftId}#sectionZoneCiblee`;
   if (process.env.DASHBOARD_SESSION_SECRET) {
     try {
-      const token = signerTokenAdmin(draftId);
-      lien = `https://app.skyeco.fr/mon-dashboard.html?id=${draftId}&admin_token=${token}#sectionZoneCiblee`;
+      const token = await signerTokenAdmin(draftId);
+      if (token) lien = `https://app.skyeco.fr/mon-dashboard.html?id=${draftId}&admin_token=${token}#sectionZoneCiblee`;
     } catch (e) {
       console.error('Échec génération admin_token alerte-zone :', e);
     }

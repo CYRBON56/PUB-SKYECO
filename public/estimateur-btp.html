@@ -966,7 +966,7 @@ function debounce(fn, delaiMs){
 }
 
 async function sauvegarderDevisCourantServeur(){
-  if (!accesCourant || !accesCourant.email || !devis.length) return;
+  if (!accesCourant || !accesCourant.email || !accesCourant.token || !devis.length) return;
   try{
     const totaux = computeTotals();
     const resp = await fetch('/api/estimateur-btp-devis', {
@@ -974,6 +974,7 @@ async function sauvegarderDevisCourantServeur(){
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: accesCourant.email,
+        token: accesCourant.token,
         id: devisMeta.id || undefined,
         lignes: devis,
         client_nom: settings.client || '',
@@ -997,13 +998,14 @@ async function sauvegarderDevisCourantServeur(){
 const noterDevisModifie = debounce(sauvegarderDevisCourantServeur, 1500);
 
 async function sauvegarderReglagesServeur(){
-  if (!accesCourant || !accesCourant.email) return;
+  if (!accesCourant || !accesCourant.email || !accesCourant.token) return;
   try{
     await fetch('/api/estimateur-btp-reglages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email: accesCourant.email,
+        token: accesCourant.token,
         reglages: { nom: settings.nom, coord: settings.coord, logo: settings.logo, tvaDefaut: settings.tvaDefaut, dashboardLink: settings.dashboardLink },
         overrides,
         postesPerso: customItems,
@@ -1856,6 +1858,32 @@ function appliquerEtatAcces(etat, acces){
   }
 }
 
+// Sécurité (09/12/2026) : pour retrouver un compte existant (accès payé,
+// réglages) depuis un nouvel appareil juste avec un email, on vérifie
+// d'abord qu'on possède bien cet email via un code reçu par email — sinon
+// n'importe qui connaissant l'email d'un artisan pourrait usurper son accès.
+// UX minimale (prompt du navigateur) : suffisant pour une étape rare et
+// ponctuelle, à améliorer visuellement plus tard si besoin.
+async function verifierEmailParCode(email){
+  const envoi = await fetch('/api/estimateur-btp-verifier-email', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ etape: 'envoyer', email }),
+  }).then(r => r.json()).catch(() => null);
+  if (!envoi || !envoi.success) throw new Error("Impossible d'envoyer le code de vérification.");
+
+  for (let essai = 0; essai < 3; essai++){
+    const code = (window.prompt(`Un code de vérification vient d'être envoyé à ${email}.\nSaisissez-le ici pour confirmer que c'est bien votre adresse :`) || '').trim();
+    if (!code) throw new Error('Vérification annulée.');
+    const verif = await fetch('/api/estimateur-btp-verifier-email', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ etape: 'verifier', email, code }),
+    }).then(r => r.json()).catch(() => null);
+    if (verif && verif.success && verif.verified && verif.token) return verif.token;
+    window.alert('Code incorrect, réessayez.');
+  }
+  throw new Error('Code incorrect.');
+}
+
 // Paiement unique de 29,90€ HT (achat fixe, jamais un abonnement) — appelé
 // soit depuis l'écran "essai terminé", soit depuis le bandeau d'essai pour
 // payer plus tôt.
@@ -1913,8 +1941,20 @@ async function synchroniserApresConnexion(){
   if (!accesCourant || !accesCourant.email) return;
   if (loadJSON(LS_SYNC_INITIAL, false)) return;
   if (!navigator.onLine) return;
+  if (!accesCourant.token){
+    // Migration (09/12/2026, audit sécurité) : les appareils déjà connectés
+    // avant l'ajout du jeton de vérification par email n'en ont pas encore —
+    // on redemande une seule fois la vérification pour obtenir ce jeton,
+    // plutôt que de couper silencieusement la synchronisation multi-appareil.
+    try{
+      accesCourant.token = await verifierEmailParCode(accesCourant.email);
+      saveJSON(LS_ACCES, accesCourant);
+    }catch(e){
+      return; // L'utilisateur annule ou le code échoue : on réessaiera plus tard.
+    }
+  }
   try{
-    const resp = await fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(accesCourant.email));
+    const resp = await fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(accesCourant.email) + '&token=' + encodeURIComponent(accesCourant.token));
     const data = resp.ok ? await resp.json() : null;
     const serveurAReglages = data && data.success && data.reglages && Object.keys(data.reglages).length > 0;
     if (serveurAReglages){
@@ -1975,7 +2015,7 @@ function renderHistoryList(items){
 
 async function chargerHistorique(){
   const list = document.getElementById('historyList');
-  if (!accesCourant || !accesCourant.email){
+  if (!accesCourant || !accesCourant.email || !accesCourant.token){
     list.innerHTML = '<div class="history-empty">L\'historique sur plusieurs appareils est disponible après l\'achat. Vos devis restent enregistrés sur cet appareil.</div>';
     return;
   }
@@ -1985,7 +2025,7 @@ async function chargerHistorique(){
   }
   list.innerHTML = '<div class="history-empty">Chargement…</div>';
   try{
-    const resp = await fetch('/api/estimateur-btp-devis?email=' + encodeURIComponent(accesCourant.email));
+    const resp = await fetch('/api/estimateur-btp-devis?email=' + encodeURIComponent(accesCourant.email) + '&token=' + encodeURIComponent(accesCourant.token));
     const data = await resp.json();
     if (!resp.ok || !data.success) throw new Error();
     renderHistoryList(data.devis || []);
@@ -2015,7 +2055,7 @@ function chargerDevisHistorique(id){
 async function supprimerDevisHistorique(id){
   if (!confirm('Supprimer définitivement ce devis de l\'historique ?')) return;
   try{
-    await fetch('/api/estimateur-btp-devis?id=' + encodeURIComponent(id) + '&email=' + encodeURIComponent(accesCourant.email), { method: 'DELETE' });
+    await fetch('/api/estimateur-btp-devis?id=' + encodeURIComponent(id) + '&email=' + encodeURIComponent(accesCourant.email) + '&token=' + encodeURIComponent(accesCourant.token), { method: 'DELETE' });
     if (devisMeta.id === id){
       devisMeta = { id: null };
       saveJSON(LS_DEVIS_META, devisMeta);
@@ -2321,20 +2361,35 @@ document.getElementById('gateEmailBtn').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Un instant…';
   try{
-    const resp = await fetch('/api/estimateur-btp-essai', {
+    let tokenAEnvoyer = (accesCourant && accesCourant.email === email && accesCourant.token) ? accesCourant.token : '';
+    let resp = await fetch('/api/estimateur-btp-essai', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email })
+      body: JSON.stringify({ email, token: tokenAEnvoyer })
     });
-    const data = await resp.json();
+    let data = await resp.json();
     if (!resp.ok || !data.success) throw new Error(data.error || 'Erreur inconnue');
-    accesCourant = { email: data.email, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
+    if (data.besoinVerification){
+      // Compte déjà existant mais pas encore vérifié sur cet appareil — un
+      // code envoyé par email confirme que c'est bien le propriétaire avant
+      // de renvoyer l'état complet du compte (voir audit du 09/12/2026).
+      btn.textContent = 'Vérification…';
+      const tokenVerifie = await verifierEmailParCode(email);
+      resp = await fetch('/api/estimateur-btp-essai', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, token: tokenVerifie })
+      });
+      data = await resp.json();
+      if (!resp.ok || !data.success) throw new Error(data.error || 'Erreur inconnue');
+    }
+    accesCourant = { email: data.email, token: data.token, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
     saveJSON(LS_ACCES, accesCourant);
     appliquerEtatAcces(decidersEtatAcces(accesCourant), accesCourant);
     appliquerReglagesRecus(data);
     synchroniserApresConnexion();
   }catch(e){
-    err.textContent = "Impossible de démarrer l'essai — vérifiez votre connexion et réessayez.";
+    err.textContent = e.message && e.message !== 'Erreur inconnue' ? e.message : "Impossible de démarrer l'essai — vérifiez votre connexion et réessayez.";
     err.style.display = 'block';
   }finally{
     btn.disabled = false;
@@ -2438,10 +2493,14 @@ document.getElementById('btnDejaAchete').addEventListener('click', async () => {
     return;
   }
   try{
-    const r = await fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(email));
+    // On confirme d'abord que c'est bien le propriétaire de cet email avant
+    // de demander l'état du compte (code envoyé par email, voir audit du
+    // 09/12/2026 — l'email seul ne suffit plus comme preuve de possession).
+    const token = await verifierEmailParCode(email);
+    const r = await fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(email) + '&token=' + encodeURIComponent(token));
     const d = r.ok ? await r.json() : null;
     if (d && d.success && d.abonnement_actif){
-      accesCourant = { email, essai_fin: d.essai_fin, abonnement_actif: true, source: d.source };
+      accesCourant = { email, token: d.token || token, essai_fin: d.essai_fin, abonnement_actif: true, source: d.source };
       saveJSON(LS_ACCES, accesCourant);
       appliquerEtatAcces('app', accesCourant);
       appliquerReglagesRecus(d);
@@ -2451,7 +2510,7 @@ document.getElementById('btnDejaAchete').addEventListener('click', async () => {
       err.style.display = 'block';
     }
   }catch(e){
-    err.textContent = 'Vérification impossible — réessayez.';
+    err.textContent = e.message && /code|vérif|annul/i.test(e.message) ? e.message : 'Vérification impossible — réessayez.';
     err.style.display = 'block';
   }
 });
@@ -2468,14 +2527,18 @@ document.getElementById('btnTrialAcheter').addEventListener('click', () => ouvri
   if (!paiement) return;
 
   const email = params.get('email') || (accesCourant && accesCourant.email);
+  const sessionId = params.get('session_id') || '';
   history.replaceState({}, '', window.location.pathname);
 
   if (paiement === 'ok' && email){
-    fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(email))
+    let url = '/api/estimateur-btp-statut?email=' + encodeURIComponent(email);
+    if (sessionId) url += '&session_id=' + encodeURIComponent(sessionId);
+    else if (accesCourant && accesCourant.email === email && accesCourant.token) url += '&token=' + encodeURIComponent(accesCourant.token);
+    fetch(url)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (data && data.success){
-          accesCourant = { email, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
+          accesCourant = { email, token: data.token, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
           saveJSON(LS_ACCES, accesCourant);
           appliquerEtatAcces(decidersEtatAcces(accesCourant), accesCourant);
           appliquerReglagesRecus(data);
@@ -2489,12 +2552,12 @@ document.getElementById('btnTrialAcheter').addEventListener('click', () => ouvri
 // Revérification silencieuse en tâche de fond si une connexion est
 // disponible (jamais bloquante — hors ligne, on garde le dernier état connu,
 // c'est tout l'intérêt de cette appli sur un chantier isolé).
-if (accesCourant && accesCourant.email && navigator.onLine){
-  fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(accesCourant.email))
+if (accesCourant && accesCourant.email && accesCourant.token && navigator.onLine){
+  fetch('/api/estimateur-btp-statut?email=' + encodeURIComponent(accesCourant.email) + '&token=' + encodeURIComponent(accesCourant.token))
     .then(r => r.ok ? r.json() : null)
     .then(data => {
       if (data && data.success){
-        accesCourant = { email: accesCourant.email, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
+        accesCourant = { email: accesCourant.email, token: data.token, essai_fin: data.essai_fin, abonnement_actif: data.abonnement_actif, source: data.source };
         saveJSON(LS_ACCES, accesCourant);
         appliquerEtatAcces(decidersEtatAcces(accesCourant), accesCourant);
         appliquerReglagesRecus(data);

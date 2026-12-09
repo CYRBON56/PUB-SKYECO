@@ -34,6 +34,7 @@
 //   Kit Pro, qui n'est pas un essai).
 
 import { blocCommentCaMarcheEstimateur } from './_lib/estimateur-btp-email.js';
+import { signerTokenEmail, tokenEmailValide } from './_lib/estimateur-btp-auth.js';
 
 const DUREE_ESSAI_JOURS = 2;
 const EXPEDITEUR_EMAIL = process.env.RESEND_FROM_EMAIL_ESTIMATEUR || 'Estimateur BTP <notifications@ecoskybyrms.fr>';
@@ -156,6 +157,7 @@ export default async function handler(req, res) {
   }
 
   const email = (req.body?.email || '').trim().toLowerCase();
+  const token = String(req.body?.token || '');
   if (!emailValide(email)) {
     return res.status(400).json({ success: false, error: 'Email invalide' });
   }
@@ -167,7 +169,15 @@ export default async function handler(req, res) {
       `estimateur_btp_acces?email=eq.${encodeURIComponent(email)}&select=*&limit=1`
     );
     if (Array.isArray(existants) && existants.length > 0) {
-      return res.status(200).json({ success: true, ...etatPourReponse(existants[0]), dejaDemarre: true });
+      // Sécurité (09/12/2026, audit) : un email connu (deviné ou public)
+      // renvoyait ici l'état complet du compte — abonnement actif, réglages,
+      // prix personnalisés. Sans jeton valide (vérifié par email, voir
+      // api/estimateur-btp-verifier-email.js), on ne renvoie plus que le
+      // fait qu'un compte existe, pas son contenu.
+      if (!tokenEmailValide(token, email)) {
+        return res.status(200).json({ success: true, dejaDemarre: true, besoinVerification: true, email });
+      }
+      return res.status(200).json({ success: true, ...etatPourReponse(existants[0]), dejaDemarre: true, token: signerTokenEmail(email) });
     }
 
     // 2) Pas encore d'accès : a-t-il déjà acheté le Kit Pro Artisan BTP ?
@@ -212,7 +222,7 @@ export default async function handler(req, res) {
       await alerterAdminNouvelEssai(email);
     }
 
-    return res.status(200).json({ success: true, ...etatPourReponse(inserted[0]), dejaDemarre: false });
+    return res.status(200).json({ success: true, ...etatPourReponse(inserted[0]), dejaDemarre: false, token: signerTokenEmail(email) });
   } catch (err) {
     console.error('estimateur-btp-essai error:', err.message);
     return res.status(500).json({ success: false, error: 'Erreur serveur, réessayez.' });

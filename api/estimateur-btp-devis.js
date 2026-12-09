@@ -8,16 +8,20 @@
 // chantier, qui restent volontairement uniquement sur l'appareil qui les a
 // prises (annoncé dans l'appli, voir "3. Photos / vidéo du chantier").
 //
-// Pas de mot de passe ni de jeton de sécurité réel ici — cohérent avec le
-// reste de ce produit à 29,90€/mois (email = identifiant), le DELETE et le
-// PATCH vérifient simplement que l'email fourni correspond bien au
-// propriétaire de la ligne.
+// Sécurité (09/12/2026, audit) : l'email seul ne prouvait pas qu'on est bien
+// le propriétaire du compte — un email professionnel connu (site vitrine,
+// LinkedIn...) suffisait à lire/modifier/supprimer les devis de n'importe
+// quel artisan (coordonnées de ses clients comprises). On exige désormais
+// en plus un jeton obtenu après vérification de l'email (voir
+// api/estimateur-btp-verifier-email.js et api/_lib/estimateur-btp-auth.js).
 //
-// GET    ?email=...                 -> liste des devis (plus récents d'abord)
-// POST   {email, id?, lignes, ...}  -> crée (sans id) ou met à jour (avec id)
-// DELETE ?id=...&email=...          -> supprime un devis
+// GET    ?email=...&token=...                 -> liste des devis (plus récents d'abord)
+// POST   {email, token, id?, lignes, ...}      -> crée (sans id) ou met à jour (avec id)
+// DELETE ?id=...&email=...&token=...           -> supprime un devis
 //
-// Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
+
+import { tokenEmailValide } from './_lib/estimateur-btp-auth.js';
 
 const supaHeaders = {
   apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -41,8 +45,12 @@ async function listerDevis(email) {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     const email = String(req.query?.email || '').trim().toLowerCase();
+    const token = String(req.query?.token || '');
     if (!emailValide(email)) {
       return res.status(400).json({ success: false, error: 'Email invalide' });
+    }
+    if (!tokenEmailValide(token, email)) {
+      return res.status(401).json({ success: false, error: 'non_authentifie' });
     }
     try {
       const devis = await listerDevis(email);
@@ -55,8 +63,12 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const email = (req.body?.email || '').trim().toLowerCase();
+    const token = String(req.body?.token || '');
     if (!emailValide(email)) {
       return res.status(400).json({ success: false, error: 'Email invalide' });
+    }
+    if (!tokenEmailValide(token, email)) {
+      return res.status(401).json({ success: false, error: 'non_authentifie' });
     }
     const { id, lignes, client_nom, client_telephone, client_email, client_adresse, total_ht, total_ttc } = req.body || {};
 
@@ -114,8 +126,12 @@ export default async function handler(req, res) {
   if (req.method === 'DELETE') {
     const email = String(req.query?.email || '').trim().toLowerCase();
     const id = String(req.query?.id || '');
+    const token = String(req.query?.token || '');
     if (!emailValide(email) || !id) {
       return res.status(400).json({ success: false, error: 'Paramètres manquants' });
+    }
+    if (!tokenEmailValide(token, email)) {
+      return res.status(401).json({ success: false, error: 'non_authentifie' });
     }
     try {
       const resp = await fetch(

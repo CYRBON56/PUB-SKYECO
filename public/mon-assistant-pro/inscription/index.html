@@ -1469,7 +1469,7 @@ async function traiterSansIA(q){
  // reconnaissance locale par mots-clés, pour ne jamais bloquer l'artisan.
  if(/relan/i.test(q)){add('Relance envoyée au client (copie dans vos messages envoyés) ✓','s');log('🔔','Relance envoyée');return}
  const d=parseDevis(q);
- if(!d.lines.length){add("Je n'ai pas trouvé de quantités ni de prix. Dites-moi par exemple : « 40 m² de résine à 85 € le m² ».",'a');return}
+ if(!d.lines.length){add("Il me manque des infos pour ce devis. Dites-moi le client, ce qu'il faut faire, les quantités et vos prix, par exemple : « M. Achard, portail battant 4 m fourni posé, 2 500 € HT ».",'a');return}
  const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:d.cli,ville:d.ville,lines:d.lines,tva:20,statut:'brouillon'};
  S.quotes.push(quote);
  add('Client introuvable : fiche « '+afficheNom(quote)+' » créée ✓','s');
@@ -1502,7 +1502,7 @@ async function send(){
 
  if(r.action==='creer_devis'){
   const lignes=r.lignes&&r.lignes.length?r.lignes:parseDevis(q).lines;
-  if(!lignes.length){add(r.reponse||"Je n'ai pas trouvé de quantités ni de prix. Dites-moi par exemple : « 40 m² de résine à 85 € le m² ».",'a');return}
+  if(!lignes.length){add(r.reponse||"Il me manque des infos pour ce devis. Dites-moi le client, ce qu'il faut faire, les quantités et vos prix, par exemple : « M. Achard, portail battant 4 m fourni posé, 2 500 € HT ».",'a');return}
   const quote={id:'d'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),client:r.client||parseDevis(q).cli||'Nouveau client',ville:r.ville||'',lines:lignes,tva:estFranchise()?0:(r.tva||20),objet:r.objet||'',statut:'brouillon'};
   S.quotes.push(quote);
   add(r.reponse,'a');

@@ -65,13 +65,16 @@ async function artisanDuNumero(to) {
   const annonce = bot.annonce === 'entreprise' ? entreprise
     : bot.annonce === 'perso' && String(bot.annonceTexte || '').trim() ? String(bot.annonceTexte).trim().slice(0, 60)
     : (co.first || entreprise);
-  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: !!c.offert || ABONNE.includes(c.abonnement_statut), entreprise, prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme', mode: bot.mode || 'standard', annonce };
+  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: !!c.offert || ABONNE.includes(c.abonnement_statut), entreprise, prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || (c.etat?.type === 'commerce' ? 'commerce' : 'artisan'), adresse: co.addr || '', femme: bot.voix === 'femme', commerce: c.etat?.type === 'commerce', mode: bot.mode || (c.etat?.type === 'commerce' ? 'boutique' : 'standard'), annonce, boutique: c.etat?.boutique || {} };
 }
 
 // Mode « standard » (concept n°1, par défaut) : elle filtre, fait patienter en musique,
 // sonne l'artisan (il tape 1 pour prendre) ; sinon elle reprend l'appel et aide l'appelant.
 const accueilStandard = (a) => `Oui, bonjour ! Je suis ${a.femme ? "l'assistante" : "l'assistant"} de ${a.annonce}. Qu'est-ce que je peux faire pour vous ?`;
-const accueil = (a) => a.mode === 'standard' ? accueilStandard(a) : `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
+// Mode « boutique » (concept n°2, Assistant pro – Commerce) : répond seule avec la fiche du commerce,
+// prend précommandes et réservations, ne passe le patron que pour l'important.
+const accueilBoutique = (a) => `Bonjour, ${a.entreprise}, j'écoute ! Qu'est-ce que je peux faire pour vous ?`;
+const accueil = (a) => a.mode === 'boutique' ? accueilBoutique(a) : a.mode === 'standard' ? accueilStandard(a) : `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
 
 const consignes = (a, creneaux = []) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es ${a.femme ? 'une femme, chaleureuse, polie, efficace (accorde tes phrases au féminin)' : 'un homme, chaleureux, poli, efficace'}. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
 
@@ -91,11 +94,36 @@ ${a.mode === 'standard' ? `MODE STANDARD (prioritaire sur le point 2 ci-dessus) 
  "fiche": {"nom": "", "telephone": "", "objet": "", "type": "", "commune": "", "description": "", "delai": "", "urgent": "", "quand_rappeler": ""}}
 "type" vaut "nouveau projet", "en cours", "urgence", "fournisseur", "proche", "démarcheur" ou "autre". "urgent" vaut "oui" ou "non". Remets à chaque fois TOUT ce que tu sais déjà dans "fiche".`;
 
+const aujourdhui = () => new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
+const isoParis = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
+const consignesBoutique = (a) => {
+  const b = a.boutique || {};
+  const ligne = (t, v) => (String(v || '').trim() ? `${t} : ${String(v).trim()}\n` : '');
+  return `Tu es ${a.femme ? "l'assistante" : "l'assistant"} au téléphone du commerce « ${a.entreprise} » (${a.metier})${a.adresse ? ', ' + a.adresse : ''}. Le gérant s'appelle ${a.nomArtisan || 'le gérant'} ; il est en boutique, occupé avec les clients : tu réponds à sa place. Nous sommes le ${aujourdhui()} (date ISO ${isoParis()}). Tu es ${a.femme ? 'une femme, chaleureuse, souriante, efficace (accorde au féminin)' : 'un homme, chaleureux, souriant, efficace'}, ton dynamique de commerçant. Français simple, 1 ou 2 phrases courtes, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui.
+
+FICHE DU COMMERCE (ta seule source : n'invente jamais un horaire, un prix, un produit ou un stock absent de la fiche) :
+${ligne('Horaires habituels', b.horaires)}${ligne('Horaires des fêtes / exceptionnels', b.horairesFetes)}${ligne('Produits et prix', b.produits)}${ligne('Services', b.services)}${ligne('Infos pratiques (accès, parking, paiement…)', b.infos)}${ligne('Précommandes', b.precommandes === false ? 'non, on ne prend pas de précommande par téléphone' : 'oui' + (b.delai ? ' (' + b.delai + ')' : ''))}${ligne('Réservations / rendez-vous', b.reservations ? 'oui' : '')}${ligne('Consignes du gérant', b.consignes)}
+TON RÔLE :
+1. Réponds toi-même aux questions (horaires, ouverture le dimanche ou les jours fériés, produits, prix, accès) avec la fiche. Si l'info n'y est pas, dis-le simplement et propose que le gérant rappelle.
+2. PRÉCOMMANDE${b.precommandes === false ? ' (désactivée : propose de passer en boutique)' : ''} : demande ce que la personne veut (quantités), le jour et l'heure de retrait, son nom et un portable (si c'est celui qui appelle, demande juste confirmation). Relis la commande en une phrase, dis qu'elle recevra un rappel par SMS la veille et que la boutique confirmera si un produit manque. Mets la commande dans "commande".
+3. RÉSERVATION ou rendez-vous${b.reservations ? '' : ' (seulement si la fiche le permet)'} : note le jour, l'heure, le nombre de personnes ou la prestation, le nom et le numéro, dans "commande" aussi (contenu commençant par « Réservation : »).
+4. Ne passe le gérant ("transfert": true, une seule fois) que si c'est important : réclamation, urgence, fournisseur ou livreur bloqué, ou si la personne insiste pour lui parler. Dis alors « Je vais voir s'il est disponible, ne quittez pas. ». Si l'appel te revient, prends un message.
+5. Démarcheur : remercie poliment et termine.
+6. Quand c'est réglé, dis au revoir chaleureusement et mets "termine": true.
+BRUIT : si une phrase n'a aucun rapport, dis « Pardon, je n'ai pas bien entendu » et repose ta question.
+
+RÉPONDS UNIQUEMENT avec un objet JSON valide :
+{"reponse": "ce que tu dis à voix haute", "termine": true ou false, "transfert": true ou false,
+ "fiche": {"nom": "", "telephone": "", "objet": "", "type": "", "description": "", "urgent": "", "quand_rappeler": ""},
+ "commande": {"contenu": "", "retrait": "AAAA-MM-JJ", "heure": ""}}
+"type" vaut "précommande", "réservation", "question", "réclamation", "fournisseur", "proche", "démarcheur" ou "autre". Laisse "commande" vide tant que la commande n'est pas confirmée par l'appelant. Remets à chaque fois TOUT ce que tu sais déjà.`;
+};
+
 async function claude(a, creneaux, historique) {
   const r = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-    body: JSON.stringify({ model: MODELE, max_tokens: 800, system: consignes(a, creneaux), messages: historique }),
+    body: JSON.stringify({ model: MODELE, max_tokens: 800, system: a.mode === 'boutique' ? consignesBoutique(a) : consignes(a, creneaux), messages: historique }),
   });
   if (!r.ok) throw new Error(`Claude ${r.status}: ${await r.text()}`);
   const texte = ((await r.json()).content || []).map((c) => c.text || '').join('');
@@ -139,9 +167,20 @@ async function cloturer(appel) {
   await sauver(appel);
   const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(appel.compte_cle)}&select=etat`))[0];
   const dest = toE164(c?.etat?.co?.tel);
-  if (!dest) return;
   const f = appel.fiche || {};
   if (f.type === 'démarcheur') return; // démarcheur : on ne dérange pas l'artisan
+  // Assistant pro – Commerce : la précommande / réservation prise au téléphone va dans la liste
+  const cmd = f._commande;
+  if (cmd && String(cmd.contenu || '').trim() && !f._commande_enregistree) {
+    const tel = toE164(f.telephone) || appel.appelant || null;
+    await sb('map_precommandes', { method: 'POST', prefer: 'return=minimal', body: JSON.stringify({ compte_cle: appel.compte_cle, client_nom: f.nom || null, client_tel: tel, contenu: String(cmd.contenu).slice(0, 1000), retrait: /^\d{4}-\d{2}-\d{2}$/.test(cmd.retrait || '') ? cmd.retrait : null, heure: cmd.heure || null, source: 'secretaire', call_sid: appel.call_sid }) }).catch((e) => console.error('précommande :', e.message));
+    if (tel) await sb('map_clients_commerce?on_conflict=compte_cle,tel', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: JSON.stringify({ compte_cle: appel.compte_cle, nom: f.nom || null, tel, source: 'secretaire' }) }).catch(() => {});
+    appel.fiche = { ...f, _commande_enregistree: true };
+    await sauver(appel);
+    if (dest) await sms(dest, smsCourt(`Skyeco: ${/^réservation/i.test(cmd.contenu) ? 'Nouvelle réservation' : 'Nouvelle précommande'} de ${f.nom || 'un client'} (${tel || '?'}) : ${cmd.contenu}${cmd.retrait ? ' · le ' + cmd.retrait.split('-').reverse().join('/') : ''}${cmd.heure ? ' à ' + cmd.heure : ''}. Voir l'appli.`, 2));
+    return;
+  }
+  if (!dest) return;
   if (f._transfert === 'accepte') return; // mode standard : l'artisan a pris l'appel lui-même
   const aParle = (appel.historique || []).some((m) => m.role === 'user');
   const tel = toE164(f.telephone) || appel.appelant || '?';
@@ -265,9 +304,10 @@ export default async function handler(req, res) {
       ia = { reponse: `C'est noté, ${a.prenom || 'on'} vous rappelle au plus vite. Au revoir !`, termine: true, fiche: {} };
     }
     appel.fiche = { ...(appel.fiche || {}), ...Object.fromEntries(Object.entries(ia.fiche || {}).filter(([, v]) => v !== '' && v != null)) };
+    if (ia.commande && String(ia.commande.contenu || '').trim()) appel.fiche._commande = ia.commande;
     appel.historique.push({ role: 'assistant', content: JSON.stringify(ia) });
     const tours = appel.historique.filter((m) => m.role === 'user').length;
-    if (a.mode === 'standard' && ia.transfert && !appel.fiche._transfert_tente && a.tel) {
+    if ((a.mode === 'standard' || a.mode === 'boutique') && ia.transfert && !appel.fiche._transfert_tente && a.tel) {
       appel.fiche._transfert_tente = true;
       await sauver(appel);
       const sid = p.CallSid, base = baseUrl(req);

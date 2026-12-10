@@ -770,12 +770,27 @@ async function telConnect(){
  if(r.attente){S.conn.tel='attente';save();$('modal').innerHTML=`<h3>📞 Secrétaire téléphonique</h3><p class="sub">${esc(r.message)}</p><div class="actions"><button class="btn" onclick="closeM();vConn()">D'accord</button></div>`;return}
  S.telNum=r.numero;save();const brut=r.numero.replace(/^\+33/,'0'),code='**004*'+brut+'#';
  $('modal').innerHTML=`<h3>📞 Votre secrétaire téléphonique</h3><p class="sub">Le numéro de votre secrétaire : <b style="font-size:20px">${esc(r.affiche)}</b><br><small>Vous l'avez aussi reçu par SMS.</small></p>
- <label>Voix de votre secrétaire</label><div class="tiers" id="vTiers" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['homme','👨 Voix d\'homme'],['femme','👩 Voix de femme']].map(([v,t])=>`<div class="tier ${(S.bot.voix||'homme')===v?'on':''}" data-v="${v}" onclick="choisirTier('vTiers','voix','${v}')">${t}</div>`).join('')}</div>
+ <label>Voix de votre secrétaire</label><div class="tiers" id="vTiers" style="grid-template-columns:1fr 1fr;margin-bottom:10px">${[['homme','👨 Voix d\'homme'],['femme','👩 Voix de femme']].map(([v,t])=>`<div class="tier ${(S.bot.voix||'homme')===v?'on':''}" data-v="${v}" onclick="choisirTier('vTiers','voix','${v}','majAnnonce')">${t}</div>`).join('')}</div>
+ ${reglageStandard()}
  <p class="sub"><b>Une seule chose à faire</b> : activer le renvoi d'appel <b>sur votre portable</b>. Vos clients continuent d'appeler votre numéro habituel ; votre téléphone sonne normalement, et la secrétaire ne répond que si vous ne pouvez pas décrocher (pas de réponse, déjà en ligne ou pas de réseau).</p>
  <ol><li>Ouvrez le <b>clavier de votre téléphone</b> (là où vous tapez un numéro).</li><li>Tapez exactement : <code style="font-size:17px;background:#FFF4CC;padding:2px 6px;border-radius:6px">${esc(code)}</code> <button class="btn sm light" type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(code)}').then(()=>{this.textContent='✓ Copié'}).catch(()=>{})">Copier</button></li><li>Appuyez sur <b>Appeler</b> : un message confirme que le renvoi est activé.</li><li><b>Testez</b> : faites-vous appeler par un proche et ne décrochez pas, la secrétaire répond. Le test apparaît ensuite dans votre tableau de bord.</li></ol>
  <p class="hint" style="margin-top:8px">Pour couper le renvoi : tapez <code>##004#</code> puis Appeler. Si vous ne vous abonnez pas après l'essai, pensez à le couper : ce numéro sera repris.</p>
  <div class="actions"><button class="btn light" onclick="closeM()">Plus tard</button><button class="btn" onclick="S.conn.tel=true;save();closeM();vDash()">C'est fait</button></div>`;
 }
+/* Mode de la secrétaire : n°1 « Standard » (d'autres modes viendront) + nom annoncé à l'accueil */
+function reglageStandard(){
+ const co=S.co||{},an=S.bot.annonce||'prenom';
+ const opts=[['prenom','👤 '+(co.first?esc(co.first):'Votre prénom')],['entreprise','🏢 '+(co.name?esc(co.name):'Votre entreprise')],['perso','✏️ Autre nom']];
+ return `<label>Façon de répondre</label><div class="tiers" style="grid-template-columns:1fr;margin-bottom:6px"><div class="tier on">📞 Standard</div></div>
+ <p class="hint" style="margin:0 0 10px">Elle répond « Oui, bonjour ! Je suis l'assistante de… », demande qui appelle et pourquoi, fait patienter en musique et <b>sonne votre portable</b> : tapez <b>1</b> pour prendre l'appel, <b>2</b> pour qu'elle prenne un message. Si vous ne répondez pas, elle reprend l'appelant, lui propose que vous le rappeliez ou l'aide avec ce qu'elle sait. <i>D'autres façons de répondre arrivent bientôt.</i></p>
+ <label>Elle se présente comme l'assistante de</label><div class="tiers" id="aTiers" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:8px">${opts.map(([v,t])=>`<div class="tier ${an===v?'on':''}" data-v="${v}" onclick="choisirTier('aTiers','annonce','${v}','majAnnonce')">${t}</div>`).join('')}</div>
+ <input id="aTexte" placeholder="Ex. Cyrille, de RMS EcoSky" maxlength="60" value="${esc(S.bot.annonceTexte||'')}" oninput="S.bot.annonceTexte=this.value;save()" style="width:100%;margin-bottom:6px;${an==='perso'?'':'display:none'}">
+ <p class="hint" id="aApercu" style="margin:0 0 12px">${apercuAnnonce()}</p>
+ <p class="hint" style="margin:0 0 12px">💡 Enregistrez le numéro de votre secrétaire dans vos contacts (ex. « Ma secrétaire ») : votre téléphone le laissera sonner normalement quand elle vous appelle.</p>`}
+function apercuAnnonce(){const co=S.co||{},an=S.bot.annonce||'prenom',f=S.bot.voix==='femme';
+ const nom=an==='entreprise'?(co.name||'votre entreprise'):an==='perso'&&(S.bot.annonceTexte||'').trim()?S.bot.annonceTexte.trim():(co.first||co.name||'votre prénom');
+ return 'Elle dira : « Oui, bonjour ! Je suis '+(f?"l'assistante":"l'assistant")+' de <b>'+esc(nom)+'</b>. Qu\'est-ce que je peux faire pour vous ? »'}
+function majAnnonce(){const i=document.getElementById('aTexte');if(i)i.style.display=S.bot.annonce==='perso'?'':'none';const p=document.getElementById('aApercu');if(p)p.innerHTML=apercuAnnonce()}
 function closeM(){$('ov').classList.remove('on')}
 $('ov').onclick=e=>{if(e.target.id==='ov')closeM()};
 

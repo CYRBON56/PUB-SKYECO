@@ -60,10 +60,18 @@ async function artisanDuNumero(to) {
   const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(n.compte_cle)}&select=cle,nom,cree_le,essai_fin,offert,abonnement_statut,etat`))[0];
   if (!c) return null;
   const co = c.etat?.co || {}, bot = c.etat?.bot || {};
-  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: !!c.offert || ABONNE.includes(c.abonnement_statut), entreprise: co.name || c.nom || 'l\'entreprise', prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme' };
+  const entreprise = co.name || c.nom || 'l\'entreprise';
+  // Nom annoncé à l'accueil (« je suis l'assistante de … ») : prénom, entreprise ou texte libre
+  const annonce = bot.annonce === 'entreprise' ? entreprise
+    : bot.annonce === 'perso' && String(bot.annonceTexte || '').trim() ? String(bot.annonceTexte).trim().slice(0, 60)
+    : (co.first || entreprise);
+  return { cle: c.cle, cree_le: c.cree_le, essai_fin: c.essai_fin, abonne: !!c.offert || ABONNE.includes(c.abonnement_statut), entreprise, prenom: co.first || '', nomArtisan: [co.first, co.last].filter(Boolean).join(' '), tel: toE164(co.tel), metier: bot.job || 'artisan', adresse: co.addr || '', femme: bot.voix === 'femme', mode: bot.mode || 'standard', annonce };
 }
 
-const accueil = (a) => `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
+// Mode « standard » (concept n°1, par défaut) : elle filtre, fait patienter en musique,
+// sonne l'artisan (il tape 1 pour prendre) ; sinon elle reprend l'appel et aide l'appelant.
+const accueilStandard = (a) => `Oui, bonjour ! Je suis ${a.femme ? "l'assistante" : "l'assistant"} de ${a.annonce}. Qu'est-ce que je peux faire pour vous ?`;
+const accueil = (a) => a.mode === 'standard' ? accueilStandard(a) : `Bonjour, vous êtes bien chez ${a.entreprise}. ${a.prenom || 'L\'artisan'} est sur un chantier et ne peut pas décrocher. Je prends votre message et il vous rappelle. C'est à quel sujet ?`;
 
 const consignes = (a, creneaux = []) => `Tu es la secrétaire téléphonique de « ${a.entreprise} », ${a.metier}${a.adresse ? ' (' + a.adresse + ')' : ''}. Le patron s'appelle ${a.nomArtisan || 'le gérant'}. Il est sur un chantier ; tu réponds à sa place. Tu es ${a.femme ? 'une femme, chaleureuse, polie, efficace (accorde tes phrases au féminin)' : 'un homme, chaleureux, poli, efficace'}. Français simple, 1 ou 2 phrases courtes par réponse, pas de listes. Tu ne dis jamais que tu es virtuel ; si on te demande franchement si tu es une IA, réponds honnêtement que oui, tu es l'assistant de ${a.entreprise}.
 
@@ -77,8 +85,9 @@ TON BUT : prendre un message complet pour que ${a.prenom || 'l\'artisan'} puisse
 7. Quand tu as l'essentiel, résume en une phrase, dis que ${a.prenom || 'l\'artisan'} rappelle au plus vite, dis au revoir et mets "termine": true.
 ${creneaux.length ? `CRÉNEAUX DE RAPPEL : l'agenda de ${a.prenom || "l'artisan"} est libre ${creneaux.join(', ')}. Pour un client, propose un de ces créneaux pour qu'il soit rappelé (sans promettre : ${a.prenom || "l'artisan"} confirmera) et note celui choisi dans "quand_rappeler". Pour un proche, contente-toi de demander quand rappeler.\n` : ''}BRUIT : si une phrase n'a aucun rapport (télé, radio), dis « Pardon, je n'ai pas bien entendu » et repose ta question. Une réponse incompréhensible est sûrement une erreur de reconnaissance vocale : fais répéter ou épeler.
 
-RÉPONDS UNIQUEMENT avec un objet JSON valide :
-{"reponse": "ce que tu dis à voix haute", "termine": true ou false,
+${a.mode === 'standard' ? `MODE STANDARD (prioritaire sur le point 2 ci-dessus) : l'accueil « Oui, bonjour ! Je suis ${a.femme ? "l'assistante" : "l'assistant"} de ${a.annonce}. Qu'est-ce que je peux faire pour vous ? » est déjà dit. Si la personne veut joindre ${a.prenom || "l'artisan"} sans dire qui elle est ni pourquoi, réponds avec entrain : « Pas de souci, donnez-moi votre nom et la raison de votre appel, je vais voir s'il est disponible. » Dès que tu connais le nom et la raison (une seule question, ne creuse pas), dis « Je vais voir s'il est disponible, ne quittez pas. » et mets "transfert": true (UNE SEULE FOIS par appel, même pour un démarcheur). Si l'appel te revient (il n'a pas pu répondre), propose au choix qu'il rappelle (demande quand ça arrange la personne) ou de l'aider toi-même avec ce que tu sais, puis prends les détails utiles. Ton dynamique et souriant, jamais monocorde.
+` : ''}RÉPONDS UNIQUEMENT avec un objet JSON valide :
+{"reponse": "ce que tu dis à voix haute", "termine": true ou false, "transfert": true ou false,
  "fiche": {"nom": "", "telephone": "", "objet": "", "type": "", "commune": "", "description": "", "delai": "", "urgent": "", "quand_rappeler": ""}}
 "type" vaut "nouveau projet", "en cours", "urgence", "fournisseur", "proche", "démarcheur" ou "autre". "urgent" vaut "oui" ou "non". Remets à chaque fois TOUT ce que tu sais déjà dans "fiche".`;
 
@@ -100,6 +109,27 @@ async function claude(a, creneaux, historique) {
 const ecoute = (req, texte, a) => `<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="speech" language="fr-FR" profanityFilter="false" speechTimeout="auto" timeout="8" action="${xml(baseUrl(req) + '/api/map-voix?etape=tour')}" method="POST"><Say voice="${a?.femme ? VOIX.femme : VOIX.homme}" language="fr-FR">${xml(texte)}</Say></Gather><Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=tour')}</Redirect></Response>`;
 const fin = (texte, a) => `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${a?.femme ? VOIX.femme : VOIX.homme}" language="fr-FR">${xml(texte)}</Say><Hangup/></Response>`;
 
+const voixDe = (a) => (a?.femme ? VOIX.femme : VOIX.homme);
+const MUSIQUE = 'http://com.twilio.music.classical.s3.amazonaws.com/BusyStrings.mp3';
+const salle = (sid) => `<Dial><Conference beep="false" startConferenceOnEnter="true" endConferenceOnExit="true" waitUrl="">standard-${xml(sid)}</Conference></Dial>`;
+const attente = (req, texte, a, sid) => `<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${voixDe(a)}" language="fr-FR">${xml(texte)}</Say><Play>${MUSIQUE}</Play><Say voice="${voixDe(a)}" language="fr-FR">J'essaie de le joindre, merci de patienter encore un instant.</Say><Play loop="3">${MUSIQUE}</Play><Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=apres_refus&appel=' + encodeURIComponent(sid))}</Redirect></Response>`;
+async function twilioApi(path, params) {
+  const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}${path}`, {
+    method: 'POST',
+    headers: { Authorization: 'Basic ' + Buffer.from(`${TWILIO_SID}:${TWILIO_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(params),
+  }).catch(() => null);
+  if (!r || !r.ok) console.error('map-voix Twilio :', r && await r.text());
+  return !!(r && r.ok);
+}
+const briefTexte = (f) => {
+  const b = [f.nom ? `${f.nom} appelle` : "Quelqu'un appelle"];
+  if (f.type === 'proche') b.push('pour un appel personnel'); else if (f.objet) b.push(`pour ${f.objet}`);
+  if (f.commune) b.push(`à ${f.commune}`);
+  if (f.urgent === 'oui') b.push("c'est urgent");
+  return b.join(', ') + '.';
+};
+
 const lire = async (sid) => (await sb(`map_appels?call_sid=eq.${encodeURIComponent(sid)}&select=*`))[0];
 const sauver = (appel) => sb('map_appels?on_conflict=call_sid', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ ...appel, updated_at: new Date().toISOString() }) });
 
@@ -112,6 +142,7 @@ async function cloturer(appel) {
   if (!dest) return;
   const f = appel.fiche || {};
   if (f.type === 'démarcheur') return; // démarcheur : on ne dérange pas l'artisan
+  if (f._transfert === 'accepte') return; // mode standard : l'artisan a pris l'appel lui-même
   const aParle = (appel.historique || []).some((m) => m.role === 'user');
   const tel = toE164(f.telephone) || appel.appelant || '?';
   const texte = aParle
@@ -132,7 +163,65 @@ export default async function handler(req, res) {
       if (appel) await cloturer(appel);
       return res.status(200).send('<Response/>');
     }
+    // ===== Mode standard : côté artisan (appel de présentation) =====
+    if (etape === 'brief') {
+      const appel = await lire(req.query.appel);
+      const a = appel && await artisanDuNumero(appel.numero_appele);
+      const essai = Number(req.query.essai || 1);
+      const action = `${baseUrl(req)}/api/map-voix?etape=brief_reponse&appel=${encodeURIComponent(req.query.appel)}&essai=${essai}`;
+      const texte = essai > 1 ? 'Un appel vous attend.' : `Bonjour, c'est votre secrétaire. ${briefTexte(appel?.fiche || {})}`;
+      return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Gather input="dtmf" numDigits="1" timeout="8" action="${xml(action)}" method="POST"><Say voice="${voixDe(a)}" language="fr-FR">${xml(texte)} Tapez 1 pour prendre l'appel. Tapez 2 pour que je prenne un message.</Say></Gather>${essai < 2 ? `<Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=brief&essai=2&appel=' + encodeURIComponent(req.query.appel))}</Redirect>` : '<Hangup/>'}</Response>`);
+    }
+    if (etape === 'brief_reponse') {
+      const sid = req.query.appel;
+      const appel = await lire(sid);
+      const a = appel && await artisanDuNumero(appel.numero_appele);
+      const d = String(p.Digits || '').trim();
+      if (appel && d === '1') {
+        appel.fiche = { ...(appel.fiche || {}), _transfert: 'accepte' };
+        await sauver(appel);
+        await twilioApi(`/Calls/${sid}.json`, { Twiml: `<Response>${salle(sid)}</Response>` });
+        return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${voixDe(a)}" language="fr-FR">Je vous passe l'appel.</Say>${salle(sid)}</Response>`);
+      }
+      if (appel && d === '2') {
+        appel.fiche = { ...(appel.fiche || {}), _transfert: 'refuse' };
+        await sauver(appel);
+        await twilioApi(`/Calls/${sid}.json`, { Url: `${baseUrl(req)}/api/map-voix?etape=apres_refus&appel=${encodeURIComponent(sid)}`, Method: 'POST' });
+        return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Say voice="${voixDe(a)}" language="fr-FR">Très bien, je prends le message.</Say><Hangup/></Response>`);
+      }
+      // autre touche ou voix d'un répondeur : on repose la question une fois
+      if (Number(req.query.essai || 1) < 2) return res.status(200).send(`<?xml version="1.0" encoding="UTF-8"?><Response><Redirect method="POST">${xml(baseUrl(req) + '/api/map-voix?etape=brief&essai=2&appel=' + encodeURIComponent(sid))}</Redirect></Response>`);
+      return res.status(200).send('<Response><Hangup/></Response>');
+    }
+    if (etape === 'brief_statut') {
+      // l'artisan n'a pas pris l'appel (pas de réponse, occupé, messagerie…) : on reprend l'appelant
+      const sid = req.query.appel;
+      const appel = await lire(sid);
+      if (appel && !appel.fiche?._transfert && !appel.termine) {
+        appel.fiche = { ...(appel.fiche || {}), _transfert: 'injoignable' };
+        await sauver(appel);
+        await twilioApi(`/Calls/${sid}.json`, { Url: `${baseUrl(req)}/api/map-voix?etape=apres_refus&appel=${encodeURIComponent(sid)}`, Method: 'POST' });
+      }
+      return res.status(200).send('<Response/>');
+    }
+    if (etape === 'apres_refus') {
+      const sid = req.query.appel || p.CallSid;
+      const appel = await lire(sid);
+      const a = appel && await artisanDuNumero(appel.numero_appele);
+      if (!appel || !a) return res.status(200).send(fin('Merci de votre appel, au revoir.'));
+      const demarcheur = appel.fiche?.type === 'démarcheur';
+      const texte = demarcheur
+        ? "Il n'est pas disponible pour l'instant, je lui transmets. Merci et bonne journée."
+        : `Il n'est pas disponible pour l'instant. Soit il vous rappelle, et vous me dites quand ça vous arrange. Soit je peux peut-être vous aider, j'ai quelques informations. Qu'est-ce que vous préférez ?`;
+      appel.historique = [...(appel.historique || []), { role: 'assistant', content: JSON.stringify({ reponse: texte, termine: demarcheur, transfert: false, fiche: {} }) }];
+      await sauver(appel);
+      if (demarcheur) { await cloturer(appel); return res.status(200).send(fin(texte, a)); }
+      return res.status(200).send(ecoute(req, texte, a));
+    }
+
     if (etape === 'debut') {
+      // L'appel de présentation vers l'artisan renvoyé par son opérateur vers ce même numéro : refusé
+      if (p.From && p.From === p.To) return res.status(200).send('<?xml version="1.0" encoding="UTF-8"?><Response><Reject reason="busy"/></Response>');
       const a = await artisanDuNumero(p.To);
       if (!a) return res.status(200).send(fin("Bonjour, ce numéro n'est plus attribué. Merci de rappeler la personne directement sur son numéro habituel. Au revoir."));
       // Numéro déjà reconnu comme démarcheur chez cet artisan : bloqué d'office, sans SMS.
@@ -178,6 +267,17 @@ export default async function handler(req, res) {
     appel.fiche = { ...(appel.fiche || {}), ...Object.fromEntries(Object.entries(ia.fiche || {}).filter(([, v]) => v !== '' && v != null)) };
     appel.historique.push({ role: 'assistant', content: JSON.stringify(ia) });
     const tours = appel.historique.filter((m) => m.role === 'user').length;
+    if (a.mode === 'standard' && ia.transfert && !appel.fiche._transfert_tente && a.tel) {
+      appel.fiche._transfert_tente = true;
+      await sauver(appel);
+      const sid = p.CallSid, base = baseUrl(req);
+      await twilioApi('/Calls.json', {
+        To: a.tel, From: appel.numero_appele, Url: `${base}/api/map-voix?etape=brief&appel=${encodeURIComponent(sid)}`, Method: 'POST',
+        StatusCallback: `${base}/api/map-voix?etape=brief_statut&appel=${encodeURIComponent(sid)}`, StatusCallbackMethod: 'POST', StatusCallbackEvent: 'completed',
+        Timeout: '30',
+      });
+      return res.status(200).send(attente(req, ia.reponse || "Je vais voir s'il est disponible, ne quittez pas.", a, sid));
+    }
     await sauver(appel);
     if (ia.termine || tours >= MAX_TOURS) { await cloturer(appel); return res.status(200).send(fin(ia.reponse || 'Merci, au revoir !', a)); }
     return res.status(200).send(ecoute(req, ia.reponse, a));

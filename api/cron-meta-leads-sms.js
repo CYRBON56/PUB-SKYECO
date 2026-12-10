@@ -7,6 +7,7 @@
 //   relancer ceux que Cyrille a déjà contactés à la main.
 // - Pas d'envoi la nuit : entre 8 h et 20 h (heure de Paris) ; sinon on attend le passage suivant.
 // - Un mail récapitulatif à ADMIN_EMAIL quand des SMS sont partis.
+// Jeton : META_LEADS_TOKEN (utilisateur système Meta avec ads_read + leads_retrieval), sinon META_ADS_ACCESS_TOKEN.
 // Lancement : Vercel Cron (Authorization: Bearer CRON_SECRET).
 // Contrôle sans rien envoyer : GET /api/cron-meta-leads-sms?test=1 → nombres seulement, aucune donnée personnelle.
 import { smsCourt } from './_lib/sms-court.js';
@@ -26,7 +27,7 @@ const sb = async (p, init = {}) => {
 
 async function graph(path, params = {}) {
   const u = new URL(`${GRAPH}/${path}`);
-  for (const [k, v] of Object.entries({ ...params, access_token: process.env.META_ADS_ACCESS_TOKEN })) u.searchParams.set(k, v);
+  for (const [k, v] of Object.entries({ ...params, access_token: process.env.META_LEADS_TOKEN || process.env.META_ADS_ACCESS_TOKEN })) u.searchParams.set(k, v);
   const r = await fetch(u);
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.error) throw new Error(`Meta (${path.split('?')[0]}) : ${(j.error && j.error.message) || r.status}`);
@@ -82,7 +83,7 @@ export default async function handler(req, res) {
   if (!test && (!process.env.CRON_SECRET || req.headers.authorization !== `Bearer ${process.env.CRON_SECRET}`)) return res.status(401).json({ erreur: 'Non autorisé' });
   const bilan = { pubs: 0, prospects: 0, nouveaux: 0, portables: 0, envoyes: 0, echecs: 0, pas_portable: 0, attente_nuit: false, erreurs: [] };
   try {
-    if (!process.env.META_ADS_ACCESS_TOKEN || !process.env.META_AD_ACCOUNT_ID) throw new Error('Jeton ou compte publicitaire Meta manquant');
+    if (!(process.env.META_LEADS_TOKEN || process.env.META_ADS_ACCESS_TOKEN) || !process.env.META_AD_ACCOUNT_ID) throw new Error('Jeton ou compte publicitaire Meta manquant');
     const compte = String(process.env.META_AD_ACCOUNT_ID).replace(/^act_/, '');
     const ads = await graph(`act_${compte}/ads`, { fields: 'id,name,campaign{name}', limit: '200' });
     const pubs = (ads.data || []).filter((a) => MOTS_CAMPAGNE.some((m) => String((a.campaign && a.campaign.name) || '').toLowerCase().includes(m)));

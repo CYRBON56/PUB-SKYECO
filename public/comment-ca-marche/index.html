@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment ça marche – Skyeco, l'assistant pro</title>
+<meta name="description" content="Pas à pas : créez votre assistant en quelques minutes, choisissez votre secrétaire, dictez vos devis. Essai gratuit 7 jours, sans carte bancaire.">
+<link rel="canonical" href="https://www.skyeco.fr/comment-ca-marche/">
+<meta property="og:title" content="Skyeco, l'assistant pro – comment ça marche">
+<meta property="og:description" content="Votre secrétaire répond au téléphone et vos devis se font à la voix. Essai gratuit 7 jours.">
+<meta property="og:image" content="https://www.skyeco.fr/mon-assistant-pro/demo-poster.jpg">
+<link rel="icon" href="/mon-assistant-pro/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213D;--navy2:#1E3160;--yellow:#F5B700;--bg:#F6F7FB;--text:#1A1F2E;--muted:#5B6476;--line:#E3E6EE;--ok:#16A34A}
+*{box-sizing:border-box}
+body{margin:0;font-family:Manrope,system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:Archivo,Manrope,sans-serif;line-height:1.15;margin:0}
+.top{background:var(--navy);color:#fff}
+.top .bar{display:flex;justify-content:space-between;align-items:center;padding:14px 0}
+.logo{font-family:Archivo;font-weight:800;font-size:22px;text-decoration:none}
+.logo span{color:var(--yellow)}
+.hero{padding:28px 0 40px}
+.hero h1{font-size:34px;margin-bottom:14px}
+.hero p{font-size:18px;color:#D6DBE8;margin:0 0 22px}
+.btn{display:inline-block;background:var(--yellow);color:var(--navy);font-weight:800;font-size:18px;padding:16px 26px;border-radius:14px;text-decoration:none;box-shadow:0 6px 18px rgba(245,183,0,.35)}
+.btn.full{display:block;text-align:center}
+.small{font-size:14px;color:var(--muted)}
+.hero .small{color:#AEB6CA;margin-top:10px}
+.tag{display:inline-block;background:rgba(245,183,0,.15);color:var(--yellow);font-weight:700;font-size:13px;padding:5px 12px;border-radius:99px;margin-bottom:14px}
+section{padding:34px 0}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:620px){.grid2{grid-template-columns:1fr}.hero h1{font-size:28px}.step{grid-template-columns:1fr;gap:6px}}
+.essai h3{font-size:19px;margin:8px 0 6px}
+.ico{font-size:28px}
+.grey{opacity:.55}
+.step{display:grid;grid-template-columns:52px 1fr;gap:14px;margin-bottom:34px}
+.num{width:46px;height:46px;border-radius:50%;background:var(--navy);color:var(--yellow);font-family:Archivo;font-weight:800;font-size:22px;display:flex;align-items:center;justify-content:center}
+.step h2{font-size:23px;margin:8px 0 8px}
+.step p{margin:0 0 12px}
+.time{font-size:13px;font-weight:700;color:var(--ok)}
+/* téléphone */
+.phone{width:290px;max-width:100%;margin:14px auto 4px;background:#0E1526;border-radius:34px;padding:12px;box-shadow:0 16px 40px rgba(20,33,61,.25)}
+.screen{background:#fff;border-radius:24px;padding:16px 14px;min-height:300px;font-size:14px}
+.screen .t{font-family:Archivo;font-weight:800;font-size:17px;margin-bottom:10px;color:var(--navy)}
+.fld{border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.fld b{display:block;font-size:11px;color:var(--muted);font-weight:600}
+.fld.ok{border-color:var(--ok);background:#F0FBF4}
+.auto{font-size:11px;color:var(--ok);font-weight:700}
+.pbtn{background:var(--navy);color:#fff;text-align:center;border-radius:10px;padding:10px;font-weight:700;margin-top:10px}
+.bub{border-radius:14px;padding:9px 12px;margin:7px 0;max-width:88%}
+.bub.a{background:#EEF1F8}
+.bub.u{background:var(--navy);color:#fff;margin-left:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{border:1.5px solid var(--navy);border-radius:99px;padding:4px 10px;font-weight:700;font-size:12px;color:var(--navy)}
+.chip.on{background:var(--navy);color:#fff}
+.dl{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:6px 0;font-size:13px}
+.tot{background:var(--navy);color:#fff;border-radius:10px;padding:8px 10px;display:flex;justify-content:space-between;font-weight:800;margin-top:8px}
+.mic{display:flex;align-items:center;gap:8px;background:#FFF7DB;border-radius:10px;padding:8px 10px;font-weight:700;margin-bottom:10px}
+.mic i{width:26px;height:26px;border-radius:50%;background:var(--yellow);display:inline-block}
+/* appel */
+.flow{position:relative;padding-left:22px;margin-top:10px}
+.flow:before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:3px;background:var(--line);border-radius:3px}
+.fl{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.fl:before{content:"";position:absolute;left:-19px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--yellow);border:2px solid var(--navy)}
+.fl b{color:var(--navy)}
+.fl q:before,.fl q:after{content:none}
+.fl q{display:block;font-style:italic;color:var(--muted);margin-top:4px}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-left:22px}
+.split .fl{margin:0}
+@media(max-width:620px){.split{grid-template-columns:1fr}}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(max-width:620px){.tri{grid-template-columns:1fr}}
+.tri .card{padding:14px}
+.tri h3{font-size:16px;margin:6px 0 4px}
+.prix{background:var(--navy);color:#fff;border-radius:20px;padding:26px 22px}
+.prix h2{font-size:26px;margin-bottom:10px}
+.prix .big{font-family:Archivo;font-size:46px;font-weight:800;color:var(--yellow)}
+.prix ul{padding-left:20px;margin:12px 0 0}
+.later{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.later span{background:#fff;border:1px dashed var(--muted);border-radius:99px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.sticky{position:sticky;bottom:0;background:rgba(246,247,251,.95);backdrop-filter:blur(6px);padding:10px 0;border-top:1px solid var(--line);z-index:5}
+footer{padding:26px 0 40px;font-size:13px;color:var(--muted)}
+footer a{margin-right:12px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <a class="logo" href="/assistant-pro/">Skyeco<span>.</span></a>
+      <a href="/applis" style="color:#AEB6CA;font-size:14px;text-decoration:none">Toutes les applis</a>
+    </div>
+    <div class="hero">
+      <span class="tag">Comment ça marche</span>
+      <h1>Votre secrétaire répond au téléphone. Vos devis se font à la voix.</h1>
+      <p>Voici, étape par étape, comment vous créez votre assistant en quelques minutes, et ce qu'il fait pour vous dès le premier jour.</p>
+      <a class="btn" href="/mon-assistant-pro/inscription/?src=comment-ca-marche">Démarrer mon essai gratuit</a>
+      <div class="small">7 jours gratuits · sans carte bancaire · rien à résilier</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section>
+  <h2 style="font-size:26px;margin-bottom:8px">Pendant vos 7 jours gratuits</h2>
+  <p class="small" style="font-size:16px;margin:0 0 16px">Vous essayez les deux fonctions qui font gagner le plus de temps. Les autres s'ajoutent ensuite, quand vous le décidez.</p>
+  <div class="grid2 essai">
+    <div class="card"><div class="ico">📞</div><h3>La secrétaire téléphonique</h3>Elle répond quand vous êtes sur le chantier, filtre les appels et vous transmet les messages.</div>
+    <div class="card"><div class="ico">🧾</div><h3>Les devis à la voix</h3>Vous expliquez le chantier, elle prépare le devis avec votre logo et vos prix.</div>
+  </div>
+</section>
+
+<section>
+  <div class="step">
+    <div class="num">1</div>
+    <div>
+      <span class="time">2 minutes</span>
+      <h2>Créez votre compte</h2>
+      <p>Tapez votre numéro SIRET : le nom, l'adresse et l'activité de votre entreprise se remplissent tout seuls. Ajoutez votre prénom, votre portable et votre e-mail. Un code par SMS confirme votre numéro.</p>
+      <div class="phone"><div class="screen">
+        <div class="t">Créez votre assistant</div>
+        <div class="fld ok"><b>SIRET</b>123 456 789 00012</div>
+        <div class="auto">✓ Trouvé automatiquement</div>
+        <div class="fld ok"><b>Entreprise</b>Marc Rénovation</div>
+        <div class="fld ok"><b>Adresse</b>12 rue des Lilas, 56400 Auray</div>
+        <div class="fld"><b>Téléphone portable</b>06 12 34 56 78</div>
+        <div class="fld"><b>Code reçu par SMS</b>• • • • • •</div>
+        <div class="pbtn">Continuer</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">2</div>
+    <div>
+      <span class="time">3 minutes</span>
+      <h2>Faites connaissance</h2>
+      <p>Votre assistant vous pose quelques questions pour s'adapter à votre entreprise : votre métier, votre façon de travailler, ce que vous voulez lui confier. Vous pouvez répondre à la voix.</p>
+      <div class="phone"><div class="screen">
+        <div class="t">Faisons connaissance</div>
+        <div class="bub a">Quel est votre métier principal ?</div>
+        <div class="bub u">🎤 Rénovation, un peu de tout</div>
+        <div class="bub a">Combien de devis faites-vous par mois, environ ?</div>
+        <div class="chips"><span class="chip">1 à 5</span><span class="chip on">5 à 15</span><span class="chip">15 et plus</span></div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">3</div>
+    <div>
+      <span class="time">5 minutes</span>
+      <h2>Préparez vos devis</h2>
+      <p>Ajoutez votre logo (pas de logo ? l'assistant vous en crée un), votre forme juridique et vos mentions légales. Vous partez d'un catalogue de prix adapté à votre métier, que vous modifiez quand vous voulez. Auto-entrepreneur sans TVA ? C'est prévu.</p>
+      <div class="phone"><div class="screen">
+        <div class="t">💶 Mes prix</div>
+        <div class="dl"><span>Dépose baignoire</span><b>380 €</b></div>
+        <div class="dl"><span>Douche à l'italienne</span><b>2 450 €</b></div>
+        <div class="dl"><span>Faïence murale (m²)</span><b>80 €</b></div>
+        <div class="dl"><span>Peinture plafond (m²)</span><b>22 €</b></div>
+        <div class="dl"><span>Point électrique</span><b>95 €</b></div>
+        <div class="small" style="margin-top:8px">Prix modifiables à tout moment</div>
+      </div></div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">4</div>
+    <div>
+      <span class="time">2 minutes</span>
+      <h2>Choisissez votre secrétaire</h2>
+      <p>Une voix d'homme ou de femme, et le nom sous lequel elle se présente : votre prénom, le nom de votre entreprise ou celui que vous voulez. Elle parle de façon naturelle et dynamique, comme une vraie secrétaire.</p>
+      <div class="phone"><div class="screen">
+        <div class="t">📞 Votre secrétaire</div>
+        <div class="fld"><b>Voix</b></div>
+        <div class="chips" style="margin:-4px 0 10px"><span class="chip on">Femme</span><span class="chip">Homme</span></div>
+        <div class="fld"><b>Elle se présente comme l'assistante de</b>Marc, de Marc Rénovation</div>
+        <div class="fld"><b>Façon de répondre</b>Standard : filtre, vous passe l'appel, sinon prend le message</div>
+        <div class="pbtn">▶ Écouter sa voix</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <h2 style="font-size:26px;margin-bottom:8px">Quand un client appelle</h2>
+  <p style="margin:0 0 6px">Vos clients continuent d'appeler votre numéro habituel. Quand vous ne pouvez pas décrocher, l'appel passe à votre secrétaire.</p>
+  <div class="flow">
+    <div class="fl"><b>1. Elle répond tout de suite</b><q>« Bonjour, je suis l'assistante de Marc. Qu'est-ce que je peux faire pour vous ? »</q></div>
+    <div class="fl"><b>2. Elle demande le nom et la raison de l'appel</b><q>« M. Leroy, pour un devis de cuisine. »</q></div>
+    <div class="fl"><b>3. Elle essaie de vous passer l'appel</b><br>Votre téléphone sonne. Pendant ce temps, votre client entend une petite musique d'attente.</div>
+  </div>
+  <div class="split">
+    <div class="fl" style="border-color:var(--ok)"><b>Vous décrochez</b><br>Elle vous annonce qui appelle et pourquoi, puis vous met en relation.</div>
+    <div class="fl"><b>Vous ne pouvez pas</b><q>« Marc est occupé pour le moment. Je prends votre message, ou je peux vous renseigner si vous avez besoin d'une information. »</q>Elle répond aux questions simples grâce aux informations techniques que vous lui avez données, et vous envoie un résumé de l'appel.</div>
+  </div>
+
+  <h3 style="font-size:20px;margin:28px 0 10px">Elle trie aussi vos appels</h3>
+  <div class="tri">
+    <div class="card"><div class="ico">🚫</div><h3>Spams</h3>Bloqués directement, vous n'êtes plus dérangé.</div>
+    <div class="card"><div class="ico">📣</div><h3>Démarchage</h3>Message pris poliment, sans vous déranger.</div>
+    <div class="card"><div class="ico">👨‍👩‍👧</div><h3>Famille et amis</h3>Ils tombent directement sur votre messagerie habituelle.</div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="step">
+    <div class="num">5</div>
+    <div>
+      <span class="time">3 minutes</span>
+      <h2>Mettez l'appli sur votre téléphone</h2>
+      <p>Un bouton installe Skyeco sur votre écran d'accueil, comme une application normale, sans passer par un store. On vous donne ensuite le numéro de votre secrétaire et on vous guide pour activer le renvoi d'appel quand vous ne décrochez pas. <a href="/mon-assistant-pro/branchement/">Voir les étapes du branchement</a></p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="num">6</div>
+    <div>
+      <span class="time">1 minute par devis</span>
+      <h2>Dictez votre premier devis</h2>
+      <p>Sur le chantier, vous parlez à votre assistant comme à un collègue. Il retrouve ou crée le client, chiffre avec vos prix et prépare le devis avec votre logo. Vous relisez, vous modifiez si besoin, et c'est vous qui l'envoyez.</p>
+      <div class="phone"><div class="screen">
+        <div class="mic"><i></i>« Salle de bain Mme Durand, dépose baignoire, douche à l'italienne, faïence 12 m², reprise électrique »</div>
+        <div class="t" style="font-size:15px">Devis n° 2026-118</div>
+        <div class="dl"><span>Dépose baignoire</span><b>380,00 €</b></div>
+        <div class="dl"><span>Douche à l'italienne</span><b>2 450,00 €</b></div>
+        <div class="dl"><span>Faïence murale 12 m²</span><b>960,00 €</b></div>
+        <div class="dl"><span>Reprise électrique</span><b>420,00 €</b></div>
+        <div class="tot"><span>Total HT</span><span>4 210,00 €</span></div>
+        <div class="pbtn" style="background:var(--ok)">✓ Devis prêt à relire</div>
+      </div></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="prix">
+    <h2>Et après les 7 jours ?</h2>
+    <div>Si l'assistant vous plaît, vous continuez avec le forfait Starter :</div>
+    <div class="big">89 € <span style="font-size:20px;color:#fff">HT / mois</span></div>
+    <ul>
+      <li>Moins d'une journée de SMIC pour un mois de travail, 7j/7 et 24h/24.</li>
+      <li>Sans engagement : vous arrêtez d'un clic, sans lettre recommandée.</li>
+      <li>Si vous ne continuez pas, tout s'arrête simplement. Rien n'est prélevé.</li>
+    </ul>
+  </div>
+  <p style="margin:18px 0 0"><b>Ensuite, votre assistant évolue avec vous.</b> Quand vous êtes prêt, vous pouvez brancher d'autres fonctions :</p>
+  <div class="later"><span>Relances clients</span><span>Tri de vos mails</span><span>Pennylane et autres logiciels de devis</span><span>Factures d'achat</span><span>Réseaux sociaux</span><span>Publicités Google et Facebook</span></div>
+</section>
+
+<section style="padding-top:0;text-align:center">
+  <h2 style="font-size:26px;margin-bottom:10px">Prêt à essayer ?</h2>
+  <p style="margin:0 0 18px">Comptez 15 minutes pour tout mettre en place. Votre secrétaire peut répondre dès aujourd'hui.</p>
+  <a class="btn" href="/mon-assistant-pro/inscription/?src=comment-ca-marche">Démarrer mon essai gratuit</a>
+  <p class="small" style="margin-top:14px">Une question avant de commencer ? Appelez la démo au <a href="tel:+33219121448">02 19 12 14 48</a> et parlez directement à l'assistante.</p>
+</section>
+
+</main>
+
+<div class="sticky"><div class="wrap"><a class="btn full" href="/mon-assistant-pro/inscription/?src=comment-ca-marche">Essai gratuit 7 jours</a></div></div>
+
+<footer class="wrap">
+  <a href="/mentions-legales.html">Mentions légales</a><a href="/politique-confidentialite.html">Confidentialité</a><a href="/cgv.html">CGV</a>
+  <div style="margin-top:8px">Skyeco · contact : infos@ecosky.fr</div>
+</footer>
+</body>
+</html>

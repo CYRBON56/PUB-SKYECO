@@ -7,6 +7,7 @@
 // POST {action:'sms_un', cle, id, texte}          → SMS à une seule personne (ex. « votre commande est prête »).
 // GET  (cron Vercel, Authorization: Bearer CRON_SECRET) → rappel SMS la veille du retrait des précommandes.
 import { smsCourt } from './_lib/sms-court.js';
+// Expéditeur des SMS aux clients des commerçants : SMS_COMMERCE_FROM (numéro français Twilio), sinon le numéro par défaut.
 
 export const config = { maxDuration: 120 };
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
@@ -31,7 +32,7 @@ async function sms(to, body) {
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${TWILIO_SID}/Messages.json`, {
     method: 'POST',
     headers: { Authorization: 'Basic ' + Buffer.from(`${TWILIO_SID}:${TWILIO_TOKEN}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: body }),
+    body: new URLSearchParams({ To: to, From: process.env.SMS_COMMERCE_FROM || process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: body }),
   }).catch(() => null);
   return !!(r && r.ok);
 }

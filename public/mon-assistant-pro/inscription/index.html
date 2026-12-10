@@ -1427,7 +1427,18 @@ function renderDevisBox(quote){
  const [ok,ed]=box.querySelectorAll('button');
  ok.onclick=async()=>{ok.parentElement.remove();if(quote.pennylane){await envoyerPennylaneReel(quote)}else{await confirmerEnvoi(quote,quote.canal||'mail')}};
  ed.onclick=()=>{$('q').focus();say('Dites-moi ce qu\'il faut changer : une ligne, un prix, une remise, la TVA… je mets le devis à jour.')};
+ if(!quote.pennylane&&S.cle){const pb=document.createElement('button');pb.className='btn sm light';pb.textContent='📄 Voir le PDF';pb.style.marginTop='6px';pb.onclick=()=>voirPdfDevis(quote,pb);box.appendChild(pb)}
 }
+/* PDF du devis en brouillon : logo et mentions légales de « Devis et factures » */
+async function voirPdfDevis(quote,b){
+ const man=factuManquants(S.factu||{});
+ const w=window.open('','_blank');b.disabled=true;const t=b.textContent;b.textContent='Préparation du PDF…';
+ await syncEtat(true);
+ const r=await fetch('/api/map-devis',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'brouillon',cle:S.cle,devis:{client:afficheNom(quote),ville:quote.ville||'',adresse:quote.adresse||'',lignes:quote.lines,tva:tvaDevis(quote),objet:quote.objet||''}})}).catch(()=>null);
+ b.disabled=false;b.textContent=t;
+ if(!r||!r.ok){if(w)w.close();add('Le PDF n\'a pas pu être préparé, réessayez dans un instant.','a');return}
+ const url=URL.createObjectURL(await r.blob());if(w)w.location.href=url;else location.href=url;
+ if(man.length)add('Sur ce PDF il manque encore : '+man.join(', ')+'. Complétez « Devis et factures » dans vos connexions (logo, SIRET, assurance…), elles apparaîtront sur tous vos devis.','a')}
 async function creerDansPennylane(quote){
  if(!quote.email)await demanderContactClient(quote,'mail');
  await say('Je crée le devis dans Pennylane…',300);

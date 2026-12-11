@@ -1078,6 +1078,7 @@ function vMkt(p){
  <div id="aaRes" style="display:none;margin-top:12px"><img id="aaImg" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:0 auto" alt="Avant / après"><label style="margin-top:10px">Texte de la publication</label><textarea id="aaTx" rows="4"></textarea>
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="aaShare()">📤 Publier / partager</button><button class="btn sm light" onclick="aaDl()">⬇️ Télécharger l'image</button><button class="btn sm light" onclick="navigator.clipboard.writeText($('aaTx').value);this.textContent='✓ Texte copié'">📋 Copier le texte</button></div>
  <small class="hint">Sur téléphone, « Publier / partager » ouvre directement Instagram, Facebook ou TikTok avec l'image.</small></div></div>
+ ${crCarteHTML()}
  ${demoBadge()}<div class="card" ${stg(0)}><b>Votre agent marketing</b><p class="hint">Il prépare, vous validez d'un clic.</p></div>
  ${post(1,'Avant / après : terrasse à Auray',"Transformation terminée chez M. Durand : 40 m² de résine drainante, prête pour l'été. 🌿 Devis gratuit en message privé.",'linear-gradient(135deg,#1E3160,#3B5B9A)')}
  ${post(2,'Conseil de saison',"3 gestes simples pour protéger votre terrasse avant l'hiver. Enregistrez ce post !",'linear-gradient(135deg,#B07F00,#F5B700)')}
@@ -1103,6 +1104,56 @@ function aaDl(){if(!window._aaBlob)return;const a=document.createElement('a');a.
 async function aaShare(){if(!window._aaBlob)return;const file=new File([window._aaBlob],'avant-apres.jpg',{type:'image/jpeg'}),text=$('aaTx').value;
  try{await navigator.clipboard.writeText(text)}catch(e){}
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text})}catch(e){}}else{aaDl();alert("Image téléchargée et texte copié : collez-les dans Instagram, Facebook ou TikTok.")}}
+
+/* ===== Carrousels réseaux sociaux (11/12/2026) =====
+   L'IA (api/map-reseaux.js) écrit 5 diapos à partir d'un sujet et, si l'artisan veut,
+   d'une photo de chantier ; on dessine ici les images 1080×1350 (format Instagram, accepté
+   par TikTok et Facebook). L'artisan télécharge et publie lui-même. */
+const CR_SUJETS=[['chantier','📸 Un chantier terminé'],['conseil','💡 Un conseil de saison'],['erreurs','⚠️ Les erreurs à éviter'],['pro','🛠️ Pourquoi passer par un pro'],['questions','❓ Les questions de vos clients'],['libre','✍️ Sujet libre']];
+function crCarteHTML(){if(window._cr)setTimeout(crAfficher,0);
+ return `<div class="card" id="crCard"><b>📱 Créer un carrousel pour vos réseaux</b><p class="hint">Choisissez un sujet, ajoutez une photo si vous voulez : je prépare 5 images et le texte, à publier sur Instagram, Facebook ou TikTok.</p>
+ <div class="row"><div><label>Sujet</label><select id="crSujet" style="width:100%;padding:10px;border-radius:10px;border:1px solid #D1D5DB;font-size:15px">${CR_SUJETS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></div><div><label>Photo de chantier <small>(facultatif)</small></label><input type="file" id="crPhoto" accept="image/*"></div></div>
+ <label>Quelques mots pour m'aider <small>(facultatif : travaux, commune, ce que le client a aimé…)</small></label><textarea id="crNote" rows="2" maxlength="400" placeholder="Ex. terrasse de 30 m² en résine drainante à Vannes, finie en 2 jours"></textarea>
+ <button class="btn" id="crBtn" style="margin-top:10px" onclick="crGen()">✨ Créer le carrousel</button><div id="crErr"></div>
+ <div id="crRes" style="display:none;margin-top:12px"><div id="crGrille" style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px"></div><small class="hint">Touchez une image pour l'agrandir.</small><img id="crGrand" style="width:100%;max-width:420px;border-radius:12px;display:block;margin:10px auto" alt="Diapo">
+ <label>Texte de la publication</label><textarea id="crTx" rows="5"></textarea>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn sm" onclick="crShare()">📤 Publier / partager</button><button class="btn sm light" onclick="crDl()">⬇️ Télécharger les 5 images</button><button class="btn sm light" onclick="navigator.clipboard.writeText($('crTx').value);this.textContent='✓ Texte copié'">📋 Copier le texte</button><button class="btn sm light" onclick="crGen()">🔄 Autre version</button></div>
+ <small class="hint">Sur Instagram ou TikTok : touchez « + », choisissez les 5 images dans l'ordre (mode « Photo »), puis collez le texte.</small></div></div>`}
+function crPhotoData(){return new Promise(r=>{const f=$('crPhoto')&&$('crPhoto').files&&$('crPhoto').files[0];if(!f)return r(null);const i=new Image();i.onload=()=>{const m=1024,s=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r({img:i,data:c.toDataURL('image/jpeg',.82)})};i.onerror=()=>r(null);i.src=URL.createObjectURL(f)})}
+async function crGen(){const b=$('crBtn'),er=$('crErr');er.innerHTML='';
+ const sujet=$('crSujet').value,note=$('crNote').value.trim();
+ if(sujet==='libre'&&!note){er.innerHTML='<div class="err">Décrivez votre sujet en quelques mots.</div>';return}
+ if(!S.cle){er.innerHTML='<div class="err">Votre compte n\'est pas encore créé : terminez l\'inscription.</div>';return}
+ b.disabled=true;b.textContent='✍️ J\'écris votre carrousel… (20 secondes)';
+ try{const ph=await crPhotoData();
+  const r=await fetch('/api/map-reseaux',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({cle:S.cle,sujet,note,photo:ph?ph.data:undefined})});
+  const d=await r.json().catch(()=>({erreur:'Réponse illisible, réessayez.'}));
+  if(!r.ok||d.erreur)throw new Error(d.erreur||'Erreur');
+  window._cr=Object.assign(d,{photo:ph?ph.img:null});crAfficher();log&&log('📱','Carrousel préparé : '+d.slides[0].titre);
+ }catch(e){er.innerHTML='<div class="err">'+esc(e.message)+'</div>'}
+ finally{b.disabled=false;b.textContent='✨ Créer le carrousel'}}
+function crLignes(g,t,w){const m=String(t||'').replace(/\s+([?!:;»])/g,' $1').replace(/«\s+/g,'« ').split(/[ \t\n\r]+/).filter(Boolean),o=[];let l='';for(const x of m){const e=l?l+' '+x:x;if(g.measureText(e).width>w&&l){o.push(l);l=x}else l=e}if(l)o.push(l);return o}
+function crTaille(g,t,w,max,min,poids,nl){let s=max;for(;s>=min;s-=4){g.font=`${poids} ${s}px Inter,Arial,sans-serif`;if(crLignes(g,t,w).length<=nl)break}return s}
+function crDessiner(i){const d=window._cr,s=d.slides[i],n=d.slides.length,W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ if(i===0&&d.photo){const im=d.photo,k=Math.max(W/im.width,H/im.height);g.drawImage(im,(W-im.width*k)/2,(H-im.height*k)/2,im.width*k,im.height*k);const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(20,33,61,.35)');v.addColorStop(1,'rgba(20,33,61,.85)');g.fillStyle=v;g.fillRect(0,0,W,H)}
+ else{const v=g.createLinearGradient(0,0,W,H);v.addColorStop(0,'#14213D');v.addColorStop(1,i===n-1?'#3B5B9A':'#1E3160');g.fillStyle=v;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.05)';g.beginPath();g.arc(W-110,220,330,0,Math.PI*2);g.fill()}
+ const M=84,L=W-2*M;g.textAlign='left';g.font='700 34px Inter,Arial,sans-serif';g.fillStyle='rgba(255,255,255,.8)';g.fillText(`${i+1}/${n}`,M,120);
+ const prem=i===0,tt=crTaille(g,s.titre,L,prem?112:88,56,800,prem?5:4);g.font=`800 ${tt}px Inter,Arial,sans-serif`;const lt=crLignes(g,s.titre,L),hl=tt*1.15;
+ let tx=0,lx=[];if(s.texte){tx=crTaille(g,s.texte,L,52,36,500,7);g.font=`500 ${tx}px Inter,Arial,sans-serif`;lx=crLignes(g,s.texte,L);g.font=`800 ${tt}px Inter,Arial,sans-serif`}
+ const bloc=lt.length*hl+(lx.length?44+lx.length*tx*1.35:0)+(i===n-1?190:0);let y=Math.max(230,H*.47-bloc/2)+tt*.8;
+ for(const l of lt){if(prem){const w=g.measureText(l).width;g.fillStyle='#F5B700';g.fillRect(M-12,y-tt*.82,w+24,tt*1.02);g.fillStyle='#14213D'}else g.fillStyle='#fff';g.fillText(l,M,y);y+=hl}
+ if(lx.length){y=(y-hl)+tt*.3+44+tx;g.font=`500 ${tx}px Inter,Arial,sans-serif`;g.fillStyle='rgba(255,255,255,.92)';for(const l of lx){g.fillText(l,M,y);y+=tx*1.35}}
+ if(i===n-1){const by=y+30,bh=130;g.fillStyle='#F5B700';g.beginPath();g.roundRect?g.roundRect(M,by,L,bh,30):g.rect(M,by,L,bh);g.fill();g.fillStyle='#14213D';g.textAlign='center';const tc=crTaille(g,d.cta,L-50,52,30,800,1);g.font=`800 ${tc}px Inter,Arial,sans-serif`;g.fillText(d.cta,W/2,by+bh/2+tc*.35);g.textAlign='left'}
+ else if(prem){g.font='700 40px Inter,Arial,sans-serif';g.fillStyle='rgba(255,255,255,.9)';g.textAlign='center';g.fillText('Glissez →',W/2,H-200);g.textAlign='left'}
+ g.font='700 34px Inter,Arial,sans-serif';g.fillStyle='rgba(255,255,255,.85)';g.fillText(d.nom||'',M,H-90,L);return cv}
+function crAfficher(){const d=window._cr;if(!d||!$('crRes'))return;window._crCv=d.slides.map((_,i)=>crDessiner(i));
+ const gr=$('crGrille');gr.innerHTML='';window._crCv.forEach((c,i)=>{const im=document.createElement('img');im.src=c.toDataURL('image/jpeg',.85);im.style.cssText='width:100%;border-radius:6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)';im.onclick=()=>{$('crGrand').src=im.src};gr.appendChild(im)});
+ $('crGrand').src=gr.firstChild.src;$('crTx').value=d.legende+'\n\n'+(d.hashtags||[]).map(h=>'#'+h).join(' ');$('crRes').style.display='block'}
+function crFichiers(){return Promise.all((window._crCv||[]).map((c,i)=>new Promise(r=>c.toBlob(b=>r(new File([b],`carrousel-${i+1}.jpg`,{type:'image/jpeg'})),'image/jpeg',.9))))}
+async function crDl(){const fs=await crFichiers();for(const f of fs){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}}
+async function crShare(){const fs=await crFichiers();if(!fs.length)return;const text=$('crTx').value;try{await navigator.clipboard.writeText(text)}catch(e){}
+ if(navigator.canShare&&navigator.canShare({files:fs})){try{await navigator.share({files:fs,text});return}catch(e){if(e.name==='AbortError')return}}
+ await crDl();alert("Images téléchargées et texte copié : collez-les dans Instagram, Facebook ou TikTok.")}
 
 /* ===== Données réelles (15/11/2026) ===== */
 const SB='https://wklddwumirkdjkbxvzyj.supabase.co',SBK='sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO';
@@ -1200,8 +1251,8 @@ function vCommR(p){const dem=D.demandes||[],rel=devisRelance(),dv=D.devis||[],im
  <div class="card"><b>Paiements et impayés (Qonto)</b><div class="feed">${imp.map(x=>ligne('⏳',esc(x.titre),esc(x.detail||''))).join('')}${pay.slice(0,10).map(x=>ligne('✓',esc(x.titre),esc(x.detail||'')+' · '+fd(x.quand))).join('')||(!imp.length?vide("L'assistant n'a pas encore fait son premier passage sur Qonto."):'')}</div></div>`;
 }
 function vMktR(p){const po=D.posts||[],pu=(D.pub||[])[0];
- const div=document.createElement('div');vMkt(div);const aa=div.querySelector('.card');
- p.innerHTML=vrai()+(aa?aa.outerHTML:'')+`<div class="card"><b>Vos dernières publications</b>${po.slice(0,6).map(x=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #E5E7EB">${x.photo?`<img src="${esc(x.photo)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`:''}<div><div style="font-size:14px">${esc(x.legende||'')}</div><small class="hint">${esc(x.statut||'')} · ${fd(x.quand)}</small></div></div>`).join('')||vide('Aucune publication.')}</div>
+ const div=document.createElement('div');vMkt(div);const aa=div.querySelector('.card'),cr=div.querySelector('#crCard');
+ p.innerHTML=vrai()+(aa?aa.outerHTML:'')+(cr?cr.outerHTML:'')+`<div class="card"><b>Vos dernières publications</b>${po.slice(0,6).map(x=>`<div style="display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #E5E7EB">${x.photo?`<img src="${esc(x.photo)}" style="width:64px;height:64px;object-fit:cover;border-radius:8px">`:''}<div><div style="font-size:14px">${esc(x.legende||'')}</div><small class="hint">${esc(x.statut||'')} · ${fd(x.quand)}</small></div></div>`).join('')||vide('Aucune publication.')}</div>
  ${(()=>{const cm=fx('commentaires').sort((a,b)=>new Date(b.quand)-new Date(a.quand));return `<div class="card"><b>💬 Commentaires et messages des réseaux</b><div class="hint">Facebook, Instagram, TikTok : une réponse vous est proposée, à copier-coller sur le réseau.</div><div class="feed">${cm.slice(0,15).map(x=>ligne(x.statut==='Répondu'?'✓':(x.icone||'💬'),esc(x.titre)+(x.statut?' <small class="hint">· '+esc(x.statut)+'</small>':''),esc(x.detail||'')+' · '+fd(x.quand))).join('')||vide('Aucun nouveau commentaire pour le moment.')}</div></div>`})()}
  ${(()=>{const c=fx('ads'),j=fx('ads_jour').sort((a,b)=>new Date(b.quand)-new Date(a.quand));return `<div class="card"><b>Google Ads</b><div class="feed">${c.map(x=>ligne(x.statut==='Active'?'🟢':'⏸️',esc(x.titre)+(x.statut?' <small class="hint">· '+esc(x.statut)+'</small>':''),esc(x.detail||''))).join('')||vide('Aucune campagne trouvée.')}</div>${j.length?`<div class="hint" style="margin-top:8px"><b>Par jour</b></div><div class="feed">${j.slice(0,7).map(x=>ligne('📊',esc(x.titre),esc(x.detail||''))).join('')}</div>`:''}</div>`})()}
  ${pu?`<div class="card"><b>Publicité · dernier rapport (${esc(pu.periode||'')})</b><div class="feed">${((pu.analyse&&pu.analyse.actions)||[]).slice(0,4).map(a=>ligne('💡',esc(a.titre),esc(a.pourquoi||''))).join('')}</div></div>`:''}`;

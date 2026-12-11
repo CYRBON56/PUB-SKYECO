@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Skyeco Posts – vos photos de chantier deviennent des posts TikTok</title>
+<meta name="description" content="Collez l'adresse de votre site, ajoutez vos photos : l'IA écrit votre carrousel TikTok. 3 carrousels gratuits, puis 9 € HT/mois.">
+<meta name="theme-color" content="#070d1f">
+<meta property="og:title" content="Skyeco Posts : vos photos de chantier deviennent des posts TikTok">
+<meta property="og:description" content="3 carrousels gratuits, sans carte bancaire. Ensuite 9 € HT/mois.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23F5B700'/%3E%3Cpath d='M18 33l9 9 19-22' fill='none' stroke='%2314213D' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{--navy:#14213D;--ink:#070d1f;--yellow:#F5B700;--blue:#3b82f6;--txt:#e8ecf6;--mut:#9aa7c4;--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,sans-serif;background:var(--ink);color:var(--txt);line-height:1.5;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(700px 500px at 12% 8%,rgba(245,183,0,.16),transparent 60%),radial-gradient(800px 600px at 95% 30%,rgba(59,130,246,.22),transparent 60%),radial-gradient(700px 500px at 30% 95%,rgba(59,130,246,.14),transparent 60%),linear-gradient(180deg,#070d1f,#0c1630)}
+.bg:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
+nav{display:flex;align-items:center;justify-content:space-between;padding:calc(16px + env(safe-area-inset-top)) 0 16px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;text-decoration:none}
+.logo i{width:34px;height:34px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}
+.logo svg{width:20px;height:20px}
+.nl{font-size:15px;font-weight:700;text-decoration:none;color:var(--txt);border:1px solid var(--line);padding:9px 16px;border-radius:99px;background:rgba(255,255,255,.05)}
+.btn{display:inline-block;background:var(--yellow);color:var(--navy);font-weight:800;font-size:18px;padding:17px 28px;border-radius:16px;border:0;text-decoration:none;cursor:pointer;box-shadow:0 0 0 0 rgba(245,183,0,.6),0 12px 40px rgba(245,183,0,.25);animation:puls 2.6s infinite}
+@keyframes puls{70%{box-shadow:0 0 0 16px rgba(245,183,0,0),0 12px 40px rgba(245,183,0,.25)}100%{box-shadow:0 0 0 0 rgba(245,183,0,0),0 12px 40px rgba(245,183,0,.25)}}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;padding:34px 0 70px}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:var(--yellow);border:1px solid rgba(245,183,0,.4);background:rgba(245,183,0,.08);padding:6px 12px;border-radius:99px;margin-bottom:18px}
+h1{font-size:clamp(34px,6.4vw,58px);line-height:1.06;font-weight:900;letter-spacing:-.02em}
+h1 em{font-style:normal;color:var(--navy);background:var(--yellow);padding:0 .18em;border-radius:.14em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.lead{font-size:19px;color:var(--mut);margin:20px 0 28px;max-width:520px}
+.lead b{color:var(--txt)}
+.sous{font-size:14px;color:var(--mut);margin-top:14px}
+/* téléphone */
+.tel{position:relative;width:min(300px,78vw);aspect-ratio:9/18.5;margin:0 auto;border-radius:44px;padding:10px;background:linear-gradient(160deg,#25345c,#0b1328);box-shadow:0 40px 90px rgba(0,0,0,.55),0 0 80px rgba(59,130,246,.25),inset 0 0 0 1.5px rgba(255,255,255,.14)}
+.ecran{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;background:#0a1226}
+.dia{position:absolute;inset:0;padding:26px 22px;display:flex;flex-direction:column;justify-content:center;opacity:0;transform:translateX(30px) scale(.98);animation:sw 15s infinite}
+.dia:nth-child(2){animation-delay:3s}.dia:nth-child(3){animation-delay:6s}.dia:nth-child(4){animation-delay:9s}.dia:nth-child(5){animation-delay:12s}
+@keyframes sw{0%{opacity:0;transform:translateX(34px)}4%,18%{opacity:1;transform:none}22%,100%{opacity:0;transform:translateX(-34px)}}
+.dia small{position:absolute;top:22px;left:22px;font-size:12px;font-weight:700;color:rgba(255,255,255,.7)}
+.dia h3{font-size:25px;line-height:1.12;font-weight:900}
+.dia h3 span{background:var(--yellow);color:var(--navy);padding:0 .15em;border-radius:5px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.dia p{margin-top:12px;font-size:14.5px;color:#c9d3ec}
+.dia .cta{margin-top:18px;background:var(--yellow);color:var(--navy);font-weight:800;text-align:center;padding:12px;border-radius:14px;font-size:15px}
+.d1{background:linear-gradient(160deg,#1b2c52,#0a1226)}.d2{background:linear-gradient(160deg,#3a2322,#0a1226)}.d3{background:linear-gradient(160deg,#16314f,#0a1226)}.d4{background:linear-gradient(160deg,#1c3a4d,#0a1226)}.d5{background:linear-gradient(160deg,#173d34,#0a1226)}
+.ex{text-align:center;font-size:12px;color:var(--mut);margin-top:14px}
+.glow{position:absolute;inset:auto 10% -30px;height:40px;background:rgba(59,130,246,.5);filter:blur(40px);z-index:-1}
+section{padding:56px 0}
+h2{font-size:clamp(26px,4.6vw,38px);font-weight:900;letter-spacing:-.015em;line-height:1.12;margin-bottom:10px}
+.sub{color:var(--mut);font-size:17px;margin-bottom:30px;max-width:620px}
+.grille{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.carte{background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:22px;padding:24px;backdrop-filter:blur(8px)}
+.num{width:42px;height:42px;border-radius:50%;background:var(--yellow);color:var(--navy);font-weight:900;font-size:20px;display:grid;place-items:center;margin-bottom:14px;box-shadow:0 0 24px rgba(245,183,0,.4)}
+.carte h3{font-size:19px;margin-bottom:6px}
+.carte p{color:var(--mut);font-size:15.5px}
+.avant{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.avant .carte{padding:20px}
+.ico{font-size:28px;margin-bottom:8px}
+.prix{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:760px}
+.prix .carte{padding:28px}
+.prix .vedette{border-color:rgba(245,183,0,.7);background:linear-gradient(160deg,rgba(245,183,0,.16),rgba(255,255,255,.04));box-shadow:0 0 60px rgba(245,183,0,.15)}
+.mont{font-size:46px;font-weight:900;letter-spacing:-.02em}
+.mont small{font-size:16px;font-weight:600;color:var(--mut)}
+.prix ul{list-style:none;margin:16px 0 22px}
+.prix li{padding:5px 0 5px 28px;position:relative;color:#d5dcf0;font-size:15.5px}
+.prix li:before{content:"";position:absolute;left:0;top:10px;width:16px;height:9px;border-left:3px solid var(--yellow);border-bottom:3px solid var(--yellow);transform:rotate(-45deg) scale(.8)}
+.btn.s{font-size:16px;padding:14px 22px;animation:none;display:block;text-align:center}
+.btn.o{background:transparent;color:var(--txt);border:1.5px solid var(--line);box-shadow:none}
+.honnete{border-left:4px solid var(--yellow);background:rgba(255,255,255,.05);border-radius:0 16px 16px 0;padding:18px 22px;max-width:760px;color:#d5dcf0}
+details{border-bottom:1px solid var(--line);padding:16px 0;max-width:760px}
+summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:10px}
+summary:after{content:"+";color:var(--yellow);font-size:24px;line-height:1}
+details[open] summary:after{content:"–"}
+details p{color:var(--mut);margin-top:10px;font-size:16px}
+.co{max-width:520px;margin:0 auto;text-align:center;padding:34px 26px}
+.co input{width:100%;font-size:18px;padding:16px;border-radius:14px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:#fff;margin:18px 0 12px;outline:none}
+.co input:focus{border-color:var(--yellow)}
+.co .btn{width:100%;animation:none}
+#msg{margin-top:12px;font-size:15px;min-height:22px}
+footer{padding:36px 0 50px;color:var(--mut);font-size:13.5px;text-align:center;border-top:1px solid var(--line);margin-top:30px}
+footer a{margin:0 8px}
+@media(max-width:820px){.hero{grid-template-columns:1fr;padding-bottom:40px}.grille,.avant,.prix{grid-template-columns:1fr}.avant{grid-template-columns:1fr 1fr}.tel{order:-1;width:min(240px,64vw)}.hero h1{font-size:36px}}
+@media(prefers-reduced-motion:reduce){.dia,.btn{animation:none}.d1{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+  <nav>
+    <a class="logo" href="/post/"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#14213D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Skyeco Posts</a>
+    <a class="nl" href="#connexion">Se connecter</a>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <span class="tag">3 carrousels gratuits · sans carte bancaire</span>
+      <h1>Vos photos de chantier deviennent des <em>posts TikTok</em>.</h1>
+      <p class="lead">Collez l'adresse de votre site, ajoutez vos photos : l'IA écrit le carrousel en moins d'une minute. <b>Vous n'avez plus qu'à publier.</b></p>
+      <a class="btn" href="#connexion">Essayer gratuitement</a>
+      <p class="sous">Ensuite 9 € HT par mois. Sans engagement.</p>
+    </div>
+    <div>
+      <div class="tel">
+        <div class="ecran">
+          <div class="dia d1"><small>1/5</small><h3><span>Votre terrasse glisse dès qu'il pleut ?</span></h3></div>
+          <div class="dia d2"><small>2/5</small><h3>Mousse, flaques, chutes.</h3><p>Chaque hiver, la même histoire sur la terrasse.</p></div>
+          <div class="dia d3"><small>3/5</small><h3>Une résine qui laisse passer l'eau.</h3><p>Posée sur votre sol existant, en deux jours.</p></div>
+          <div class="dia d4"><small>4/5</small><h3>Devis gratuit.</h3><p>Réponse sous 48 heures.</p></div>
+          <div class="dia d5"><small>5/5</small><h3>Parlons de votre terrasse.</h3><div class="cta">votre-site.fr</div></div>
+        </div>
+      </div>
+      <div class="glow"></div>
+      <p class="ex">Exemple fictif de carrousel</p>
+    </div>
+  </div>
+
+  <section>
+    <h2>Trois gestes, cinq images prêtes</h2>
+    <p class="sub">Pas de logiciel de montage, pas de page blanche.</p>
+    <div class="grille">
+      <div class="carte"><div class="num">1</div><h3>Vous collez votre site</h3><p>Ou vous décrivez votre activité en deux phrases. L'IA ne s'appuie que sur ce que vous écrivez : elle n'invente ni chiffre ni témoignage.</p></div>
+      <div class="carte"><div class="num">2</div><h3>Vous ajoutez vos photos</h3><p>Jusqu'à 5 photos de chantier, votre logo et votre couleur. Elles restent sur votre téléphone : elles ne sont jamais envoyées chez nous.</p></div>
+      <div class="carte"><div class="num">3</div><h3>Vous publiez</h3><p>Vous corrigez le texte si besoin, vous enregistrez les 5 images et vous les importez dans TikTok avec la légende prête à coller.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pensé pour ceux qui n'ont pas le temps</h2>
+    <p class="sub">Le soir, après le chantier, un post prêt en quelques minutes.</p>
+    <div class="avant">
+      <div class="carte"><div class="ico">✍️</div><h3>Texte écrit pour vous</h3><p>Accroche, 5 diapos, légende et hashtags.</p></div>
+      <div class="carte"><div class="ico">📸</div><h3>Vos vraies photos</h3><p>Vos chantiers, pas des images de banque.</p></div>
+      <div class="carte"><div class="ico">🎨</div><h3>À vos couleurs</h3><p>Votre logo, votre couleur, texte modifiable.</p></div>
+      <div class="carte"><div class="ico">📱</div><h3>Sur téléphone</h3><p>Format vertical, prêt pour TikTok.</p></div>
+    </div>
+  </section>
+
+  <section id="tarif">
+    <h2>Un prix simple</h2>
+    <p class="sub">Moins cher qu'un café par semaine.</p>
+    <div class="prix">
+      <div class="carte">
+        <h3>Essai</h3>
+        <div class="mont">0 €</div>
+        <ul><li>3 carrousels offerts</li><li>Sans carte bancaire</li><li>Toutes les fonctions</li></ul>
+        <a class="btn s o" href="#connexion">Commencer</a>
+      </div>
+      <div class="carte vedette">
+        <h3>Abonnement</h3>
+        <div class="mont">9 € <small>HT / mois</small></div>
+        <p style="color:var(--mut);font-size:14px;margin-top:2px">soit 10,80 € TTC</p>
+        <ul><li>40 carrousels par mois</li><li>Sans engagement</li><li>Résiliable en un clic</li></ul>
+        <a class="btn s" href="#connexion">Essayer d'abord</a>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="honnete"><b>Ce que Skyeco Posts ne fait pas :</b> publier à votre place. Vous enregistrez les images et vous les publiez vous-même sur TikTok, Facebook ou Instagram, en deux minutes. Vous gardez la main sur ce qui sort sous votre nom.</div>
+  </section>
+
+  <section>
+    <h2>Questions fréquentes</h2><div style="height:14px"></div>
+    <details><summary>Mes photos sont-elles envoyées sur vos serveurs ?</summary><p>Non. Les diapos sont dessinées dans votre navigateur. Seul le texte de votre page ou de votre description est envoyé à l'IA pour écrire le carrousel.</p></details>
+    <details><summary>L'IA peut-elle inventer des chiffres ou des avis ?</summary><p>On lui interdit d'utiliser autre chose que le texte que vous fournissez, et d'inventer témoignages ou chiffres. Relisez toujours avant de publier : le texte est modifiable.</p></details>
+    <details><summary>Comment je me connecte ?</summary><p>Avec votre e-mail : vous recevez un lien, vous le touchez, c'est fait. Pas de mot de passe à retenir.</p></details>
+    <details><summary>Que se passe-t-il après les 3 carrousels gratuits ?</summary><p>Vous choisissez : l'abonnement à 9 € HT par mois, ou rien. Aucun prélèvement sans votre accord.</p></details>
+    <details><summary>Comment résilier ?</summary><p>En un clic depuis votre espace. L'abonnement reste actif jusqu'à la fin du mois payé.</p></details>
+    <details><summary>Que se passe-t-il si j'utilise mes 40 carrousels ?</summary><p>Ils reviennent le 1er du mois suivant.</p></details>
+  </section>
+
+  <section id="connexion">
+    <div class="carte co">
+      <h2 style="font-size:30px">Essayez maintenant</h2>
+      <p style="color:var(--mut)">Entrez votre e-mail : vous recevez un lien pour ouvrir votre espace. 3 carrousels offerts.</p>
+      <form id="f"><input type="email" id="email" placeholder="vous@entreprise.fr" required autocomplete="email" inputmode="email"><button class="btn" type="submit" id="b">Recevoir mon lien</button></form>
+      <p id="msg"></p>
+    </div>
+  </section>
+</div>
+<footer><div class="wrap">Skyeco Posts · un service Skyeco by RMS · 23 route de Corn er Hoet, 56400 Brech<br><a href="/mentions-legales.html">Mentions légales</a>·<a href="/cgv.html">CGV</a>·<a href="/politique-confidentialite.html">Confidentialité</a></div></footer>
+<script>
+const q=new URLSearchParams(location.search),m=document.getElementById('msg');
+if(q.get('lien')==='expire'){m.style.color='#fca5a5';m.textContent='Ce lien a expiré. Demandez-en un nouveau ci-dessus.';}
+fetch('/api/post-moi',{credentials:'same-origin'}).then(r=>{if(r.ok){document.querySelector('.nl').textContent='Mon espace';document.querySelector('.nl').href='/post/app.html';}}).catch(()=>{});
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();const b=document.getElementById('b');b.disabled=true;b.textContent='Envoi…';m.style.color='';m.textContent='';
+try{const r=await fetch('/api/post-connexion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:document.getElementById('email').value})});const d=await r.json();
+if(!r.ok)throw new Error(d.error||'Erreur');m.style.color='#86efac';m.textContent='✅ Lien envoyé. Ouvrez votre boîte mail (regardez aussi les courriers indésirables).';b.textContent='Lien envoyé';}
+catch(x){m.style.color='#fca5a5';m.textContent=x.message;b.disabled=false;b.textContent='Recevoir mon lien';}};
+</script>
+</body>
+</html>

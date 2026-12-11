@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mon espace – Skyeco Posts</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#070d1f">
+<style>
+:root{--navy:#14213D;--ink:#070d1f;--yellow:#F5B700;--txt:#e8ecf6;--mut:#9aa7c4;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,sans-serif;color:var(--txt);background:radial-gradient(600px 400px at 0 0,rgba(245,183,0,.14),transparent 60%),radial-gradient(700px 500px at 100% 20%,rgba(59,130,246,.2),transparent 60%),linear-gradient(180deg,#070d1f,#0c1630) fixed;min-height:100vh;padding-bottom:50px;-webkit-font-smoothing:antialiased}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;max-width:720px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:18px;text-decoration:none;color:var(--txt)}
+.logo i{width:30px;height:30px;border-radius:50%;background:var(--yellow);display:grid;place-items:center}
+.logo svg{width:18px;height:18px}
+.pastille{font-size:13px;font-weight:800;padding:7px 12px;border-radius:99px;background:rgba(245,183,0,.14);color:var(--yellow);border:1px solid rgba(245,183,0,.4);white-space:nowrap}
+main{max-width:720px;margin:0 auto;padding:6px 14px}
+.carte{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.035));border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+h1{font-size:25px;font-weight:900;margin:4px 0 4px;letter-spacing:-.01em}
+.petit{font-size:13.5px;color:var(--mut);margin:6px 0 0}
+label{display:block;font-size:13.5px;font-weight:700;color:#c3cde6;margin:14px 0 6px}
+input[type=text],input[type=url],textarea{width:100%;font-size:16px;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-family:inherit;outline:none}
+input:focus,textarea:focus{border-color:var(--yellow)}
+textarea{min-height:84px}
+input[type=file]{width:100%;font-size:14px;color:var(--mut)}
+input[type=file]::file-selector-button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;margin-right:10px}
+input[type=color]{width:100%;height:46px;border:1.5px solid var(--line);border-radius:12px;background:transparent;padding:3px}
+.deux{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{font-family:inherit;font-size:17px;font-weight:800;border:0;border-radius:14px;padding:15px;width:100%;cursor:pointer}
+.jaune{background:var(--yellow);color:var(--navy);box-shadow:0 10px 30px rgba(245,183,0,.22)}
+.sec{background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--line)}
+button:disabled{opacity:.6}
+.mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.mini img{width:50px;height:50px;object-fit:cover;border-radius:8px}
+.err{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.5);color:#fecaca;border-radius:12px;padding:12px;font-size:14.5px;margin-bottom:14px;display:none}
+.grille{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 4px}
+.grille canvas{width:100%;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.apercu canvas{width:100%;max-width:340px;display:block;margin:0 auto;border-radius:16px;box-shadow:0 20px 50px rgba(0,0,0,.5),0 0 60px rgba(59,130,246,.2)}
+.ed{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.ed b{font-size:13px;color:var(--mut)}.ed input,.ed textarea{margin:5px 0}.ed textarea{min-height:60px}
+ol{margin:8px 0 0;padding-left:20px;font-size:14.5px;line-height:1.65;color:#c9d3ec}
+.pied{text-align:center;font-size:13px;color:var(--mut);margin-top:18px}.pied a,.pied button{color:var(--mut);background:none;border:0;width:auto;padding:4px 8px;font-size:13px;font-weight:600;text-decoration:underline;cursor:pointer}
+.voile{position:fixed;inset:0;background:rgba(3,7,18,.78);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.voile .boite{max-width:420px;width:100%;background:linear-gradient(160deg,#1a2a52,#0c1630);border:1px solid rgba(245,183,0,.5);border-radius:24px;padding:26px;text-align:center;box-shadow:0 0 80px rgba(245,183,0,.15)}
+.boite h2{font-size:24px;margin:0 0 8px}.boite .mont{font-size:44px;font-weight:900;margin:10px 0 0}.boite .mont small{font-size:16px;color:var(--mut);font-weight:600}
+.boite ul{list-style:none;padding:0;margin:14px 0 18px;color:#d5dcf0;font-size:15px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/post/"><i><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="#14213D" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Skyeco Posts</a>
+  <span class="pastille" id="pastille">…</span>
+</header>
+<main>
+  <div class="err" id="err"></div>
+  <div class="carte">
+    <h1>Créer un carrousel</h1>
+    <p class="petit">Environ 20 secondes. Vos photos restent sur votre téléphone.</p>
+    <label for="url">Adresse de votre site ou de votre page</label>
+    <input type="url" id="url" placeholder="https://www.mon-entreprise.fr" inputmode="url" autocomplete="off">
+    <label for="desc">Ou décrivez votre activité en une ou deux phrases</label>
+    <textarea id="desc" placeholder="Ex. : Terrasses en résine drainante dans le Morbihan, pose en 2 jours, devis gratuit."></textarea>
+    <label for="photos">Vos photos de chantier (jusqu'à 5)</label>
+    <input type="file" id="photos" accept="image/*" multiple>
+    <div class="mini" id="mini"></div>
+    <div class="deux">
+      <div><label for="logo">Votre logo (facultatif)</label><input type="file" id="logo" accept="image/*"></div>
+      <div><label for="couleur">Votre couleur</label><input type="color" id="couleur" value="#F5B700"></div>
+    </div>
+    <div style="height:16px"></div>
+    <button class="jaune" id="generer">✨ Créer mon carrousel</button>
+  </div>
+
+  <div id="resultat" style="display:none">
+    <div class="carte">
+      <div class="apercu"><canvas id="grand" width="1080" height="1920"></canvas></div>
+      <div class="grille" id="grille"></div>
+      <p class="petit" style="text-align:center">Touchez une diapo pour l'agrandir.</p>
+    </div>
+    <div class="carte">
+      <b>✏️ Modifier le texte</b>
+      <p class="petit">Chaque changement s'affiche tout de suite.</p>
+      <div id="edition"></div>
+    </div>
+    <div class="carte">
+      <button class="jaune" id="enregistrer">📲 Enregistrer les 5 images</button>
+      <div style="height:10px"></div>
+      <button class="sec" id="autre">🔄 Autre version</button>
+    </div>
+    <div class="carte">
+      <label for="legende" style="margin-top:0">Légende (à coller sous le carrousel)</label>
+      <textarea id="legende" style="min-height:120px"></textarea>
+      <div style="height:10px"></div>
+      <button class="sec" id="copier">📋 Copier la légende</button>
+    </div>
+    <div class="carte">
+      <b>Publier sur TikTok</b>
+      <ol><li>« Enregistrer les 5 images », puis « Enregistrer les images » (Photos).</li><li>Ouvrez TikTok, touchez « + », puis « Importer » et cochez les 5 images dans l'ordre.</li><li>Choisissez « Photo » (carrousel) et non « Vidéo ».</li><li>Collez la légende, ajoutez un son, et publiez.</li></ol>
+      <p class="petit">Relisez toujours le texte avant de publier.</p>
+    </div>
+  </div>
+  <div class="pied"><span id="abo"></span><br><button id="deco">Se déconnecter</button> · <a href="/cgv.html">CGV</a> · <a href="/politique-confidentialite.html">Confidentialité</a> · <a href="mailto:c.bon@ecosky.fr">Aide</a></div>
+</main>
+
+<div class="voile" id="voile"><div class="boite">
+  <h2 id="vt">Vos 3 carrousels gratuits sont utilisés</h2>
+  <p style="color:var(--mut);margin:0">Continuez avec l'abonnement.</p>
+  <div class="mont">9 € <small>HT / mois</small></div>
+  <p class="petit" style="margin-top:0">soit 10,80 € TTC</p>
+  <ul><li>✓ 40 carrousels par mois</li><li>✓ Sans engagement</li><li>✓ Résiliable en un clic</li></ul>
+  <button class="jaune" id="payer">S'abonner</button>
+  <div style="height:8px"></div>
+  <button class="sec" id="fermer">Plus tard</button>
+</div></div>
+
+<script>
+const W = 1080, H = 1920;
+let actuel = null, photos = [], logo = null, grandIdx = 0, moi = null;
+const deja = (() => { try { return JSON.parse(localStorage.getItem("posts_deja") || "[]"); } catch (e) { return []; } })();
+const $ = (id) => document.getElementById(id);
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function chargerImage(f) { return new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = URL.createObjectURL(f); }); }
+function redessiner() {
+  if (!actuel) return;
+  const cs = [...document.querySelectorAll("#grille canvas")];
+  actuel.slides.forEach((s, i) => { if (cs[i]) dessiner(cs[i], s, i, actuel.slides.length, actuel); });
+  dessiner($("grand"), actuel.slides[grandIdx], grandIdx, actuel.slides.length, actuel);
+}
+function lignes(ctx, texte, largeur) {
+  // Ponctuation française (« ? », « ! », « : », « ; », « » ») collée au mot
+  // d'avant par une espace insécable, pour qu'elle ne parte jamais seule à la
+  // ligne. On coupe ensuite seulement sur les espaces normales.
+  const propre = String(texte || "")
+    .replace(/\s+([?!:;»])/g, " $1")
+    .replace(/«\s+/g, "« ");
+  const mots = propre.split(/[ \t\n\r]+/).filter(Boolean);
+  const out = []; let l = "";
+  for (const m of mots) {
+    const essai = l ? l + " " + m : m;
+    if (ctx.measureText(essai).width > largeur && l) { out.push(l); l = m; } else l = essai;
+  }
+  if (l) out.push(l);
+  return out;
+}
+
+function ajuster(ctx, texte, largeur, taille, min, poids, maxLignes) {
+  let t = taille;
+  for (; t >= min; t -= 4) {
+    ctx.font = `${poids} ${t}px -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    if (lignes(ctx, texte, largeur).length <= maxLignes) break;
+  }
+  return t;
+}
+
+function dessiner(canvas, s, i, total, d) {
+  const ctx = canvas.getContext("2d");
+  const g = ctx.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#0f2a4a"); g.addColorStop(1, i === total - 1 ? "#1e6f4c" : "#173d5c");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const ph = photos.length ? photos[i % photos.length] : null;
+  if (ph) {
+    // photo plein cadre (recadrée), assombrie pour que le texte reste lisible
+    const k = Math.max(W / ph.naturalWidth, H / ph.naturalHeight);
+    const pw = ph.naturalWidth * k, phh = ph.naturalHeight * k;
+    ctx.drawImage(ph, (W - pw) / 2, (H - phh) / 2, pw, phh);
+    const v = ctx.createLinearGradient(0, 0, 0, H);
+    v.addColorStop(0, "rgba(8,20,36,0.80)"); v.addColorStop(0.5, "rgba(8,20,36,0.72)"); v.addColorStop(1, "rgba(8,20,36,0.88)");
+    ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+  } else {
+    // cercle décoratif
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    ctx.beginPath(); ctx.arc(W - 120, 260, 380, 0, Math.PI * 2); ctx.fill();
+  }
+  const accent = document.getElementById("couleur").value || "#ffc72c";
+  const encre = luminance(accent) > 0.5 ? "#0f172a" : "#ffffff";
+  if (logo) {
+    const lw0 = Math.min(300, logo.naturalWidth * 120 / logo.naturalHeight), lh0 = lw0 * logo.naturalHeight / logo.naturalWidth;
+    ctx.drawImage(logo, W - 96 - lw0, 190 - lh0 / 2, lw0, lh0);
+  }
+
+  const marge = 96, largeur = W - marge * 2;
+  // en-tête : compteur
+  ctx.font = "700 40px -apple-system, system-ui, Arial, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+  ctx.textAlign = "left";
+  ctx.fillText(`${i + 1}/${total}`, marge, 220);
+
+  // titre
+  const premier = i === 0;
+  const tailleT = ajuster(ctx, s.titre, largeur, premier ? 124 : 96, 60, 800, premier ? 6 : 5);
+  ctx.font = `800 ${tailleT}px -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+  const lt = lignes(ctx, s.titre, largeur);
+  const hl = tailleT * 1.15;
+  // hauteur du bloc titre + texte, pour le centrer verticalement
+  let tailleX = 0, lx = [];
+  if (s.texte) {
+    tailleX = ajuster(ctx, s.texte, largeur, 60, 40, 500, 8);
+    ctx.font = `500 ${tailleX}px -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    lx = lignes(ctx, s.texte, largeur);
+    ctx.font = `800 ${tailleT}px -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+  }
+  const bloc = lt.length * hl + (lx.length ? 50 + lx.length * tailleX * 1.35 : 0) + (i === total - 1 ? 230 : 0);
+  let y = Math.max(360, H * 0.46 - bloc / 2) + tailleT * 0.8;
+  for (const l of lt) {
+    if (premier) { // surlignage jaune façon marqueur
+      const w = ctx.measureText(l).width;
+      ctx.fillStyle = accent;
+      ctx.fillRect(marge - 14, y - tailleT * 0.82, w + 28, tailleT * 1.02);
+      ctx.fillStyle = encre;
+    } else ctx.fillStyle = "#ffffff";
+    ctx.fillText(l, marge, y);
+    y += hl;
+  }
+
+  // texte
+  if (lx.length) {
+    y = (y - hl) + tailleT * 0.3 + 50 + tailleX;
+    ctx.font = `500 ${tailleX}px -apple-system, system-ui, "Segoe UI", Roboto, Arial, sans-serif`;
+    ctx.fillStyle = "rgba(255,255,255,0.9)";
+    for (const l of lx) { ctx.fillText(l, marge, y); y += tailleX * 1.35; }
+  }
+
+  // dernière diapo : bouton d'appel à l'action
+  if (i === total - 1) {
+    const by = y + 40, bh = 150;
+    ctx.fillStyle = accent;
+    ctx.beginPath(); ctx.roundRect(marge, by, largeur, bh, 34); ctx.fill();
+    ctx.fillStyle = encre; ctx.textAlign = "center";
+    const bouton = d.lien || "Contactez-nous";
+    const tl = ajuster(ctx, bouton, largeur - 60, 58, 36, 800, 1);
+    ctx.font = `800 ${tl}px -apple-system, system-ui, Arial, sans-serif`;
+    ctx.fillText(bouton, W / 2, by + bh / 2 + tl * 0.35);
+    ctx.textAlign = "left";
+  } else if (i === 0) {
+    ctx.font = "700 44px -apple-system, system-ui, Arial, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.textAlign = "center"; ctx.fillText("Glissez →", W / 2, H - 330); ctx.textAlign = "left";
+  }
+
+  // pied
+  ctx.font = "700 38px -apple-system, system-ui, Arial, sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  // Pas de « Skyeco · Skyeco l'Assistant Pro » : le préfixe seulement si le nom ne commence pas déjà par Skyeco.
+  ctx.fillText(d.nom || "", marge, H - 200);
+}
+
+
+function afficher(d) {
+  actuel = d; grandIdx = 0;
+  const grille = $("grille"); grille.innerHTML = "";
+  d.slides.forEach((s, i) => {
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    dessiner(c, s, i, d.slides.length, d);
+    c.onclick = () => { grandIdx = i; dessiner($("grand"), s, i, d.slides.length, d); };
+    grille.appendChild(c);
+  });
+  dessiner($("grand"), d.slides[0], 0, d.slides.length, d);
+  const ed = $("edition"); ed.innerHTML = "";
+  d.slides.forEach((s, i) => {
+    const bloc = document.createElement("div"); bloc.className = "ed";
+    bloc.innerHTML = `<b>Diapo ${i + 1}</b><input type="text"><textarea></textarea>`;
+    const ti = bloc.querySelector("input"), tx = bloc.querySelector("textarea");
+    ti.value = s.titre || ""; tx.value = s.texte || "";
+    ti.oninput = tx.oninput = () => { s.titre = ti.value; s.texte = tx.value; grandIdx = i; redessiner(); };
+    ed.appendChild(bloc);
+  });
+  $("legende").value = d.legende + "\n\n" + (d.hashtags || []).map((h) => "#" + String(h).replace(/^#/, "").replace(/\s+/g, "")).join(" ");
+  $("resultat").style.display = "block";
+}
+function montrerEtat(e) {
+  moi = e;
+  $("pastille").textContent = e.abonne ? `${e.restant}/${e.quota} ce mois-ci` : (e.restant > 0 ? `${e.restant} essai${e.restant > 1 ? "s" : ""} gratuit${e.restant > 1 ? "s" : ""}` : "Essai terminé");
+  if (!e.abonne) { $("abo").innerHTML = '<button id="sab">S\'abonner · 9 € HT/mois</button>'; $("sab").onclick = () => ouvrirVoile(); }
+  else if (e.resilie_en_fin_periode) { $("abo").innerHTML = `Abonnement résilié, actif jusqu'au ${new Date(e.fin_periode).toLocaleDateString("fr-FR")}. <button id="rea">Le garder</button>`; $("rea").onclick = () => resilier(true); }
+  else { $("abo").innerHTML = '<button id="res">Résilier mon abonnement</button>'; $("res").onclick = () => { if (confirm("Résilier ? Il reste actif jusqu'à la fin du mois payé.")) resilier(false); }; }
+}
+async function resilier(annuler) {
+  const r = await fetch("/api/post-resilier", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ annuler_resiliation: annuler }) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) return erreur(d.error || "Erreur");
+  charger();
+}
+function erreur(t) { const e = $("err"); e.textContent = "⚠️ " + t; e.style.display = "block"; e.scrollIntoView({ behavior: "smooth", block: "center" }); }
+function ouvrirVoile(titre) { if (titre) $("vt").textContent = titre; $("voile").style.display = "flex"; }
+async function charger() {
+  const r = await fetch("/api/post-moi", { credentials: "same-origin" });
+  if (r.status === 401) { location.href = "/post/#connexion"; return null; }
+  const e = await r.json(); montrerEtat(e); return e;
+}
+async function generer() {
+  const b = $("generer"), b2 = $("autre"); $("err").style.display = "none";
+  b.disabled = b2.disabled = true; b.textContent = "✍️ L'IA écrit votre carrousel…";
+  try {
+    const r = await fetch("/api/post-generer", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url: $("url").value, description: $("desc").value, deja }) });
+    const d = await r.json().catch(() => ({ error: "Erreur, réessayez." }));
+    if (r.status === 401) { location.href = "/post/#connexion"; return; }
+    if (r.status === 402) { if (moi) { moi.restant = 0; montrerEtat(moi); } ouvrirVoile(d.raison === "quota_mois" ? "Vos 40 carrousels du mois sont utilisés" : "Vos 3 carrousels gratuits sont utilisés"); if (d.raison === "quota_mois") { $("payer").style.display = "none"; } return; }
+    if (!r.ok) throw new Error(d.error || "Erreur");
+    deja.push(d.slides[0].titre); try { localStorage.setItem("posts_deja", JSON.stringify(deja.slice(-20))); } catch (e) {}
+    montrerEtat(d.compte); afficher(d); $("resultat").scrollIntoView({ behavior: "smooth" });
+  } catch (e) { erreur(e.message); }
+  finally { b.disabled = b2.disabled = false; b.textContent = "✨ Créer mon carrousel"; }
+}
+async function enregistrer() {
+  if (!actuel) return;
+  const cs = [...document.querySelectorAll("#grille canvas")];
+  const fichiers = await Promise.all(cs.map((c, i) => new Promise((ok) => c.toBlob((b) => ok(new File([b], `post-${i + 1}.png`, { type: "image/png" })), "image/png"))));
+  if (navigator.canShare && navigator.canShare({ files: fichiers })) { try { await navigator.share({ files: fichiers }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  for (const f of fichiers) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise((r) => setTimeout(r, 400)); }
+}
+$("generer").onclick = generer; $("autre").onclick = generer; $("enregistrer").onclick = enregistrer;
+$("couleur").oninput = redessiner;
+$("photos").onchange = async (e) => {
+  photos = (await Promise.all([...e.target.files].slice(0, 5).map(chargerImage))).filter(Boolean);
+  const m = $("mini"); m.innerHTML = ""; photos.forEach((im) => { const x = document.createElement("img"); x.src = im.src; m.appendChild(x); });
+  redessiner();
+};
+$("logo").onchange = async (e) => { logo = e.target.files[0] ? await chargerImage(e.target.files[0]) : null; redessiner(); };
+$("copier").onclick = async () => { const t = $("legende"); try { await navigator.clipboard.writeText(t.value); } catch (e) { t.select(); document.execCommand("copy"); } $("copier").textContent = "✅ Copié"; setTimeout(() => ($("copier").textContent = "📋 Copier la légende"), 1500); };
+$("fermer").onclick = () => ($("voile").style.display = "none");
+$("payer").onclick = async () => {
+  $("payer").disabled = true; $("payer").textContent = "Un instant…";
+  const r = await fetch("/api/post-abonner", { method: "POST", credentials: "same-origin" });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok && d.url) location.href = d.url; else { $("payer").disabled = false; $("payer").textContent = "S'abonner"; $("voile").style.display = "none"; erreur(d.error || "Erreur"); }
+};
+$("deco").onclick = async () => { await fetch("/api/post-moi", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "deconnexion" }) }); location.href = "/post/"; };
+
+(async () => {
+  const e = await charger();
+  if (new URLSearchParams(location.search).get("paiement") === "ok" && e && !e.abonne) {
+    $("pastille").textContent = "Paiement en cours de validation…";
+    for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 2000)); const x = await charger(); if (x && x.abonne) break; }
+  }
+  if (new URLSearchParams(location.search).get("paiement")) history.replaceState(null, "", "/post/app.html");
+})();
+</script>
+</body>
+</html>

@@ -13,6 +13,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-09 | appelez-la à minuit, elle répond (24 h/24) | « Il est minuit. Le téléphone sonne. » | « Votre appel client le plus tardif ? » | 2026-12-09_tiktok_appel-minuit.mp4 | 10/12 19:12 (Paris) — 09/12 déjà pris par la vidéo du 08/12 |
 | 2026-12-10 | idées reçues sur l'IA | « Une IA au téléphone ? Mes clients vont raccrocher. » | « Et vous, vous raccrocheriez ? » | 2026-12-10_tiktok_idees-recues-ia.mp4 | 11/12 19:12 (Paris) — 10/12 déjà pris |
 | 2026-12-11 | avant / après une journée d'artisan | « 7 h 15. Déjà 3 appels manqués. » | « Et vous, votre journée finit à quelle heure ? » | 2026-12-11_tiktok_avant-apres-journee.mp4 | 12/12 19:12 (Paris) — 11/12 déjà pris par la vidéo du 10/12 |
+| 2026-12-12 | mails résumés chaque matin | « Dimanche soir. 47 mails non lus. » | « Combien de mails non lus, là, tout de suite ? » | 2026-12-12_tiktok_mails-resumes.mp4 | 13/12 19:12 (Paris) — 12/12 déjà pris par la vidéo du 11/12 |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)

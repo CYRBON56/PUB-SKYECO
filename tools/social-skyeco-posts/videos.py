@@ -166,11 +166,29 @@ def c_setup(lt, dur):
     header(im, dark=False)
     y = fade_text(im, (MX, 300), "Une seule chose à faire :", font("ExtraBold", 80), INK, MW, lt / 0.3)
     y = fade_text(im, (MX, y + 20), "connecter vos comptes.", font("ExtraBold", 80), BLUE, MW, (lt - 0.35) / 0.3, hl={"comptes."}, hlfill=BLUE)
+    # Explication en schéma connecté (nœuds numérotés reliés par un trait),
+    # pour montrer concrètement le mécanisme étape par étape plutôt que de
+    # simples cartes isolées.
     steps = [
-        ("Connectez une fois", "Instagram, Facebook, TikTok, votre fiche Google."),
-        ("Chaque carrousel généré", "part automatiquement sur les réseaux connectés."),
-        ("Vous gardez la main", "vous pouvez republier ou corriger à tout moment."),
+        ("Connectez vos comptes", "Instagram, TikTok, Facebook, votre fiche Google — une seule fois."),
+        ("Un carrousel est généré", "depuis vos photos de chantier, par l'IA de l'appli Skyeco Posts."),
+        ("Il part tout seul", "sur chaque réseau connecté, sans rien faire de plus."),
     ]
+    centers = []
+    yy = y + 100
+    for i in range(len(steps)):
+        centers.append(yy + 95)
+        yy += 215
+
+    # Trait de liaison vertical, révélé au fur et à mesure des étapes.
+    for i in range(1, len(steps)):
+        a = ease((lt - 0.6 - i * 0.45) / 0.3)
+        if a > 0:
+            lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
+            ld = ImageDraw.Draw(lay)
+            ld.line((MX + 80, centers[i - 1] + 40, MX + 80, centers[i] - 40), fill=BLUE, width=6)
+            with_alpha(im, lay, a)
+
     yy = y + 100
     for i, (t, s) in enumerate(steps):
         a = ease((lt - 0.6 - i * 0.45) / 0.3)

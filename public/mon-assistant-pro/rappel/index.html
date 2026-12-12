@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Être rappelé par Léa — Skyeco, l’assistant pro</title>
+<meta name="description" content="Demandez à être rappelé par Léa, l’assistante virtuelle (IA) de Skyeco, pour découvrir Skyeco, l’assistant pro.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213D;--navy2:#1E3160;--yellow:#F5B700;--bg:#F6F7FB;--text:#1A1F2E;--muted:#5B6476;--line:#E3E6EE;--ok:#16A34A;--err:#B91C1C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:var(--navy);color:#fff;padding:16px 20px}
+header a{color:#fff;text-decoration:none;font-weight:800;font-size:18px}
+header a span{color:var(--yellow)}
+.hero{background:var(--navy);color:#fff;padding:24px 20px 70px;text-align:center}
+.hero h1{font-size:30px;line-height:1.2;font-weight:800;max-width:640px;margin:0 auto}
+.hero h1 span{color:var(--yellow)}
+.hero p{color:#C9D1E4;margin-top:12px;font-size:16px;max-width:560px;margin-left:auto;margin-right:auto}
+.card{background:#fff;max-width:560px;margin:-50px auto 30px;border-radius:18px;padding:26px 22px;box-shadow:0 10px 30px rgba(20,33,61,.12)}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input[type=text],input[type=tel],input[type=email]{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit}
+input:focus{outline:none;border-color:var(--navy2)}
+.consent{display:flex;gap:12px;align-items:flex-start;background:#FFF8E1;border:1.5px solid #F5D77A;border-radius:12px;padding:14px;margin-top:20px;font-size:14px;cursor:pointer}
+.consent input{width:22px;height:22px;flex:0 0 22px;margin-top:2px;accent-color:var(--navy)}
+.btn{display:block;width:100%;margin-top:20px;background:var(--yellow);color:var(--navy);font-weight:800;font-size:17px;padding:15px;border:0;border-radius:12px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.small{font-size:12.5px;color:var(--muted);margin-top:14px}
+.msg{margin-top:14px;font-weight:600;font-size:14px}
+.msg.err{color:var(--err)}
+.ok{text-align:center;padding:10px 0}
+.ok h2{font-size:22px;margin-bottom:8px}
+.alt{text-align:center;color:var(--muted);font-size:14px;margin:0 auto 40px;max-width:560px;padding:0 20px}
+.alt a{color:var(--navy2);font-weight:700}
+.hp{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<header><a href="/assistant-pro/">Skyeco<span>,</span> l’assistant pro</a></header>
+
+<section class="hero">
+  <h1>L’IA qui vous <span>trouve des clients</span>. Léa vous rappelle pour vous montrer.</h1>
+  <p>Laissez votre numéro : Léa, notre assistante virtuelle (IA), vous rappelle et vous explique en quelques minutes ce que Skyeco peut faire pour votre entreprise.</p>
+</section>
+
+<div class="card" id="carte">
+  <form id="f" novalidate>
+    <label for="nom">Votre nom *</label>
+    <input type="text" id="nom" name="nom" autocomplete="name" required>
+
+    <label for="entreprise">Votre entreprise</label>
+    <input type="text" id="entreprise" name="entreprise" autocomplete="organization">
+
+    <label for="metier">Votre métier</label>
+    <input type="text" id="metier" name="metier" placeholder="Ex. plombier, maçon, électricien…">
+
+    <label for="telephone">Votre téléphone *</label>
+    <input type="tel" id="telephone" name="telephone" autocomplete="tel" placeholder="06 12 34 56 78" required>
+
+    <label for="email">Votre e-mail</label>
+    <input type="email" id="email" name="email" autocomplete="email">
+
+    <input type="text" class="hp" name="site" id="site" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <label class="consent" for="consentement">
+      <input type="checkbox" id="consentement" name="consentement">
+      <span id="texteConsentement">J'accepte d'être rappelé(e) par Léa, l'assistante virtuelle (IA) de Skyeco, au numéro indiqué, au sujet de Skyeco, l'assistant pro. Je peux retirer mon accord à tout moment, en le disant pendant l'appel ou en écrivant à Skyeco depuis skyeco.fr.</span>
+    </label>
+
+    <button class="btn" id="envoyer" type="submit" disabled>Être rappelé par Léa</button>
+    <div class="msg" id="msg" role="status"></div>
+    <p class="small">Vos coordonnées servent uniquement à ce rappel au sujet de Skyeco, l’assistant pro. Elles ne sont ni vendues ni cédées. Sans case cochée, nous ne vous appelons pas.</p>
+  </form>
+</div>
+
+<p class="alt">Vous préférez appeler vous-même ? Léa répond au <a href="tel:+33219121448">02 19 12 14 48</a>.</p>
+
+<script>
+const f = document.getElementById('f');
+const cb = document.getElementById('consentement');
+const btn = document.getElementById('envoyer');
+const msg = document.getElementById('msg');
+cb.checked = false; // jamais pré-cochée
+cb.addEventListener('change', () => { btn.disabled = !cb.checked; });
+
+f.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  msg.textContent = ''; msg.className = 'msg';
+  if (!cb.checked) { msg.textContent = 'Cochez la case pour accepter d’être rappelé.'; msg.className = 'msg err'; return; }
+  const d = {
+    nom: f.nom.value.trim(), entreprise: f.entreprise.value.trim(), metier: f.metier.value.trim(),
+    telephone: f.telephone.value.trim(), email: f.email.value.trim(), site: f.site.value,
+    consentement: cb.checked === true
+  };
+  if (!d.nom || d.telephone.replace(/\D/g, '').length < 10) {
+    msg.textContent = 'Indiquez votre nom et un numéro de téléphone valide.'; msg.className = 'msg err'; return;
+  }
+  btn.disabled = true; btn.textContent = 'Envoi…';
+  try {
+    const r = await fetch('/api/demande-rappel-consentement', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d)
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.success) throw new Error(j.error || 'Erreur');
+    document.getElementById('carte').innerHTML =
+      '<div class="ok"><h2>C’est noté, merci !</h2><p>Léa, notre assistante virtuelle (IA), vous rappelle très vite au numéro indiqué.</p></div>';
+  } catch (err) {
+    msg.textContent = err.message === 'Erreur' ? 'La demande n’a pas pu être envoyée. Réessayez.' : err.message;
+    msg.className = 'msg err';
+    btn.disabled = !cb.checked; btn.textContent = 'Être rappelé par Léa';
+  }
+});
+</script>
+</body>
+</html>

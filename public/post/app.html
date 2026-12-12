@@ -93,7 +93,15 @@ ol{margin:8px 0 0;padding-left:20px;font-size:14.5px;line-height:1.65;color:#c9d
       <button class="sec" id="copier">📋 Copier la légende</button>
     </div>
     <div class="carte">
-      <b>Publier sur TikTok</b>
+      <b>🚀 Publication automatique</b>
+      <p class="petit">Connectez vos comptes une fois : ensuite chaque carrousel part directement, sans rien télécharger.</p>
+      <div id="reseaux"></div>
+      <div style="height:10px"></div>
+      <button class="jaune" id="publier">🚀 Publier automatiquement</button>
+      <div id="publierResultat" style="margin-top:10px;font-size:14px;color:var(--mut)"></div>
+    </div>
+    <div class="carte">
+      <b>Ou publier soi-même sur TikTok</b>
       <ol><li>« Enregistrer les 5 images », puis « Enregistrer les images » (Photos).</li><li>Ouvrez TikTok, touchez « + », puis « Importer » et cochez les 5 images dans l'ordre.</li><li>Choisissez « Photo » (carrousel) et non « Vidéo ».</li><li>Collez la légende, ajoutez un son, et publiez.</li></ol>
       <p class="petit">Relisez toujours le texte avant de publier.</p>
     </div>
@@ -302,6 +310,56 @@ async function generer() {
   } catch (e) { erreur(e.message); }
   finally { b.disabled = b2.disabled = false; b.textContent = "✨ Créer mon carrousel"; }
 }
+let reseauxStatut = null;
+async function chargerReseaux() {
+  try {
+    const r = await fetch("/api/post-social-statut", { credentials: "same-origin" });
+    if (!r.ok) return;
+    reseauxStatut = await r.json();
+    afficherReseaux();
+  } catch (e) {}
+}
+function afficherReseaux() {
+  const el = $("reseaux"); if (!el || !reseauxStatut) return;
+  const ligne = (cle, libelle, nom) => reseauxStatut[cle]
+    ? `<p class="petit">✅ ${libelle} connecté${nom ? " (@" + nom + ")" : ""}</p>`
+    : `<p class="petit">⬜ ${libelle} non connecté — <a href="/api/post-social-connect-start?reseau=${cle === "instagram" ? "facebook" : cle}">connecter</a></p>`;
+  el.innerHTML = ligne("facebook", "Facebook", reseauxStatut.facebook_nom)
+    + ligne("instagram", "Instagram", reseauxStatut.instagram_nom)
+    + ligne("tiktok", "TikTok", reseauxStatut.tiktok_nom);
+}
+async function publierAuto() {
+  if (!actuel) return;
+  const b = $("publier"), zone = $("publierResultat");
+  const auMoinsUnConnecte = reseauxStatut && (reseauxStatut.facebook || reseauxStatut.instagram || reseauxStatut.tiktok);
+  if (!auMoinsUnConnecte) { zone.textContent = "Connectez au moins un réseau ci-dessus avant de publier."; return; }
+  b.disabled = true; b.textContent = "📤 Publication en cours…"; zone.textContent = "";
+  try {
+    const cs = [...document.querySelectorAll("#grille canvas")];
+    const versDataUrlLegere = (c) => {
+      // Reste sous la limite serveur (650 Ko décodés par image) en baissant
+      // la qualité JPEG progressivement si besoin (photo de fond chargée = fichier plus lourd).
+      for (const q of [0.7, 0.55, 0.4, 0.3]) {
+        const d = c.toDataURL("image/jpeg", q);
+        if (d.length * 0.75 <= 620_000) return d; // base64 -> octets ≈ ×0.75
+      }
+      return c.toDataURL("image/jpeg", 0.25);
+    };
+    const images = cs.map(versDataUrlLegere);
+    const r = await fetch("/api/post-social-publier", {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ images, legende: $("legende").value, hashtags: actuel.hashtags || [] }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { zone.textContent = "⚠️ " + (d.error || "Erreur, réessayez."); return; }
+    const parts = [];
+    if (d.resultats.instagram) parts.push(d.resultats.instagram.id ? "✅ Instagram" : "⚠️ Instagram : " + d.resultats.instagram.erreur);
+    if (d.resultats.facebook) parts.push(d.resultats.facebook.id ? "✅ Facebook" : "⚠️ Facebook : " + d.resultats.facebook.erreur);
+    if (d.resultats.tiktok) parts.push(d.resultats.tiktok.id ? "✅ TikTok" + (d.resultats.tiktok.privacy === "SELF_ONLY" ? " (brouillon privé, le compte n'est pas encore validé par TikTok pour le public)" : "") : "⚠️ TikTok : " + d.resultats.tiktok.erreur);
+    zone.innerHTML = parts.join("<br>");
+  } catch (e) { zone.textContent = "⚠️ " + e.message; }
+  finally { b.disabled = false; b.textContent = "🚀 Publier automatiquement"; }
+}
 async function enregistrer() {
   if (!actuel) return;
   const cs = [...document.querySelectorAll("#grille canvas")];
@@ -309,7 +367,7 @@ async function enregistrer() {
   if (navigator.canShare && navigator.canShare({ files: fichiers })) { try { await navigator.share({ files: fichiers }); return; } catch (e) { if (e.name === "AbortError") return; } }
   for (const f of fichiers) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); await new Promise((r) => setTimeout(r, 400)); }
 }
-$("generer").onclick = generer; $("autre").onclick = generer; $("enregistrer").onclick = enregistrer;
+$("generer").onclick = generer; $("autre").onclick = generer; $("enregistrer").onclick = enregistrer; $("publier").onclick = publierAuto;
 $("couleur").oninput = redessiner;
 $("photos").onchange = async (e) => {
   photos = (await Promise.all([...e.target.files].slice(0, 5).map(chargerImage))).filter(Boolean);
@@ -327,8 +385,16 @@ $("payer").onclick = async () => {
 };
 $("deco").onclick = async () => { await fetch("/api/post-moi", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "deconnexion" }) }); location.href = "/post/"; };
 
+const MESSAGES_SOCIAL = {
+  fb_succes: "✅ Facebook et Instagram connectés.", fb_refuse: "La connexion Facebook a été annulée.",
+  fb_sans_page: "Aucune Page Facebook trouvée sur ce compte — créez-en une d'abord.", fb_erreur: "⚠️ Échec de la connexion Facebook, réessayez.",
+  tiktok_succes: "✅ TikTok connecté.", tiktok_refuse: "La connexion TikTok a été annulée.", tiktok_erreur: "⚠️ Échec de la connexion TikTok, réessayez.",
+};
 (async () => {
   const e = await charger();
+  await chargerReseaux();
+  const social = new URLSearchParams(location.search).get("social");
+  if (social && MESSAGES_SOCIAL[social]) { erreur(MESSAGES_SOCIAL[social]); history.replaceState(null, "", "/post/app.html"); }
   if (new URLSearchParams(location.search).get("paiement") === "ok" && e && !e.abonne) {
     $("pastille").textContent = "Paiement en cours de validation…";
     for (let i = 0; i < 10; i++) { await new Promise((r) => setTimeout(r, 2000)); const x = await charger(); if (x && x.abonne) break; }

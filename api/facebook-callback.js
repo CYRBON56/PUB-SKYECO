@@ -9,12 +9,24 @@
 //   SUPABASE_SERVICE_ROLE_KEY
 
 import { verifierEtatOAuth } from './_lib/oauth-state.js';
+import { upsertConnexionPosts } from './_lib/posts-social.js';
 
 const SITE_BASE_URL = 'https://www.skyeco.fr';
 const DASHBOARD_URL = `${SITE_BASE_URL}/mon-dashboard.html`;
 
 function redirigerDashboard(res, draftId, statut) {
   res.writeHead(302, { Location: `${DASHBOARD_URL}?id=${encodeURIComponent(draftId)}&social=${statut}#reseaux` });
+  res.end();
+}
+
+// Un "draftId" préfixé "posts:" vient de post-social-connect-start.js (abonné
+// Skyeco Posts, pas une vitrine Mon Assistant Pro) : voir ce fichier pour le
+// détail. Mêmes apps Meta, même redirect_uri, mais une autre table de
+// destination et une autre page de retour.
+function estPosts(draftId) { return draftId.startsWith('posts:'); }
+function compteIdDepuis(draftId) { return draftId.slice('posts:'.length); }
+function redirigerPosts(res, statut) {
+  res.writeHead(302, { Location: `${SITE_BASE_URL}/post/app.html?social=${statut}` });
   res.end();
 }
 
@@ -55,9 +67,11 @@ export default async function handler(req, res) {
     return res.status(400).send("Lien de connexion invalide ou expiré — retournez sur votre dashboard et réessayez.");
   }
   const { draftId } = etat;
+  const posts = estPosts(draftId);
+  const rediriger = (statut) => (posts ? redirigerPosts(res, statut) : redirigerDashboard(res, draftId, statut));
 
   if (erreurMeta || !code) {
-    return redirigerDashboard(res, draftId, 'fb_refuse');
+    return rediriger('fb_refuse');
   }
 
   try {
@@ -73,7 +87,7 @@ export default async function handler(req, res) {
     const tokenData = await tokenResp.json();
     if (!tokenResp.ok || !tokenData.access_token) {
       console.error('facebook-callback : échec échange code —', JSON.stringify(tokenData));
-      return redirigerDashboard(res, draftId, 'fb_erreur');
+      return rediriger('fb_erreur');
     }
 
     // 2. Jeton utilisateur courte durée -> longue durée (~60 jours).
@@ -93,7 +107,7 @@ export default async function handler(req, res) {
     const pagesData = await pagesResp.json();
     const pages = Array.isArray(pagesData.data) ? pagesData.data : [];
     if (!pages.length) {
-      return redirigerDashboard(res, draftId, 'fb_sans_page');
+      return rediriger('fb_sans_page');
     }
     // Un artisan n'a en général qu'une seule Page — on prend la première.
     // (Amélioration possible plus tard : écran de choix si plusieurs Pages.)
@@ -110,6 +124,12 @@ export default async function handler(req, res) {
       champs.access_token = page.access_token; // Graph API Instagram utilise le même jeton de Page
     }
 
+    if (posts) {
+      // Skyeco Posts n'a pas de boîte "Réponses réseaux" — pas d'abonnement webhook.
+      await upsertConnexionPosts(compteIdDepuis(draftId), champs);
+      return rediriger('fb_succes');
+    }
+
     // Boîte « Réponses réseaux » (24/11/2026) : abonne la Page au webhook
     // de l'app (api/meta-webhook.js) pour recevoir commentaires et messages.
     try {
@@ -122,9 +142,9 @@ export default async function handler(req, res) {
     }
 
     await supabaseUpsertConnexion(draftId, champs);
-    return redirigerDashboard(res, draftId, 'fb_succes');
+    return rediriger('fb_succes');
   } catch (err) {
     console.error('Erreur facebook-callback :', err);
-    return redirigerDashboard(res, draftId, 'fb_erreur');
+    return rediriger('fb_erreur');
   }
 }

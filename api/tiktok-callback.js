@@ -8,12 +8,23 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
 import { verifierEtatOAuth } from './_lib/oauth-state.js';
+import { upsertConnexionPosts } from './_lib/posts-social.js';
 
 const SITE_BASE_URL = 'https://www.skyeco.fr';
 const DASHBOARD_URL = `${SITE_BASE_URL}/mon-dashboard.html`;
 
 function redirigerDashboard(res, draftId, statut) {
   res.writeHead(302, { Location: `${DASHBOARD_URL}?id=${encodeURIComponent(draftId)}&social=${statut}#reseaux` });
+  res.end();
+}
+
+// Voir facebook-callback.js : même convention "posts:<compte_id>" pour un
+// abonné Skyeco Posts (posts-social-connect-start.js) plutôt qu'une vitrine
+// Mon Assistant Pro.
+function estPosts(draftId) { return draftId.startsWith('posts:'); }
+function compteIdDepuis(draftId) { return draftId.slice('posts:'.length); }
+function redirigerPosts(res, statut) {
+  res.writeHead(302, { Location: `${SITE_BASE_URL}/post/app.html?social=${statut}` });
   res.end();
 }
 
@@ -37,9 +48,11 @@ export default async function handler(req, res) {
     return res.status(400).send('Lien de connexion invalide ou expiré — retournez sur votre dashboard et réessayez.');
   }
   const { draftId } = etat;
+  const posts = estPosts(draftId);
+  const rediriger = (statut) => (posts ? redirigerPosts(res, statut) : redirigerDashboard(res, draftId, statut));
 
   if (erreurTikTok || !code) {
-    return redirigerDashboard(res, draftId, 'tiktok_refuse');
+    return rediriger('tiktok_refuse');
   }
 
   try {
@@ -58,7 +71,7 @@ export default async function handler(req, res) {
     const tokenData = await tokenResp.json();
     if (!tokenResp.ok || !tokenData.access_token) {
       console.error('tiktok-callback : échec échange code —', JSON.stringify(tokenData));
-      return redirigerDashboard(res, draftId, 'tiktok_erreur');
+      return rediriger('tiktok_erreur');
     }
 
     let username = null;
@@ -72,16 +85,18 @@ export default async function handler(req, res) {
       // Pas bloquant : on garde la connexion même sans le nom d'affichage.
     }
 
-    await supabaseUpsertConnexion(draftId, {
+    const champs = {
       tiktok_open_id: tokenData.open_id,
       tiktok_username: username,
       tiktok_access_token: tokenData.access_token,
       tiktok_refresh_token: tokenData.refresh_token || null,
       tiktok_expires_at: new Date(Date.now() + (tokenData.expires_in || 86400) * 1000).toISOString(),
-    });
-    return redirigerDashboard(res, draftId, 'tiktok_succes');
+    };
+    if (posts) await upsertConnexionPosts(compteIdDepuis(draftId), champs);
+    else await supabaseUpsertConnexion(draftId, champs);
+    return rediriger('tiktok_succes');
   } catch (err) {
     console.error('Erreur tiktok-callback :', err);
-    return redirigerDashboard(res, draftId, 'tiktok_erreur');
+    return rediriger('tiktok_erreur');
   }
 }

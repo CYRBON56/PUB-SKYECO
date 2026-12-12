@@ -67,7 +67,10 @@ export default async function handler(req, res) {
         },
       ],
       metadata: { product: 'estimateur-btp', email, siret, telephone, entreprise },
-      success_url: `${origin}/estimateur-btp.html?paiement=ok&email=${encodeURIComponent(email)}`,
+      // session_id (09/12/2026) : preuve de paiement vérifiable côté serveur
+      // au retour, pour obtenir un jeton d'accès sans repasser par le code
+      // de vérification email — voir api/estimateur-btp-statut.js.
+      success_url: `${origin}/estimateur-btp.html?paiement=ok&email=${encodeURIComponent(email)}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/estimateur-btp.html?paiement=annule`,
     });
 

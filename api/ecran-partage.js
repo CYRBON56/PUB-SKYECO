@@ -28,6 +28,8 @@
 // DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './_lib/admin-token.js';
+
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -51,7 +53,7 @@ async function verifierToken(token, draftIdAttendu) {
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return null;
 
     if (role === 'admin') {
-      return sujet === draftIdAttendu ? 'admin' : null;
+      return (await sujetAdminValide(sujet, draftIdAttendu)) ? 'admin' : null;
     }
     if (role === 'artisan') {
       let email;

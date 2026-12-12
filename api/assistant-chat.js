@@ -278,13 +278,18 @@ export default async function handler(req, res) {
     const texte = data.content?.[0]?.text || '';
     const debut = texte.indexOf('{');
     const fin = texte.lastIndexOf('}');
-    if (debut === -1 || fin === -1) throw new Error('Réponse IA sans JSON : ' + texte.slice(0, 200));
-
+    // 10/12/2026 : quand l'IA répond en texte simple (souvent pour poser ses questions :
+    // nom du client, prix manquant…), on transmet ce texte à l'artisan au lieu d'échouer
+    // (sinon l'appli tombait sur le secours local qui exige des quantités et des prix).
+    const texteSimple = () => ({ action: 'discussion', reponse: texte.replace(/\*\*/g, '').replace(/^\s*\*\s*$/gm, '').trim() });
     let r;
-    try {
-      r = JSON.parse(texte.slice(debut, fin + 1));
-    } catch (e) {
-      throw new Error('JSON invalide : ' + texte.slice(0, 200));
+    if (debut === -1 || fin === -1) r = texteSimple();
+    else {
+      try {
+        r = JSON.parse(texte.slice(debut, fin + 1));
+      } catch (e) {
+        r = texteSimple();
+      }
     }
 
     let action = ACTIONS.includes(r.action) ? r.action : 'discussion';

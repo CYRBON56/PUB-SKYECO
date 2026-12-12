@@ -38,10 +38,18 @@
 // qu'il n'a pas lui-même choisi de "Mettre en ligne" (où un vrai compte —
 // email + mot de passe — est alors créé, voir dashboard-set-password.js).
 import crypto from 'crypto';
+import { sujetAdminPour } from './_lib/admin-token.js';
 
-function signerTokenAutoConnexion(draftId, dureeSecondes = 60 * 60 * 24 * 90) {
+// Sécurité (09/12/2026, audit) : le "sujet" du jeton n'est plus le draftId
+// seul (public, visible dans les URLs Google Ads et les SMS de relance) mais
+// `${draftId}:${session_secret}` — voir api/_lib/admin-token.js. Renvoie
+// null si le brouillon est introuvable (ne devrait pas arriver ici, le
+// brouillon vient d'être lu/modifié juste avant).
+async function signerTokenAutoConnexion(draftId, dureeSecondes = 60 * 60 * 24 * 90) {
+  const sujet = await sujetAdminPour(draftId);
+  if (!sujet) return null;
   const exp = Math.floor(Date.now() / 1000) + dureeSecondes;
-  const payload = `${draftId}.admin.${exp}`;
+  const payload = `${sujet}.admin.${exp}`;
   const sig = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
   return Buffer.from(`${payload}.${sig}`).toString('base64url');
 }
@@ -93,7 +101,7 @@ export default async function handler(req, res) {
       // démarrage (branche ci-dessous, où l'artisan est par construction le
       // seul à avoir jamais vu ce draftId) garde un jeton longue durée.
       const dureeCourte = 60 * 15; // 15 minutes
-      return res.status(200).json({ success: true, essaiFin: draft.essai_gratuit_fin, dejaDemarre: true, token: signerTokenAutoConnexion(draftId, dureeCourte) });
+      return res.status(200).json({ success: true, essaiFin: draft.essai_gratuit_fin, dejaDemarre: true, token: await signerTokenAutoConnexion(draftId, dureeCourte) });
     }
 
     const maintenant = new Date();
@@ -124,7 +132,7 @@ export default async function handler(req, res) {
       return res.status(404).json({ success: false, error: 'Brouillon introuvable' });
     }
 
-    return res.status(200).json({ success: true, essaiFin: finEssai.toISOString(), token: signerTokenAutoConnexion(draftId) });
+    return res.status(200).json({ success: true, essaiFin: finEssai.toISOString(), token: await signerTokenAutoConnexion(draftId) });
   } catch (err) {
     console.error('Erreur demarrer-essai-gratuit :', err);
     return res.status(500).json({ success: false, error: err.message });

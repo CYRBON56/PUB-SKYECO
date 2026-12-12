@@ -590,27 +590,53 @@
     reco.continuous = true;
     reco.interimResults = true;
     reco.maxAlternatives = 1;
-    let enEcoute = false;
+    let enEcoute = false; // ce que l'artisan veut (micro ouvert ou non)
+    let enMarche = false; // ce que le moteur de reconnaissance fait vraiment là, maintenant
+    let redemarrageProgramme = null;
 
+    // 09/12/2026 : signalé en usage réel sur téléphone ("ça bug des fois
+    // quand j'appuie sur le micro"). Cause : sur mobile, la reconnaissance
+    // se coupe seule après un silence (comme prévu, cf. plus bas), et le
+    // redémarrage auto déclenché par 'end' peut tomber pile au moment où
+    // l'artisan retape sur le bouton pour l'éteindre ou le rallumer. Les
+    // deux appels à start()/stop() se percutent, le navigateur refuse (il
+    // impose un petit délai entre deux démarrages), et le catch existant
+    // éteignait alors le micro sans réessayer — silencieusement, pour
+    // l'artisan ça ressemble à "ça ne marche plus". On distingue maintenant
+    // l'intention (enEcoute) de l'état réel du moteur (enMarche), et tout
+    // redémarrage passe par demarrer(), qui attend un court délai et ne
+    // fait rien s'il n'y a plus lieu de démarrer.
+    function demarrer() {
+      if (redemarrageProgramme) { clearTimeout(redemarrageProgramme); redemarrageProgramme = null; }
+      redemarrageProgramme = setTimeout(() => {
+        redemarrageProgramme = null;
+        if (!enEcoute || enMarche) return;
+        try { reco.start(); } catch (err) { enEcoute = false; bouton.classList.remove('actif'); hint.style.display = 'none'; }
+      }, 300);
+    }
+
+    reco.addEventListener('start', () => { enMarche = true; });
     reco.addEventListener('result', (e) => {
       const dernier = e.results[e.results.length - 1][0].transcript;
       rechercheProduit.value = dernier.trim();
       rechercheProduit.dispatchEvent(new Event('input'));
     });
     reco.addEventListener('end', () => {
+      enMarche = false;
       if (!enEcoute) { bouton.classList.remove('actif'); hint.style.display = 'none'; return; }
       // Certains navigateurs (mobile surtout) coupent la reconnaissance
       // après un silence même en continuous:true — on relance tant que
       // l'artisan n'a pas lui-même rappuyé sur le bouton.
-      try { reco.start(); } catch (err) { enEcoute = false; bouton.classList.remove('actif'); hint.style.display = 'none'; }
+      demarrer();
     });
     reco.addEventListener('error', (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
       enEcoute = false; bouton.classList.remove('actif'); hint.style.display = 'none';
     });
     bouton.addEventListener('click', () => {
-      if (enEcoute) { enEcoute = false; reco.stop(); return; }
+      if (enEcoute) { enEcoute = false; if (redemarrageProgramme) { clearTimeout(redemarrageProgramme); redemarrageProgramme = null; } if (enMarche) reco.stop(); return; }
       enEcoute = true; bouton.classList.add('actif'); hint.style.display = 'block';
+      if (enMarche) return; // déjà en train de tourner (fin de redémarrage en cours) : rien à faire de plus
       try { reco.start(); } catch (err) { enEcoute = false; bouton.classList.remove('actif'); hint.style.display = 'none'; }
     });
   }

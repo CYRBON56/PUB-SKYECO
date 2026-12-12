@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restez informé</title><meta name="robots" content="noindex">
+<style>
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#F4F6FA;color:#1A2233;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.card{background:#fff;border-radius:18px;box-shadow:0 6px 30px rgba(20,30,60,.08);padding:28px 24px;max-width:380px;width:calc(100% - 32px)}
+h1{font-size:22px;margin:0 0 6px}p{color:#5B6476;margin:0 0 18px;line-height:1.45}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+input{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #D8DEE9;border-radius:12px;font-size:16px}
+button{width:100%;margin-top:18px;padding:14px;border:0;border-radius:12px;background:#1E3160;color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+.small{font-size:12px;color:#8A93A6;margin-top:14px}.ok{color:#166534;font-weight:600}.err{color:#B42318;margin-top:10px}
+</style></head><body><div class="card" id="c"><p>Chargement…</p></div>
+<script>
+const SB='https://wklddwumirkdjkbxvzyj.supabase.co',SBK='sb_publishable_nacX-UD9ZwjpJ1C9Za8xxQ_tIhHW8nO';
+const rpc=(f,b)=>fetch(SB+'/rest/v1/rpc/'+f,{method:'POST',headers:{apikey:SBK,Authorization:'Bearer '+SBK,'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+const q=new URLSearchParams(location.search),K=q.get('k')||'',STOP=q.get('stop')==='1',$=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+(async()=>{
+ const b=K?await rpc('map_com_boutique_nom',{p_cle:K}).catch(()=>null):null;
+ if(!b||!b.nom){$('c').innerHTML='<h1>Lien invalide</h1><p>Ce lien ne correspond à aucune boutique.</p>';return}
+ const nom=esc(b.nom);
+ if(STOP){$('c').innerHTML=`<h1>Ne plus recevoir de SMS</h1><p>de <b>${nom}</b></p><label>Votre portable</label><input id="t" inputmode="tel" placeholder="06 12 34 56 78"><button onclick="go(true)">Me désinscrire</button><div id="m"></div>`;return}
+ $('c').innerHTML=`<h1>🎁 Restez informé</h1><p>Recevez par SMS les nouveautés, offres et horaires de <b>${nom}</b>. Un SMS de temps en temps, jamais plus.</p><label>Votre prénom</label><input id="n" autocomplete="given-name"><label>Votre portable</label><input id="t" inputmode="tel" placeholder="06 12 34 56 78" autocomplete="tel"><button onclick="go(false)">Je m'inscris</button><div id="m"></div><p class="small">Vous pourrez vous désinscrire à tout moment grâce au lien présent dans chaque SMS. Vos coordonnées ne sont utilisées que par ${nom}.</p>`;
+})();
+async function go(stop){
+ const t=$('t').value.trim();if(!/^0[67]\d{8}$/.test(t.replace(/[\s.]/g,''))){$('m').innerHTML='<div class="err">Tapez un portable valide (06 ou 07).</div>';return}
+ const r=stop?await rpc('map_com_client_desinscrire',{p_cle:K,p_tel:t}).catch(()=>null):await rpc('map_com_client_inscrire',{p_cle:K,p_nom:($('n').value||'').trim(),p_tel:t}).catch(()=>null);
+ if(!r||!r.ok){$('m').innerHTML='<div class="err">'+esc((r&&r.erreur)||'Réessayez dans un instant.')+'</div>';return}
+ $('c').innerHTML=stop?'<h1>C\'est fait ✓</h1><p class="ok">Vous ne recevrez plus de SMS de cette boutique.</p>':'<h1>Merci ✓</h1><p class="ok">Vous êtes inscrit. À très bientôt en boutique !</p>';
+}
+</script></body></html>

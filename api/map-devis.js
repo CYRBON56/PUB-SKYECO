@@ -297,6 +297,23 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, numero: d.numero, lien, pdf: `${SITE}/api/map-devis?pdf=1&t=${d.token}` });
     }
 
+    // ----- PDF d'un devis en brouillon (avant envoi), avec logo et mentions du compte -----
+    if (b.action === 'brouillon') {
+      const cle = String(b.cle || '');
+      if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-brouillon:' + ipDepuisRequete(req), 40, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
+      const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=etat`))[0];
+      if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
+      const f = c.etat?.factu || {};
+      const dv = b.devis || {};
+      const lignes = (Array.isArray(dv.lignes) ? dv.lignes : []).slice(0, 60).map((l) => [propre(l[0], 200), propre(l[1], 40), Number(l[2]) || 0, Number(l[3]) || 0]);
+      if (!lignes.length) return res.status(400).json({ erreur: 'Le devis est vide.' });
+      const pdf = await fabriquerPdf({ numero: 'BROUILLON', envoye_le: new Date(), client_nom: propre(dv.client, 120) || 'Client', client_adresse: propre(dv.adresse || dv.ville, 200), lignes, tva: Number(dv.tva) || 0, emetteur: { ...Object.fromEntries(['raison', 'adresse', 'siret', 'tva_intra', 'assureur', 'contrat', 'zone', 'mediateur_nom', 'mediateur_site'].map((k) => [k, '[à compléter]'])), ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null)), objet: propre(dv.objet, 200) || f.objet } });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="Devis-brouillon-${propre(dv.client, 40).replace(/[^A-Za-z0-9-]+/g, '-') || 'client'}.pdf"`);
+      return res.status(200).send(pdf);
+    }
+
     // ----- aperçu PDF pour l'artisan (vérifier ses mentions avant le 1er envoi) -----
     if (b.action === 'apercu') {
       const cle = String(b.cle || '');

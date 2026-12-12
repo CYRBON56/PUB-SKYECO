@@ -58,7 +58,24 @@ def cta_scene(lt, dur):
 
 
 # ========================= VIDÉO 1 : LE CONNECTEUR =========================
-RESEAUX = [("Instagram", (225, 48, 108)), ("TikTok", (20, 20, 20)), ("Facebook", (24, 119, 242)), ("Google Business", (66, 133, 244))]
+_LOGO_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "logos")
+
+
+def _load_logo(name):
+    p = os.path.join(_LOGO_DIR, name)
+    return Image.open(p).convert("RGBA") if os.path.exists(p) else None
+
+
+ICON_INSTAGRAM = _load_logo("instagram.png")
+ICON_TIKTOK = _load_logo("tiktok.png")
+ICON_FACEBOOK = _load_logo("facebook.png")
+
+RESEAUX = [
+    ("Instagram", (225, 48, 108), ICON_INSTAGRAM),
+    ("TikTok", (20, 20, 20), ICON_TIKTOK),
+    ("Facebook", (24, 119, 242), ICON_FACEBOOK),
+    ("Google Business", (66, 133, 244), None),
+]
 
 
 def photo_icon(d, cx, cy, s, col=NAVY):
@@ -75,16 +92,26 @@ def photo_icon(d, cx, cy, s, col=NAVY):
     d.polygon([(x0 + w * 0.46, y1 - lw * 0.6), (x0 + w * 0.73, y0 + h * 0.15), (x1 - w * 0.06, y1 - lw * 0.6)], fill=col)
 
 
-def net_badge(d, x, y, w, h, nom, col, t):
+def net_badge(d, x, y, w, h, nom, col, t, icon=None):
     a = ease(t)
     if a <= 0:
         return
     lay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     ld = ImageDraw.Draw(lay)
-    ld.rounded_rectangle((0, 0, w, h), h / 2, fill=col)
-    ld.ellipse((14, h / 2 - 16, 46, h / 2 + 16), fill=WHITE)
-    check_icon(ld, 30, h / 2, 13, bg=(0, 0, 0, 0), fg=col)
-    ld.text((62, h / 2), nom, font=font("Bold", 34), fill=WHITE, anchor="lm")
+    if icon is not None:
+        # Carte blanche + logo officiel de la plateforme (asset fourni par
+        # l'utilisateur, récupéré sur la page de marque officielle — pas une
+        # recréation du logo).
+        ld.rounded_rectangle((0, 0, w, h), h / 2, fill=WHITE)
+        isz = h - 22
+        ic = icon.resize((isz, isz), Image.LANCZOS)
+        lay.alpha_composite(ic, (11, (h - isz) // 2))
+        ld.text((h + 8, h / 2), nom, font=font("Bold", 34), fill=INK, anchor="lm")
+    else:
+        ld.rounded_rectangle((0, 0, w, h), h / 2, fill=col)
+        ld.ellipse((14, h / 2 - 16, 46, h / 2 + 16), fill=WHITE)
+        check_icon(ld, 30, h / 2, 13, bg=(0, 0, 0, 0), fg=col)
+        ld.text((62, h / 2), nom, font=font("Bold", 34), fill=WHITE, anchor="lm")
     return lay, a
 
 
@@ -119,9 +146,9 @@ def c_badges(lt, dur):
     header(im)
     y = fade_text(im, (MX, 300), "Sur tous vos réseaux.\nEn même temps.", font("ExtraBold", 88), WHITE, MW, lt / 0.3, lh=1.12)
     yy = y + 90
-    for i, (nom, col) in enumerate(RESEAUX):
+    for i, (nom, col, icon) in enumerate(RESEAUX):
         t = (lt - 0.3 - i * 0.45) / 0.35
-        res = net_badge(ImageDraw.Draw(im), MX, yy, 560, 96, nom, col, t)
+        res = net_badge(ImageDraw.Draw(im), MX, yy, 560, 96, nom, col, t, icon=icon)
         if res:
             lay, a = res
             im.alpha_composite(lay, (MX, int(yy)))

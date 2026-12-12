@@ -25,10 +25,14 @@ MX = 80
 MW = 860
 
 
-def header(im, dark=True, label="SKYECO POSTS"):
-    brand_row(im, MX, 130, 68, color=WHITE if dark else NAVY)
-    pl = ImageDraw.Draw(im)
-    pill(pl, (MX, 230), label, font("Bold", 28), BLUE, WHITE)
+def header(im, dark=True):
+    # Marque autonome "Skyeco Posts" — produit vendu à tout artisan, indépendant
+    # de Mon Assistant Pro / RMS (pas de mention "Skyeco, l'Assistant Pro" ici).
+    size = 68
+    color = WHITE if dark else NAVY
+    im.alpha_composite(logo(size), (MX, 130))
+    d = ImageDraw.Draw(im)
+    d.text((MX + size + 20, 130 + size * 0.5), "Skyeco Posts", font=font("ExtraBold", int(size * 0.56)), fill=color, anchor="lm")
 
 
 def cta_scene(lt, dur):

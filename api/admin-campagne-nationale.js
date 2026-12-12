@@ -27,6 +27,7 @@ import {
   eurosVersMicros,
 } from './_lib/campagne-nationale.js';
 import { lancerAnalyseEtAgir, lireJournalRecent } from './_lib/coach-national-core.js';
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -34,8 +35,9 @@ export default async function handler(req, res) {
   }
 
   const { motDePasseInterne, action } = req.body || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne invalide.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   try {

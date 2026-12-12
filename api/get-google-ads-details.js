@@ -21,6 +21,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './_lib/admin-token.js';
 
 // Sécurité (06/09/2026) : voir api/bloquer-creneau.js — ce endpoint révélait
 // la performance détaillée des mots-clés/termes de recherche (données
@@ -40,7 +41,7 @@ async function verifierToken(token, draftIdAttendu) {
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
 
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }

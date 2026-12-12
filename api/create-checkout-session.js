@@ -147,6 +147,52 @@ async function estEligibleRemiseFideliteEstimateur(draftId) {
   }
 }
 
+// Sécurité (09/12/2026, audit) : le rang de vitrine du compte (1ère/2e vs
+// 3e/4e vs 5e/6e+, qui détermine le tarif applicable) était calculé UNIQUEMENT
+// côté page (choisir-forfait.html) puis transmis ici via "plan" — jamais
+// revérifié côté serveur. N'importe qui pouvait donc appeler cet endpoint
+// directement avec plan=3 quel que soit son nombre réel de vitrines et payer
+// durablement le tarif le moins cher (39,90€ HT/mois) au lieu de 59,90€ ou
+// 79,90€ HT/mois. On recalcule donc ici le rang réel à partir de Supabase
+// (même logique que choisir-forfait.html : vitrines du même compte, par
+// email, triées par date de création) et on l'utilise pour déterminer le
+// forfait facturé, en ignorant toute valeur "plan" envoyée par le client.
+async function calculerForfaitReel(draftId) {
+  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return 3;
+  const headers = {
+    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+    'Content-Type': 'application/json',
+  };
+  try {
+    const draftResp = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${encodeURIComponent(draftId)}&select=email`,
+      { headers }
+    );
+    if (!draftResp.ok) return 3;
+    const email = (await draftResp.json())?.[0]?.email;
+    // Pas d'email connu : comme côté client, on garde le tarif normal (rang 1)
+    // plutôt que de bloquer l'abonnement.
+    if (!email) return 3;
+
+    const vitrinesResp = await fetch(
+      `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?email=ilike.${encodeURIComponent(email)}&select=id,created_at&order=created_at.asc`,
+      { headers }
+    );
+    if (!vitrinesResp.ok) return 3;
+    const vitrines = await vitrinesResp.json();
+    const index = vitrines.findIndex((v) => v.id === draftId);
+    const rangVitrine = index >= 0 ? index + 1 : 1;
+
+    if (rangVitrine >= 5) return 6;
+    if (rangVitrine >= 3) return 5;
+    return 3;
+  } catch (e) {
+    console.error('Erreur calcul rang vitrine (create-checkout-session) :', e.message);
+    return 3;
+  }
+}
+
 // Date de fin de l'essai gratuit encore EN COURS pour ce brouillon (secondes
 // Unix, pour le trial_end Stripe), ou null si pas d'essai / essai terminé.
 // Stripe exige un trial_end au moins 48 h dans le futur : en dessous, on
@@ -173,7 +219,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Méthode non autorisée' });
   }
 
-  const { draftId, entreprise, plan } = req.body || {};
+  const { draftId, entreprise } = req.body || {};
   if (!draftId) {
     return res.status(400).json({ error: 'draftId manquant' });
   }
@@ -183,8 +229,11 @@ export default async function handler(req, res) {
   // choisir-forfait.html, pour la même raison : l'identité est désormais
   // vérifiée en amont par la page de connexion + la fiche SIRET/téléphone.
 
-  const planId = plan || 3;
-  const forfait = FORFAITS[plan] || FORFAITS[3]; // Forfait unique par défaut si non précisé
+  // Le "plan" envoyé par le client n'est plus utilisé pour déterminer le
+  // tarif (voir calculerForfaitReel ci-dessus) : il est recalculé ici à
+  // partir du nombre réel de vitrines du compte.
+  const planId = await calculerForfaitReel(draftId);
+  const forfait = FORFAITS[planId] || FORFAITS[3];
   const avecRemise = PLANS_AVEC_REMISE.includes(Number(planId));
 
   // Remise de fidélité Estimateur BTP : seulement sur le forfait standard,
@@ -242,7 +291,7 @@ export default async function handler(req, res) {
         },
       ],
       ...(couponAAppliquer ? { discounts: [{ coupon: couponAAppliquer }] } : {}),
-      metadata: { draft_id: draftId, plan: String(plan || 1), remise_fidelite_estimateur: String(avecRemiseFidelite) },
+      metadata: { draft_id: draftId, plan: String(planId), remise_fidelite_estimateur: String(avecRemiseFidelite) },
       subscription_data: {
         // 24/11/2026 : sur décision de Cyrille, plus de « 1er mois offert »
         // en plus des 30 jours d'essai gratuit (ça faisait 2 mois gratuits).
@@ -252,7 +301,7 @@ export default async function handler(req, res) {
         // s'abonne après (essai terminé), le premier mois est débité tout de
         // suite.
         ...(finEssai ? { trial_end: finEssai } : {}),
-        metadata: { draft_id: draftId, plan: String(plan || 1) },
+        metadata: { draft_id: draftId, plan: String(planId) },
       },
       success_url: `${origin}/apercu.html?id=${draftId}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/choisir-forfait.html?id=${draftId}&paiement=annule`,

@@ -5,6 +5,7 @@
 // Instagram / Messenger via la Graph API.
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './admin-token.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 
@@ -41,7 +42,7 @@ export async function sbPatch(table, filtre, champs) {
 }
 
 // Même schéma de jeton que le dashboard (base64url "sujet.role.exp.sig").
-export function verifierToken(token, draftIdAttendu) {
+export async function verifierToken(token, draftIdAttendu) {
   try {
     const [sujet, role, expStr, sig] = Buffer.from(String(token || ''), 'base64url').toString('utf8').split('.');
     const exp = parseInt(expStr, 10);
@@ -49,7 +50,8 @@ export function verifierToken(token, draftIdAttendu) {
     const attendu = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(`${sujet}.${role}.${expStr}`).digest('hex');
     const a = Buffer.from(sig, 'hex'), b = Buffer.from(attendu, 'hex');
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-    return role === 'admin' ? sujet === draftIdAttendu : role === 'artisan';
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
+    return role === 'artisan';
   } catch (_) {
     return false;
   }

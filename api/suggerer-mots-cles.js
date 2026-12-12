@@ -8,8 +8,54 @@
 // la campagne : l'artisan coche ceux qu'il veut garder plutôt que de subir
 // une liste figée.
 //
+// Sécurité (09/12/2026, audit) : ce endpoint appelait l'API Anthropic
+// (payante) sans aucune limite — contrairement à chat-skyeco.js qui a un
+// rate-limit par IP, un appel en boucle pouvait faire grimper la facture
+// sans contrôle. Il allait aussi chercher n'importe quelle URL fournie par
+// l'appelant (siteUrl) pour en extraire le texte, sans filtrer les adresses
+// privées/locales (ex: http://169.254.169.254/, http://localhost:...) —
+// un vecteur SSRF potentiel côté serveur. Ajout d'un rate-limit par IP
+// (même fenêtre que chat-skyeco.js) et d'un filtrage des adresses non
+// publiques avant d'aller chercher le site.
+//
 // Variable d'environnement requise :
 //   ANTHROPIC_API_KEY (déjà utilisée par chat-skyeco.js)
+
+import { ipDepuisRequete, verifierLimite } from './_lib/rate-limit.js';
+import dns from 'dns/promises';
+import net from 'net';
+
+// Blocs d'adresses IPv4 privées/réservées/locales — une requête vers l'une
+// d'elles depuis notre serveur pourrait atteindre un service interne
+// (métadonnées cloud, réseau local Vercel, etc.) plutôt qu'un vrai site web.
+function estIpPrivee(ip) {
+  if (net.isIP(ip) === 0) return true; // IP invalide = on refuse par prudence
+  const parties = ip.split('.').map(Number);
+  if (parties.length === 4) {
+    const [a, b] = parties;
+    if (a === 10) return true;
+    if (a === 127) return true;
+    if (a === 169 && b === 254) return true; // lien-local, dont métadonnées cloud
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 0) return true;
+  } else {
+    // IPv6 : loopback, lien-local, et ULA (fc00::/7).
+    const norm = ip.toLowerCase();
+    if (norm === '::1') return true;
+    if (norm.startsWith('fe80:')) return true;
+    if (norm.startsWith('fc') || norm.startsWith('fd')) return true;
+  }
+  return false;
+}
+
+async function verifierHoteAutorise(hostname) {
+  const adresses = await dns.lookup(hostname, { all: true });
+  if (!adresses.length) throw new Error('Adresse introuvable.');
+  if (adresses.some(a => estIpPrivee(a.address))) {
+    throw new Error('Cette adresse pointe vers un réseau interne, non autorisée.');
+  }
+}
 
 const SYSTEM_PROMPT = `Tu es un expert en Google Ads pour des artisans du BTP et du paysagisme en France (paysagistes, poseurs de piscine, élagueurs, entretien d'espaces verts, terrassement, résine/revêtements de sol, etc.).
 
@@ -33,6 +79,9 @@ Règles :
 async function extraireTexteSite(urlBrute) {
   let url = urlBrute.trim();
   if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+
+  const hostname = new URL(url).hostname;
+  await verifierHoteAutorise(hostname);
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 8000);
@@ -81,6 +130,12 @@ export default async function handler(req, res) {
 
   if (!descriptionTrim && !siteUrlTrim) {
     return res.status(400).json({ success: false, error: 'Merci de décrire votre activité ou d\'indiquer l\'adresse de votre site.' });
+  }
+
+  const ip = ipDepuisRequete(req);
+  const autorise = await verifierLimite(`suggerer-mots-cles:ip:${ip}`, 20, 10 * 60);
+  if (!autorise) {
+    return res.status(429).json({ success: false, error: 'Trop de demandes. Merci de patienter quelques minutes.' });
   }
 
   let contenuSite = null;

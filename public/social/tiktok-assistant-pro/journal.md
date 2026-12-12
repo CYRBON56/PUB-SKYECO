@@ -1,0 +1,26 @@
+# Journal des vidéos TikTok — Skyeco, l'Assistant Pro
+
+Une vidéo différente par jour (motion design, sans voix off). Ne pas réutiliser une accroche déjà listée ; alterner les angles.
+
+| Date | Angle | Accroche (écran 1) | Question de fin | Fichier | Publication |
+|---|---|---|---|---|---|
+| 2026-12-03 | appel raté sur chantier | « Vous êtes sur le toit. Le téléphone sonne. » | « Vous ratez combien d'appels par semaine ? » | 2026-12-03_tiktok_appel-rate-chantier.mp4 | 03/12 19:12 (Paris) |
+| 2026-12-04 | démarcheurs bloqués | « Bonjour, c'est pour vos panneaux solaires… » (11 h 04, sur l'échafaudage) | « Combien de démarcheurs vous appellent par semaine ? » | 2026-12-04_tiktok_demarcheurs-bloques.mp4 | 05/12 19:12 (Paris) — 04/12 déjà pris par un autre TikTok |
+| 2026-12-05 | devis dicté à la voix | « 21 h 30. Le devis promis ce matin… toujours pas fait. » | « Combien de soirées par mois sur vos devis ? » | 2026-12-05_tiktok_devis-dicte-voix.mp4 | 06/12 19:12 (Paris) — 05/12 déjà pris |
+| 2026-12-06 | tri clients / proches / fournisseurs | « Un client. Votre mère. Un démarcheur. » | « Qui vous appelle le plus pendant que vous travaillez ? » | 2026-12-06_tiktok_tri-appels.mp4 | 07/12 19:12 (Paris) — 06/12 déjà pris par la vidéo du 05/12 |
+| 2026-12-07 | elle ne vous remplacera pas sur le terrain (humour) | « Elle ne posera JAMAIS votre carrelage. » | « Quelle corvée lui donneriez-vous en premier ? » | 2026-12-07_tiktok_humour-terrain.mp4 | 08/12 19:12 (Paris) — 07/12 déjà pris par la vidéo du 06/12 |
+| 2026-12-08 | compte rendu SMS + créneau de rappel | « Appel manqué. Numéro inconnu. C'était qui ? » | « Vous rappelez vos clients quand ? Le midi ou le soir ? » | 2026-12-08_tiktok_compte-rendu-sms.mp4 | 09/12 19:12 (Paris) — 08/12 déjà pris par la vidéo du 07/12 |
+| 2026-12-09 | appelez-la à minuit, elle répond (24 h/24) | « Il est minuit. Le téléphone sonne. » | « Votre appel client le plus tardif ? » | 2026-12-09_tiktok_appel-minuit.mp4 | 10/12 19:12 (Paris) — 09/12 déjà pris par la vidéo du 08/12 |
+| 2026-12-10 | idées reçues sur l'IA | « Une IA au téléphone ? Mes clients vont raccrocher. » | « Et vous, vous raccrocheriez ? » | 2026-12-10_tiktok_idees-recues-ia.mp4 | 11/12 19:12 (Paris) — 10/12 déjà pris |
+| 2026-12-11 | avant / après une journée d'artisan | « 7 h 15. Déjà 3 appels manqués. » | « Et vous, votre journée finit à quelle heure ? » | 2026-12-11_tiktok_avant-apres-journee.mp4 | 12/12 19:12 (Paris) — 11/12 déjà pris par la vidéo du 10/12 |
+| 2026-12-12 | mails résumés chaque matin | « Dimanche soir. 47 mails non lus. » | « Combien de mails non lus, là, tout de suite ? » | 2026-12-12_tiktok_mails-resumes.mp4 | 13/12 19:12 (Paris) — 12/12 déjà pris par la vidéo du 11/12 |
+
+## Bilan des performances (mis à jour le lundi)
+### Lundi 07/12 (vues relevées via Metricool)
+- Pub de l'appli, 01/12 : 1 512 vues (republication : 665).
+- Démarcheurs bloqués (publiée 05/12) : 673 vues, 2 j'aime.
+- Appel raté sur chantier (03/12) : 558 vues, 2 j'aime.
+- Devis dicté (06/12, environ 1 jour de recul) : 318 vues.
+- Aucun commentaire sur ces vidéos. Autres : secrétaire virtuelle 415, Contact Chantier 603.
+
+Cette semaine : privilégier les accroches « situation vécue » autour du téléphone (réplique entendue, appel sur chantier). Peu de données : tendance à confirmer.

@@ -88,6 +88,8 @@ async function envoyerUnEmail(to, subject, html, lienDesabonnement) {
   return resp.json();
 }
 
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 function echapperHtml(v) {
   return String(v || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
@@ -99,8 +101,9 @@ export default async function handler(req, res) {
 
   const { motDePasseInterne, batchSize, metier, familleMetier, subject, html, videoUrl } = req.body || {};
 
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
   const taille = Math.min(parseInt(batchSize, 10) || 50, BATCH_SIZE_MAX);
   if (!subject || !html || !html.includes('{{lien_cta}}')) {

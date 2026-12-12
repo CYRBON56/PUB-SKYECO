@@ -456,6 +456,11 @@
   window.envoyerLien = async function(btn) {
     const draftId = btn.dataset.id;
     const feedbackEl = document.getElementById('feedback-' + draftId);
+    let motDePasseInterne = sessionStorage.getItem('skyeco_admin_internal_pw');
+    if (!motDePasseInterne) {
+      motDePasseInterne = prompt('Mot de passe interne (admin) :');
+      if (!motDePasseInterne) return;
+    }
     btn.disabled = true;
     const originalText = btn.textContent;
     btn.textContent = 'Envoi…';
@@ -463,13 +468,15 @@
       const res = await fetch('/api/envoyer-lien-elements', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draftId })
+        body: JSON.stringify({ draftId, motDePasseInterne })
       });
       const data = await res.json();
       if (data.success) {
+        sessionStorage.setItem('skyeco_admin_internal_pw', motDePasseInterne);
         feedbackEl.textContent = '✓ SMS envoyé';
         feedbackEl.className = 'feedback ok';
       } else {
+        if (data.error === 'Mot de passe interne invalide.') sessionStorage.removeItem('skyeco_admin_internal_pw');
         feedbackEl.textContent = data.error || 'Échec de l\'envoi';
         feedbackEl.className = 'feedback err';
       }
@@ -820,6 +827,11 @@
   window.appelerMaintenant = async function(btn) {
     const draftId = btn.dataset.id;
     if (!confirm("Démarrer un appel vidéo avec cet artisan maintenant ?")) return;
+    let motDePasseInterne = sessionStorage.getItem('skyeco_admin_internal_pw');
+    if (!motDePasseInterne) {
+      motDePasseInterne = prompt('Mot de passe interne (admin) :');
+      if (!motDePasseInterne) return;
+    }
     btn.disabled = true;
     const originalText = btn.textContent;
     btn.textContent = 'Appel en cours…';
@@ -827,12 +839,14 @@
       const res = await fetch('/api/appeler-artisan-maintenant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ draftId })
+        body: JSON.stringify({ draftId, motDePasseInterne })
       });
       const data = await res.json();
       if (data.success) {
+        sessionStorage.setItem('skyeco_admin_internal_pw', motDePasseInterne);
         window.open(data.roomUrl, '_blank');
       } else {
+        if (data.error === 'Mot de passe interne invalide.') sessionStorage.removeItem('skyeco_admin_internal_pw');
         alert(data.error || "Impossible de démarrer l'appel pour le moment.");
       }
     } catch (e) {

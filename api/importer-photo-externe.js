@@ -9,8 +9,17 @@
 // c'est le front (construire-ma-vitrine.html) qui l'ajoute au tableau "photos" et
 // l'enregistre, exactement comme un upload manuel classique.
 //
+// Sécurité (09/12/2026, audit) : ce endpoint allait chercher imageUrl sans
+// filtrer les adresses privées/locales, PUIS réhébergeait le résultat sur
+// un bucket Supabase Storage PUBLIC — un vecteur SSRF particulièrement
+// exploitable (sondage du réseau interne ET exfiltration du contenu d'une
+// page interne, tant qu'elle répond avec un Content-Type image/*, vers une
+// URL publique). Ajout du même filtrage que api/suggerer-mots-cles.js.
+//
 // Variables d'environnement requises :
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+
+import { urlEstAutorisee } from './_lib/ssrf-guard.js';
 
 const BUCKET = 'skyeco-pro-media';
 const TAILLE_MAX = 8 * 1024 * 1024; // 8 Mo
@@ -23,6 +32,9 @@ export default async function handler(req, res) {
   const { draftId, imageUrl } = req.body || {};
   if (!draftId || !imageUrl) {
     return res.status(400).json({ success: false, error: 'draftId ou imageUrl manquant' });
+  }
+  if (!(await urlEstAutorisee(imageUrl))) {
+    return res.status(200).json({ success: false, error: "Cette adresse ne peut pas être récupérée." });
   }
 
   try {

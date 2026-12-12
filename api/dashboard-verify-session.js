@@ -16,6 +16,7 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (vérification email -> draftId des jetons artisan)
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './_lib/admin-token.js';
 
 function decoderEtVerifierSignature(token) {
   try {
@@ -52,9 +53,11 @@ export default async function handler(req, res) {
     return res.status(401).json({ valid: false });
   }
 
-  // Jeton admin : le "sujet" est directement le draftId autorisé.
+  // Jeton admin : le "sujet" doit correspondre à CE draftId ET au secret de
+  // session réellement stocké pour ce brouillon (voir api/_lib/admin-token.js
+  // — un jeton dont le sujet n'est que le draftId, sans secret, est refusé).
   if (resultat.role === 'admin') {
-    if (resultat.sujet !== draftId) {
+    if (!(await sujetAdminValide(resultat.sujet, draftId))) {
       return res.status(401).json({ valid: false });
     }
     return res.status(200).json({ valid: true, role: 'admin' });

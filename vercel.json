@@ -23,6 +23,14 @@
     {
       "path": "/api/cron-map-mails",
       "schedule": "40 5 * * *"
+    },
+    {
+      "path": "/api/cron-map-relances",
+      "schedule": "17 8 * * 1-5"
+    },
+    {
+      "path": "/api/map-commerce",
+      "schedule": "0 16 * * *"
     }
   ],
   "rewrites": [
@@ -164,6 +172,48 @@
   },
   "redirects": [
     {
+      "source": "/assistant-pro/",
+      "has": [{ "type": "host", "value": "www.skyeco.fr" }],
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/mon-assistant-pro/",
+      "has": [{ "type": "host", "value": "www.skyeco.fr" }],
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/video",
+      "destination": "/video/",
+      "permanent": false
+    },
+    {
+      "source": "/decouvrir",
+      "destination": "/comment-ca-marche/",
+      "permanent": false
+    },
+    {
+      "source": "/comment-ca-marche",
+      "destination": "/comment-ca-marche/",
+      "permanent": true
+    },
+    {
+      "source": "/mon-assistant-pro",
+      "destination": "/assistant-pro/",
+      "permanent": true
+    },
+    {
+      "source": "/mon-assistant-pro/",
+      "destination": "/assistant-pro/",
+      "permanent": true
+    },
+    {
+      "source": "/assistant-pro",
+      "destination": "/assistant-pro/",
+      "permanent": true
+    },
+    {
       "source": "/meteo-chantier.html",
       "destination": "/",
       "permanent": true
@@ -224,6 +274,16 @@
     {
       "source": "/maisonauchaud",
       "destination": "/maison-au-chaud.html",
+      "permanent": false
+    },
+    {
+      "source": "/assistant-pro-commerce",
+      "destination": "/assistant-pro-commerce/",
+      "permanent": true
+    },
+    {
+      "source": "/commerce",
+      "destination": "/assistant-pro-commerce/",
       "permanent": false
     }
   ],

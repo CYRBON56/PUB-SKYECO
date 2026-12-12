@@ -7,6 +7,7 @@
 //  POST { action:'deconnecter', cle }
 // Le code n'est jamais renvoyé au navigateur. La lecture se fait par /api/cron-map-mails.
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { urlEstAutorisee } from './_lib/ssrf-guard.js';
 import { FOURNISSEURS, chiffrer, tester, sb } from './_lib/map-mail.js';
 
 export default async function handler(req, res) {
@@ -14,6 +15,7 @@ export default async function handler(req, res) {
   const b = req.body || {};
   const cle = String(b.cle || '');
   if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+  if (!(await verifierLimite('map-mail-ip:' + ipDepuisRequete(req), 30, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
   try {
     const compte = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle`))[0];
     if (!compte) return res.status(404).json({ erreur: 'Compte introuvable.' });
@@ -42,6 +44,7 @@ export default async function handler(req, res) {
       const f = FOURNISSEURS[b.fournisseur];
       const hote = f ? f.hote : String(b.hote || '').trim().toLowerCase();
       if (!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(hote)) return res.status(400).json({ erreur: 'Indiquez le serveur IMAP de votre messagerie (ex. imap.monfournisseur.fr).' });
+      if (!(await urlEstAutorisee(`https://${hote}`))) return res.status(400).json({ erreur: 'Ce serveur IMAP ne peut pas être utilisé.' });
       const t = await tester({ hote, utilisateur: email, mdp: code });
       if (!t.ok) return res.status(400).json({ erreur: t.erreur });
       await sb('map_mail?on_conflict=compte_cle', { method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: JSON.stringify({ compte_cle: cle, email, hote, port: 993, utilisateur: email, mdp_chiffre: chiffrer(code), actif: true, derniere_erreur: null, maj: new Date().toISOString() }) });

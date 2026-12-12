@@ -356,9 +356,45 @@
   // de test que voulu, sans payer réellement.
   const TEST_MODE = params.get('test') === '1';
 
+  // 09/12/2026 (audit sécurité) : api/definir-mode-vitrine.js exige
+  // désormais un jeton de session. Cette page n'a jamais eu de notion de
+  // session (purement anonyme, clé Supabase publique) — mais au moment où
+  // un artisan arrive ici, son navigateur a presque toujours déjà reçu ce
+  // jeton via api/demarrer-essai-gratuit.js (stocké en session ET en local
+  // storage, voir mon-dashboard-demo.html), ou via mon-dashboard.html qui
+  // redirige ici dans la même session. On le relit simplement, sans
+  // redemander quoi que ce soit à l'artisan.
+  let tokenSession = sessionStorage.getItem('skyeco_dashboard_token_' + draftId)
+    || localStorage.getItem('skyeco_dashboard_token_' + draftId)
+    || params.get('admin_token')
+    || '';
+
+  // Cas d'un tout nouveau navigateur (ex: lien de relance SMS avant
+  // expiration de l'essai, qui ne contient qu'un id — voir
+  // api/verifier-essais-a-programmer.js) : on n'a encore aucun jeton. On en
+  // obtient un (courte durée, voir api/demarrer-essai-gratuit.js) sans rien
+  // redemander à l'artisan, pour que le choix de mode de vitrine plus bas
+  // fonctionne dès l'arrivée sur cette page.
+  async function garantirTokenSession() {
+    if (tokenSession || !draftId) return;
+    try {
+      const resp = await fetch('/api/demarrer-essai-gratuit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draftId }),
+      });
+      const data = await resp.json();
+      if (data.token) {
+        tokenSession = data.token;
+        sessionStorage.setItem('skyeco_dashboard_token_' + draftId, tokenSession);
+      }
+    } catch (e) { /* le choix de mode de vitrine échouera proprement si besoin */ }
+  }
+
   if (!draftId) {
     document.body.innerHTML = '<div class="loading">Lien invalide — identifiant du site manquant.</div>';
   } else {
+    garantirTokenSession();
     verifierEtCharger();
   }
 
@@ -478,7 +514,7 @@
           await fetch('/api/definir-mode-vitrine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftId, mode: 'ia' }),
+            body: JSON.stringify({ draftId, mode: 'ia', token: tokenSession }),
           });
         } catch (e) { /* pas bloquant — ia est déjà la valeur par défaut en base */ }
       } else {
@@ -504,7 +540,7 @@
         const res = await fetch('/api/definir-mode-vitrine', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url }),
+          body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url, token: tokenSession }),
         });
         const data = await res.json();
         if (data.success) {
@@ -535,7 +571,7 @@
         const res = await fetch('/api/definir-mode-vitrine', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ draftId, mode: 'sur_mesure', note }),
+          body: JSON.stringify({ draftId, mode: 'sur_mesure', note, token: tokenSession }),
         });
         const data = await res.json();
         if (data.success) {

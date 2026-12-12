@@ -2,6 +2,11 @@
 //
 // Agrège les données de visites_tunnel pour la page statistiques-visites.html.
 // Requête : GET ?motDePasseInterne=...&jours=30 (par défaut 30)
+//
+// Sécurité (09/12/2026, audit) : comparaison en temps constant + limite de
+// tentatives par IP (voir _lib/internal-auth.js).
+
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -9,8 +14,9 @@ export default async function handler(req, res) {
   }
 
   const { motDePasseInterne, jours } = req.query || {};
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const fenetreJours = Math.min(parseInt(jours, 10) || 30, 90);

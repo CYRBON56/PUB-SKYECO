@@ -11,7 +11,7 @@ import { repondreTikTok } from './tiktok-comments.js';
 export default async function handler(req, res) {
   const src = req.method === 'GET' ? (req.query || {}) : (req.body || {});
   const draftId = src.id;
-  if (!draftId || !verifierToken(src.token, draftId)) return res.status(401).json({ erreur: 'Session expirée, reconnectez-vous à votre espace.' });
+  if (!draftId || !(await verifierToken(src.token, draftId))) return res.status(401).json({ erreur: 'Session expirée, reconnectez-vous à votre espace.' });
   const d = encodeURIComponent(draftId);
 
   if (req.method === 'GET') {

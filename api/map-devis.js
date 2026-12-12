@@ -10,6 +10,7 @@
 //         SMS à l'artisan, mail de confirmation au client.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { verifierLimite, ipDepuisRequete } from './_lib/rate-limit.js';
+import { smsCourt } from './_lib/sms-court.js';
 
 const SB = process.env.SUPABASE_URL + '/rest/v1/';
 const K = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -106,39 +107,69 @@ export async function fabriquerPdf(d) {
   ecrire([d.client_telephone, d.client_email].filter(Boolean).join(' · '), bx + 10, 8.5, font, gris, 210);
   y = Math.min(basGauche, yc - 78) - 14;
 
-  // Tableau des lignes
-  const cols = [M, M + 290, M + 370, M + 440];
+  // Objet du devis
+  if (f.objet) { nouvellePageSi(20); ecrire('Objet : ' + propre(f.objet, 200), M, 10, bold); y -= 6; }
+
+  // Tableau des lignes — 08/12/2026 : deux présentations au choix de l'artisan
+  //  « detaillee » : Désignation | Qté | Prix unitaire | Total HT | Total TTC (TTC seulement si TVA)
+  //  « simple »    : Désignation (quantité × prix rappelés en petit) | Prix — idéal pour les auto-entrepreneurs
+  const simple = (f.presentation || (f.franchise ? 'simple' : 'detaillee')) === 'simple';
+  const tauxL = f.franchise ? 0 : Number(d.tva || 0);
+  const titres = simple
+    ? [['Désignation', M + 6], ['Prix', W - M - 70]]
+    : f.franchise
+      ? [['Désignation', M + 6], ['Quantité', M + 290], ['Prix unitaire', M + 360], ['Total', M + 440]]
+      : [['Désignation', M + 6], ['Qté', M + 245], ['P.U. HT', M + 300], ['Total HT', M + 370], ['Total TTC', M + 440]];
+  const largDes = simple ? W - 2 * M - 100 : (f.franchise ? 278 : 232);
   const enTete = () => {
     nouvellePageSi(22);
     page.drawRectangle({ x: M, y: y - 18, width: W - 2 * M, height: 18, color: navy });
-    [['Désignation', cols[0] + 6], ['Quantité', cols[1]], ['P.U. HT', cols[2]], ['Total HT', cols[3]]].forEach(([t, x]) => page.drawText(winAnsi(t), { x, y: y - 12.5, size: 8.5, font: bold, color: rgb(1, 1, 1) }));
+    titres.forEach(([t, x]) => page.drawText(winAnsi(t), { x, y: y - 12.5, size: 8.5, font: bold, color: rgb(1, 1, 1) }));
     y -= 24;
   };
   enTete();
+  const txt = (t, x, yy, fo = font, sz = 9, c = navy) => page.drawText(winAnsi(t), { x, y: yy, size: sz, font: fo, color: c });
   for (const l of d.lignes) {
-    const des = couper(propre(l[0], 500), 9, 280);
-    nouvellePageSi(des.length * 12 + 6);
+    const des = couper(propre(l[0], 500), 9, largDes);
+    const forfait = l[1] === 'forfait';
+    const detail = simple ? (forfait ? 'forfait' : `${propre(l[1], 30)} × ${eur(l[2])}`) : '';
+    nouvellePageSi(des.length * 12 + (detail ? 12 : 0) + 6);
     const y0 = y;
-    des.forEach((t, i) => page.drawText(t, { x: cols[0] + 6, y: y0 - 9 - i * 12, size: 9, font, color: navy }));
-    const qte = propre(l[1], 30), pu = l[1] === 'forfait' ? '' : eur(l[2]);
-    page.drawText(winAnsi(qte), { x: cols[1], y: y0 - 9, size: 9, font, color: navy });
-    page.drawText(winAnsi(pu), { x: cols[2], y: y0 - 9, size: 9, font, color: navy });
-    page.drawText(winAnsi(eur(l[3])), { x: cols[3], y: y0 - 9, size: 9, font, color: navy });
-    y = y0 - des.length * 12 - 6;
+    des.forEach((t, i) => page.drawText(t, { x: M + 6, y: y0 - 9 - i * 12, size: 9, font, color: navy }));
+    if (simple) {
+      if (detail) txt(detail, M + 6, y0 - 9 - des.length * 12, font, 7.5, gris);
+      txt(eur(l[3]), W - M - 70, y0 - 9);
+      y = y0 - des.length * 12 - (detail ? 12 : 0) - 6;
+    } else {
+      const xs = titres.map((t) => t[1]);
+      txt(propre(l[1], 30), xs[1], y0 - 9);
+      txt(forfait ? '' : eur(l[2]), xs[2], y0 - 9);
+      txt(eur(l[3]), xs[3], y0 - 9);
+      if (!f.franchise) txt(eur((Number(l[3]) || 0) * (1 + tauxL / 100)), xs[4], y0 - 9);
+      y = y0 - des.length * 12 - 6;
+    }
     page.drawLine({ start: { x: M, y: y + 2 }, end: { x: W - M, y: y + 2 }, thickness: 0.5, color: rgb(0.9, 0.91, 0.94) });
   }
+  const cols = simple ? [M, M, W - M - 190, W - M - 70] : [M, M + 290, M + 370, M + 440];
   // Totaux
   const T = totaux(d.lignes, d.tva, f.franchise);
   y -= 6; nouvellePageSi(60);
   const tot = (lab, val, fo = font) => { page.drawText(winAnsi(lab), { x: cols[2] - 30, y: y - 10, size: 10, font: fo, color: navy }); page.drawText(winAnsi(val), { x: cols[3], y: y - 10, size: 10, font: fo, color: navy }); y -= 15; };
-  tot('Total HT', eur(T.ht), bold);
-  if (!f.franchise) tot(`TVA ${T.taux} %`, eur(T.tva));
-  tot('Total TTC', eur(T.ttc), bold);
+  // 08/12/2026 : TVA la plus claire possible — auto-entrepreneur en franchise : un seul total, sans HT/TTC.
+  if (f.franchise) {
+    tot('Total à payer', eur(T.ttc), bold);
+    page.drawText(winAnsi('TVA non applicable, art. 293 B du CGI'), { x: cols[2] - 30, y: y - 9, size: 8.5, font, color: gris }); y -= 14;
+  } else {
+    tot('Total HT', eur(T.ht), bold);
+    tot(`TVA ${String(T.taux).replace('.', ',')} %`, eur(T.tva));
+    tot('Total TTC', eur(T.ttc), bold);
+  }
   y -= 10;
 
   // Conditions et mentions
   const sec = (titre, texte) => { if (!texte) return; nouvellePageSi(30); ecrire(titre, M, 9, bold); ecrire(texte, M, 8.5, font, gris); y -= 5; };
-  sec('Conditions de paiement', [f.acompte && Number(f.acompte) > 0 && `Acompte de ${f.acompte} % à la signature, soit ${eur(T.ttc * Number(f.acompte) / 100)} TTC.`, f.paiement || 'Solde à réception de facture.', "En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal ; pour les clients professionnels, indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce)."].filter(Boolean).join(' '));
+  sec('Conditions de paiement', [f.acompte && Number(f.acompte) > 0 && `Acompte de ${f.acompte} % à la signature, soit ${eur(T.ttc * Number(f.acompte) / 100)}${f.franchise ? '' : ' TTC'}.`, f.paiement || 'Solde à réception de facture.', "En cas de retard de paiement : pénalités au taux de trois fois le taux d'intérêt légal ; pour les clients professionnels, indemnité forfaitaire de 40 € pour frais de recouvrement (art. L441-10 du Code de commerce)."].filter(Boolean).join(' '));
+  if (!f.franchise && (T.taux === 10 || T.taux === 5.5)) sec('TVA à taux réduit', `Taux de ${String(T.taux).replace('.', ',')} % applicable aux travaux dans un logement achevé depuis plus de 2 ans, sous réserve de l'attestation simplifiée remplie et signée par le client (art. 278-0 bis A et 279-0 bis du CGI).`);
   if (f.debut_travaux) sec('Délai d\'exécution', f.debut_travaux);
   sec('Assurance décennale', `${f.assureur}, contrat n° ${f.contrat}. Couverture géographique : ${f.zone}.`);
   sec('Médiation de la consommation', `En cas de litige, le client particulier peut recourir gratuitement au médiateur de la consommation : ${f.mediateur_nom} (${f.mediateur_site}).`);
@@ -178,7 +209,7 @@ async function sms(to, body) {
   if (!sid || !tok || !to) return false;
   const r = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
     method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from(`${sid}:${tok}`).toString('base64'), 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ To: to, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: body }),
+    body: new URLSearchParams({ To: to, From: process.env.TWILIO_FROM_NUMBER || '+15715873896', Body: smsCourt(body, 2) }),
   }).catch(() => null);
   return !!(r && r.ok);
 }
@@ -215,7 +246,7 @@ export default async function handler(req, res) {
       if (!maj) return res.status(200).json({ ok: true, deja: true });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(d.compte_cle)}&select=etat`))[0];
       const telArtisan = toE164(c?.etat?.co?.tel);
-      await sms(telArtisan, `Skyeco l’assistant pro : ✍️ ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
+      await sms(telArtisan, `Skyeco : ${nom} a signé le devis ${d.numero} (${eur(d.total_ttc)} TTC).`);
       if (d.client_email) {
         const pdf = await fabriquerPdf(maj);
         await mail({ to: d.client_email, fromNom: d.emetteur?.raison, replyTo: d.emetteur?.email, sujet: `Devis ${d.numero} signé`, html: `<p>Bonjour,</p><p>Merci, votre signature du devis <b>${echap(d.numero)}</b> (${eur(d.total_ttc)} TTC) est bien enregistrée. Vous trouverez le devis signé en pièce jointe.</p><p>${echap(d.emetteur?.raison)}</p>`, pj: { filename: `Devis-${d.numero}-signe.pdf`, content: pdf.toString('base64') } });
@@ -227,6 +258,7 @@ export default async function handler(req, res) {
     if (b.action === 'envoyer') {
       const cle = String(b.cle || '');
       if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-ip:' + ipDepuisRequete(req), 20, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
       if (!(await verifierLimite('map-devis:' + cle, 40, 86400))) return res.status(429).json({ erreur: "Limite de devis atteinte pour aujourd'hui." });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=cle,nom,etat`))[0];
       if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
@@ -247,7 +279,7 @@ export default async function handler(req, res) {
       let d = null;
       for (let i = 0; i < 3 && !d; i++, n++) {
         try {
-          d = (await sb('map_devis', { method: 'POST', body: JSON.stringify({ compte_cle: cle, numero: `D-${an}-${String(n).padStart(3, '0')}`, client_nom: propre(dv.client, 160) || 'Client', client_email: email || null, client_telephone: tel, client_adresse: propre([dv.adresse, dv.ville].filter(Boolean).join(', '), 300) || null, lignes, tva: T.taux, total_ht: T.ht, total_tva: T.tva, total_ttc: T.ttc, emetteur: f }) }))[0];
+          d = (await sb('map_devis', { method: 'POST', body: JSON.stringify({ compte_cle: cle, numero: `D-${an}-${String(n).padStart(3, '0')}`, client_nom: propre(dv.client, 160) || 'Client', client_email: email || null, client_telephone: tel, client_adresse: propre([dv.adresse, dv.ville].filter(Boolean).join(', '), 300) || null, lignes, tva: T.taux, total_ht: T.ht, total_tva: T.tva, total_ttc: T.ttc, emetteur: { ...f, objet: propre(dv.objet, 200) || null } }) }))[0];
         } catch (e) { if (!/23505|duplicate/.test(e.message)) throw e; }
       }
       if (!d) return res.status(409).json({ erreur: 'Réessayez dans un instant.' });
@@ -265,13 +297,32 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, numero: d.numero, lien, pdf: `${SITE}/api/map-devis?pdf=1&t=${d.token}` });
     }
 
-    // ----- aperçu PDF pour l'artisan (vérifier ses mentions avant le 1er envoi) -----
-    if (b.action === 'apercu') {
+    // ----- PDF d'un devis en brouillon (avant envoi), avec logo et mentions du compte -----
+    if (b.action === 'brouillon') {
       const cle = String(b.cle || '');
+      if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-brouillon:' + ipDepuisRequete(req), 40, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
       const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=etat`))[0];
       if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
       const f = c.etat?.factu || {};
-      const pdf = await fabriquerPdf({ numero: 'D-EXEMPLE', envoye_le: new Date(), client_nom: 'M. et Mme Exemple', client_adresse: '1 rue de l\'Exemple, 56000 Vannes', lignes: [['Exemple de prestation', '10 m²', 50, 500], ['Déplacement', 'forfait', 0, 60]], tva: 10, emetteur: f });
+      const dv = b.devis || {};
+      const lignes = (Array.isArray(dv.lignes) ? dv.lignes : []).slice(0, 60).map((l) => [propre(l[0], 200), propre(l[1], 40), Number(l[2]) || 0, Number(l[3]) || 0]);
+      if (!lignes.length) return res.status(400).json({ erreur: 'Le devis est vide.' });
+      const pdf = await fabriquerPdf({ numero: 'BROUILLON', envoye_le: new Date(), client_nom: propre(dv.client, 120) || 'Client', client_adresse: propre(dv.adresse || dv.ville, 200), lignes, tva: Number(dv.tva) || 0, emetteur: { ...Object.fromEntries(['raison', 'adresse', 'siret', 'tva_intra', 'assureur', 'contrat', 'zone', 'mediateur_nom', 'mediateur_site'].map((k) => [k, '[à compléter]'])), ...Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '' && v != null)), objet: propre(dv.objet, 200) || f.objet } });
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="Devis-brouillon-${propre(dv.client, 40).replace(/[^A-Za-z0-9-]+/g, '-') || 'client'}.pdf"`);
+      return res.status(200).send(pdf);
+    }
+
+    // ----- aperçu PDF pour l'artisan (vérifier ses mentions avant le 1er envoi) -----
+    if (b.action === 'apercu') {
+      const cle = String(b.cle || '');
+      if (!/^[A-Za-z0-9_-]{10,}$/.test(cle)) return res.status(400).json({ erreur: 'Compte introuvable.' });
+      if (!(await verifierLimite('map-devis-apercu:' + ipDepuisRequete(req), 20, 600))) return res.status(429).json({ erreur: 'Trop de tentatives, réessayez plus tard.' });
+      const c = (await sb(`map_comptes?cle=eq.${encodeURIComponent(cle)}&select=etat`))[0];
+      if (!c) return res.status(404).json({ erreur: 'Compte introuvable.' });
+      const f = c.etat?.factu || {};
+      const pdf = await fabriquerPdf({ numero: 'D-EXEMPLE', envoye_le: new Date(), client_nom: 'M. et Mme Exemple', client_adresse: '1 rue de l\'Exemple, 56000 Vannes', lignes: [['Exemple de prestation', '10 m²', 50, 500], ['Déplacement', 'forfait', 0, 60]], tva: 10, emetteur: { ...f, objet: 'Exemple de travaux' } });
       res.setHeader('Content-Type', 'application/pdf');
       return res.status(200).send(pdf);
     }

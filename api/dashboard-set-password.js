@@ -26,6 +26,19 @@
 //   DASHBOARD_SESSION_SECRET (chaîne aléatoire longue, à définir dans Vercel)
 //   TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER, ADMIN_PHONE
 //
+// Sécurité (09/12/2026, audit) : ce endpoint écrasait le mot de passe d'un
+// compte SANS jamais vérifier qu'il n'en avait pas déjà un — seul le
+// draftId était demandé, et le draftId n'est PAS un secret (il apparaît en
+// clair dans tous les liens publics envoyés à un artisan : aperçu de sa
+// vitrine, prise de RDV, devis, SMS...). N'importe qui connaissant l'un de
+// ces liens pouvait donc écraser le mot de passe du VRAI compte d'un
+// artisan et recevoir à la place un jeton de session valable 30 jours —
+// prise de contrôle permanente, verrouillant l'artisan hors de son propre
+// compte. On refuse désormais ici toute tentative sur un compte qui a déjà
+// un mot de passe : il doit repasser par le vrai flux "mot de passe
+// oublié" (dashboard-forgot-password.js / dashboard-reset-password.js),
+// qui exige lui la preuve de possession du téléphone/email du compte.
+//
 // 17/09/2026 (soir) : sur demande de Cyrille, un SMS lui est désormais
 // envoyé à chaque première création de mot de passe (peu importe le point
 // d'entrée — "Mettre en ligne", "Approvisionner", ou une première connexion
@@ -106,6 +119,17 @@ export default async function handler(req, res) {
       return res.status(404).json({ success: false, error: 'Site introuvable.' });
     }
 
+    // Un mot de passe existe déjà pour ce compte : on refuse l'écrasement
+    // (voir le commentaire de sécurité en tête de fichier) et on renvoie
+    // l'artisan vers le vrai flux de réinitialisation, qui lui exige la
+    // preuve de possession du téléphone/email du compte.
+    if (draft.dashboard_password_hash) {
+      return res.status(409).json({
+        success: false,
+        error: 'Un accès existe déjà pour ce compte. Utilisez « mot de passe oublié » pour le réinitialiser.',
+      });
+    }
+
     // Email à utiliser pour ce compte : celui déjà en base en priorité,
     // sinon celui fourni maintenant par l'artisan (cas d'un essai démarré
     // par téléphone seul, sans email connu jusqu'ici).
@@ -152,12 +176,11 @@ export default async function handler(req, res) {
       }
     }
 
-    // SMS à Cyrille — uniquement sur une VRAIE première création (pas une
-    // réinitialisation), pour ne pas le notifier à chaque reset de mot de
-    // passe qu'il ferait lui-même depuis mes-artisans.html. Best-effort :
-    // ne bloque jamais la réponse de succès envoyée à l'artisan.
-    const estPremiereCreation = !draft.dashboard_password_hash;
-    if (estPremiereCreation) {
+    // SMS à Cyrille — on arrive forcément ici sur une VRAIE première
+    // création (toute tentative sur un compte déjà pourvu d'un mot de passe
+    // a été rejetée plus haut). Best-effort : ne bloque jamais la réponse
+    // de succès envoyée à l'artisan.
+    {
       const nomAffiche = draft.entreprise || 'Un artisan';
       const coordonnees = [draft.telephone, emailFinal].filter(Boolean).join(' — ');
       const lienDashboard = `https://www.skyeco.fr/mon-dashboard.html?id=${draftId}`;

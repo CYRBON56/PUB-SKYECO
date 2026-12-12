@@ -20,12 +20,16 @@ const BASE = 'https://app.pennylane.com/api/external/v2';
 // Chaque fonction accepte un `token` en dernier paramètre, optionnel : on ne
 // garde JAMAIS le jeton dans une variable de module, pour qu'un jeton d'un
 // artisan ne puisse pas se retrouver utilisé pour un autre.
+// SÉCURITÉ (08/12/2026) : plus de repli automatique sur le jeton global
+// PENNYLANE_API_TOKEN — sinon un artisan sans Pennylane écrirait dans celui
+// de RMS. C'est l'appelant qui choisit explicitement le jeton du compte.
 function actif(token) {
-  return !!(token || process.env.PENNYLANE_API_TOKEN);
+  return !!token;
 }
 
 async function appel(path, token, options = {}) {
-  const jeton = token || process.env.PENNYLANE_API_TOKEN;
+  const jeton = token;
+  if (!jeton) throw new Error('Pennylane non connecté pour ce compte');
   const headers = {
     Authorization: `Bearer ${jeton}`,
     Accept: 'application/json',

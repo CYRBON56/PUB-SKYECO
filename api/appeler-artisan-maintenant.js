@@ -9,17 +9,23 @@
 // n'y a ici ni créneau à choisir ni validation : la ligne est créée
 // directement en statut "en_cours" et l'artisan est prévenu tout de suite.
 //
-// Même modèle de sécurité que les autres actions de mes-artisans.html
-// (envoyer-lien-elements.js, etc.) : pas de mot de passe requis ici, la page
-// elle-même n'étant accessible qu'à qui en connaît l'URL.
+// Sécurité (09/12/2026, audit) : ce fichier disait auparavant "pas de mot
+// de passe requis ici, la page elle-même n'étant accessible qu'à qui en
+// connaît l'URL" — mais mes-artisans.js (qui alimente cette page) est
+// maintenant protégé par INTERNAL_ACCESS_PASSWORD, et ce endpoint restait
+// la seule porte ouverte : n'importe qui connaissant le draftId (public)
+// d'un artisan pouvait déclencher un "appel immédiat" à sa place (SMS +
+// email + ligne Jitsi), sans aucune limite. Aligné sur le reste de
+// mes-artisans.html.
 //
 // Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 // RESEND_API_KEY, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
-// TWILIO_FROM_NUMBER
+// TWILIO_FROM_NUMBER, INTERNAL_ACCESS_PASSWORD
 
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
 import twilio from 'twilio';
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -64,7 +70,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'methode_non_autorisee' });
   }
 
-  const { draftId } = req.body || {};
+  const { draftId, motDePasseInterne } = req.body || {};
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) return res.status(verif.status).json({ error: verif.error });
+
   if (!draftId) {
     return res.status(400).json({ error: 'champs_manquants' });
   }

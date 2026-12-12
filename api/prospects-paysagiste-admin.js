@@ -46,6 +46,8 @@
 // Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 // INTERNAL_ACCESS_PASSWORD
 
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const COLONNES_LISTE = 'id,nom_entreprise,metier,famille_metier,ville,departement,telephone,email,email_envoye,email_ouvert,lien_clique,opt_out,bounced,dernier_ping';
 
 const FILTRES = {
@@ -120,8 +122,9 @@ export default async function handler(req, res) {
 
   const { motDePasseInterne, action } = req.body || {};
 
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const supaHeaders = {

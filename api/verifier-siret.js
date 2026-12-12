@@ -34,16 +34,24 @@ export default async function handler(req, res) {
     return res.status(405).json({ success: false, error: 'Méthode non autorisée' });
   }
   const { siret } = req.body || {};
-  const siretPropre = String(siret || '').replace(/\s/g, '');
-  if (!/^\d{14}$/.test(siretPropre)) {
-    return res.status(400).json({ success: false, error: 'SIRET invalide (14 chiffres attendus).' });
+  // 09/12/2026 : accepte aussi le SIREN (9 chiffres) et tout séparateur (espaces, points, tirets)
+  const siretPropre = String(siret || '').replace(/\D/g, '');
+  if (!/^(\d{9}|\d{14})$/.test(siretPropre)) {
+    return res.status(400).json({ success: false, error: 'SIREN (9 chiffres) ou SIRET (14 chiffres) attendu.' });
   }
 
   try {
     const resp = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siretPropre}`);
     if (!resp.ok) throw new Error(`API gouv a répondu ${resp.status}`);
     const data = await resp.json();
-    const resultat = (data.results || [])[0];
+    let resultat = (data.results || [])[0];
+    // 09/12/2026 : entreprise fermée ? on la cherche aussi parmi les cessées pour l'expliquer
+    if (!resultat) {
+      try {
+        const r2 = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siretPropre}&etat_administratif=C`);
+        if (r2.ok) resultat = ((await r2.json()).results || [])[0];
+      } catch (e) {}
+    }
     if (!resultat) {
       return res.status(200).json({ success: true, trouve: false });
     }
@@ -71,6 +79,9 @@ export default async function handler(req, res) {
       adresse: etablissement.adresse || null,
       codePostal: etablissement.code_postal || null,
       ville: etablissement.libelle_commune || null,
+      siret: etablissement.siret || (resultat.siege && resultat.siege.siret) || null,
+      ape: etablissement.activite_principale || resultat.activite_principale || null,
+      ferme: (etablissement.etat_administratif || resultat.etat_administratif) === 'F' || resultat.etat_administratif === 'C',
     });
   } catch (err) {
     console.error('Erreur verifier-siret :', err);

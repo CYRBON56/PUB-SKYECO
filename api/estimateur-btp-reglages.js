@@ -12,7 +12,13 @@
 // email/adresse du client) — ceux-là sont attachés à chaque devis via
 // api/estimateur-btp-devis.js, pas au compte.
 //
-// Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+// Sécurité (09/12/2026, audit) : l'email seul ne prouvait pas la possession
+// du compte — on exige désormais en plus un jeton obtenu après vérification
+// de l'email (voir api/estimateur-btp-verifier-email.js).
+//
+// Variables d'environnement requises : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DASHBOARD_SESSION_SECRET
+
+import { tokenEmailValide } from './_lib/estimateur-btp-auth.js';
 
 function emailValide(email) {
   return typeof email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -24,9 +30,13 @@ export default async function handler(req, res) {
   }
 
   const email = (req.body?.email || '').trim().toLowerCase();
+  const token = String(req.body?.token || '');
   const { reglages, overrides, postesPerso, postesMasques } = req.body || {};
   if (!emailValide(email)) {
     return res.status(400).json({ success: false, error: 'Email invalide' });
+  }
+  if (!tokenEmailValide(token, email)) {
+    return res.status(401).json({ success: false, error: 'non_authentifie' });
   }
 
   try {

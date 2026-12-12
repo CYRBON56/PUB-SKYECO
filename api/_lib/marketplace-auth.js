@@ -8,6 +8,7 @@
 // prod) — il ne sert que pour les nouveaux endpoints marketplace.
 
 import crypto from 'crypto';
+import { sujetAdminValide } from './admin-token.js';
 
 export async function verifierToken(token, draftIdAttendu) {
   try {
@@ -24,7 +25,7 @@ export async function verifierToken(token, draftIdAttendu) {
     const attenduBuf = Buffer.from(attendu, 'hex');
     if (sigBuf.length !== attenduBuf.length || !crypto.timingSafeEqual(sigBuf, attenduBuf)) return false;
 
-    if (role === 'admin') return sujet === draftIdAttendu;
+    if (role === 'admin') return await sujetAdminValide(sujet, draftIdAttendu);
     if (role === 'artisan') {
       let email;
       try { email = Buffer.from(sujet, 'base64url').toString('utf8'); } catch (e) { return false; }

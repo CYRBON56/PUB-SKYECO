@@ -13,10 +13,16 @@
 // Variable d'environnement requise : INTERNAL_ACCESS_PASSWORD, DASHBOARD_SESSION_SECRET
 
 import crypto from 'crypto';
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+import { sujetAdminPour } from './_lib/admin-token.js';
 
-function signerToken(draftId, role, dureeSecondes) {
+// Sécurité (09/12/2026, audit) : le sujet du jeton n'est plus le draftId
+// seul mais `${draftId}:${session_secret}` — voir api/_lib/admin-token.js.
+async function signerTokenAdmin(draftId, dureeSecondes) {
+  const sujet = await sujetAdminPour(draftId);
+  if (!sujet) return null;
   const exp = Math.floor(Date.now() / 1000) + dureeSecondes;
-  const payload = `${draftId}.${role}.${exp}`;
+  const payload = `${sujet}.admin.${exp}`;
   const sig = crypto.createHmac('sha256', process.env.DASHBOARD_SESSION_SECRET).update(payload).digest('hex');
   return Buffer.from(`${payload}.${sig}`).toString('base64url');
 }
@@ -29,13 +35,14 @@ export default async function handler(req, res) {
   if (!draftId || !motDePasseInterne) {
     return res.status(400).json({ success: false, error: 'Paramètres manquants.' });
   }
-  if (!process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(500).json({ success: false, error: 'Mot de passe interne non configuré côté serveur.' });
-  }
-  if (motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
-  const token = signerToken(draftId, 'admin', 60 * 10); // 10 minutes
+  const token = await signerTokenAdmin(draftId, 60 * 10); // 10 minutes
+  if (!token) {
+    return res.status(404).json({ success: false, error: 'Brouillon introuvable.' });
+  }
   return res.status(200).json({ success: true, token });
 }

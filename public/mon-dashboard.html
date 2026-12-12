@@ -527,6 +527,7 @@
       <button type="button" id="btnVoirArchives" style="display:none; background:none; border:none; color:#8a9891; font-size:0.78rem; font-weight:700; cursor:pointer; text-decoration:underline; padding:0 4px; white-space:nowrap;">📦 Vitrines archivées</button>
       <button type="button" class="btn-elements" id="btnMesRdv" style="background:#fff; color:#163A63; border:1.5px solid #163A63;">📅 Mes rendez-vous</button>
       <a class="btn-elements" id="btnMesDevis" href="#" style="background:#fff; color:#163A63; border:1.5px solid #163A63;">📄 Devis &amp; factures</a>
+      <a class="btn-elements" id="btnNouveauChantier" href="#" style="background:#163A63; color:#fff;">📸 Nouveau chantier</a>
       <a class="btn-elements" id="btnReponsesReseaux" href="#" style="background:#fff; color:#163A63; border:1.5px solid #163A63;">💬 Réponses réseaux</a>
       <a class="btn-elements" id="btnElements" href="#">✏️ Modifier mes éléments</a>
       <button type="button" id="btnInstallerTelephone" style="background:#fff; color:#163A63; border:1.5px solid #163A63;" class="btn-elements">📲 Installer sur mon téléphone</button>
@@ -1007,6 +1008,7 @@
   verrouillerActionPayante('btnApprovisionnerRapide');
   verrouillerActionPayante('btnFondsInverse');
   document.getElementById('btnMesDevis').href = '/mes-devis.html?id=' + draftId + (params.get('admin_token') ? '&admin_token=' + params.get('admin_token') : '');
+  document.getElementById('btnNouveauChantier').href = '/nouveau-chantier.html?id=' + draftId + (params.get('admin_token') ? '&admin_token=' + params.get('admin_token') : '');
   document.getElementById('btnReponsesReseaux').href = '/reponses-reseaux.html?id=' + draftId + (params.get('admin_token') ? '&admin_token=' + params.get('admin_token') : '');
   let sauvegardesEnCours = 0;
   function demarrerSauvegarde() { sauvegardesEnCours++; }
@@ -2401,7 +2403,7 @@
             await fetch('/api/definir-mode-vitrine', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ draftId, mode: 'ia' }),
+              body: JSON.stringify({ draftId, mode: 'ia', token: tokenCalendrierActuel }),
             });
           } catch (e) { /* pas bloquant */ }
         } else {
@@ -2425,7 +2427,7 @@
           const res = await fetch('/api/definir-mode-vitrine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url }),
+            body: JSON.stringify({ draftId, mode: 'site_externe', siteUrl: url, token: tokenCalendrierActuel }),
           });
           const data = await res.json();
           if (data.success) {
@@ -2457,7 +2459,7 @@
           const res = await fetch('/api/definir-mode-vitrine', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ draftId, mode: 'sur_mesure', note }),
+            body: JSON.stringify({ draftId, mode: 'sur_mesure', note, token: tokenCalendrierActuel }),
           });
           const data = await res.json();
           if (data.success) {
@@ -2856,7 +2858,7 @@
       const resp = await fetch('/api/envoyer-sms-photos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId, telephone: telephone.trim() }),
+        body: JSON.stringify({ leadId, telephone: telephone.trim(), token: tokenCalendrierActuel }),
       });
       const data = await resp.json();
       alert(data.success ? '✓ SMS envoyé au client.' : (data.error || "Impossible d'envoyer le SMS pour le moment."));
@@ -2875,7 +2877,7 @@
       const resp = await fetch('/api/demander-avis-lead', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ leadId, telephone: telephone.trim() }),
+        body: JSON.stringify({ leadId, telephone: telephone.trim(), token: tokenCalendrierActuel }),
       });
       const data = await resp.json();
       alert(data.success ? '✓ SMS envoyé au client.' : (data.error || "Impossible d'envoyer le SMS pour le moment."));
@@ -3276,7 +3278,7 @@
         fetch('/api/alerter-changement-zone', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ draftId, entreprise: draftInfo.entreprise, zone: nouvelleZone, rayon: nouveauRayon }),
+          body: JSON.stringify({ draftId, entreprise: draftInfo.entreprise, zone: nouvelleZone, rayon: nouveauRayon, token: tokenCalendrierActuel }),
         }).catch(() => {});
       } catch (e) {
         alert("Impossible d'enregistrer la zone pour le moment.");

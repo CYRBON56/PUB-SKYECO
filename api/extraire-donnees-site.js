@@ -3,6 +3,13 @@
 // social depuis la page "mentions légales" ou l'accueil d'un site existant.
 // Ce n'est PAS fiable à 100% — l'artisan doit toujours vérifier les valeurs
 // avant de les valider.
+//
+// Sécurité (09/12/2026, audit) : ce endpoint allait chercher l'URL fournie
+// par l'appelant sans filtrer les adresses privées/locales — un vecteur
+// SSRF potentiel côté serveur. Ajout du même filtrage que
+// api/suggerer-mots-cles.js.
+
+import { urlEstAutorisee } from './_lib/ssrf-guard.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -16,6 +23,9 @@ export default async function handler(req, res) {
   // Ajoute le protocole si l'utilisateur l'a omis (ex: "www.ecosky.fr" au lieu
   // de "https://www.ecosky.fr") — fetch() échoue silencieusement sans ça.
   const url = /^https?:\/\//i.test(urlBrute) ? urlBrute : `https://${urlBrute}`;
+  if (!(await urlEstAutorisee(url))) {
+    return res.status(200).json({ success: false, error: 'Cette adresse ne peut pas être récupérée.' });
+  }
 
   try {
     const resp = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (SkyecoProBot)' } });

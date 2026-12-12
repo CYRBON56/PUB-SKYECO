@@ -246,6 +246,12 @@ export default async function handler(req, res) {
       case 'customer.subscription.deleted': {
         // La période payée est réellement terminée → on éteint la vitrine.
         const subscription = event.data.object;
+        if (subscription.metadata?.service === 'posts') {
+          await fetch(`${process.env.SUPABASE_URL}/rest/v1/posts_comptes?stripe_subscription_id=eq.${subscription.id}`, {
+            method: 'PATCH', headers: { ...supaHeaders, Prefer: 'return=minimal' }, body: JSON.stringify({ abonne: false, resilie_en_fin_periode: false }),
+          });
+          break;
+        }
         if (subscription.metadata?.service === 'avis-pro') {
           await fetch(`${process.env.SUPABASE_URL}/rest/v1/avis_pro_inscriptions?stripe_subscription_id=eq.${subscription.id}`, {
             method: 'PATCH', headers: { ...supaHeaders, Prefer: 'return=minimal' }, body: JSON.stringify({ statut: 'resilie' }),
@@ -291,6 +297,32 @@ export default async function handler(req, res) {
         // Un paiement a réussi — si un échec était en cours de suivi, on l'efface.
         const invoice = event.data.object;
         if (invoice.subscription) {
+          // 09/12/2026 : un artisan dont l'essai gratuit avait expiré
+          // (status passé à "essai_expire" par verifier-essais-a-programmer.js)
+          // puis qui souscrit réellement restait bloqué indéfiniment sur
+          // choisir-forfait.html — mon-dashboard.html redirige vers cette
+          // page tant que status === 'essai_expire', et rien ne remettait
+          // jamais ce champ à jour ici (seul subscription_status l'était).
+          // On force donc explicitement status: 'published' quand c'est le
+          // cas, comme le fait déjà simuler-paiement-test.js pour le
+          // parcours de test — mais UNIQUEMENT quand le statut actuel est
+          // encore 'essai_expire' (filtre status=eq.essai_expire ci-dessous).
+          // Les événements Stripe peuvent arriver dans le désordre : sans ce
+          // filtre, une facture payée reçue après coup (retry, facture d'une
+          // période antérieure…) pourrait republier une vitrine déjà
+          // 'desactive' suite à une résiliation (customer.subscription.deleted
+          // traité juste avant) — repéré en revue de code le 09/12/2026.
+          await fetch(
+            `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${invoice.subscription}&status=eq.essai_expire`,
+            {
+              method: 'PATCH',
+              headers: { ...supaHeaders, Prefer: 'return=minimal' },
+              body: JSON.stringify({ status: 'published' }),
+            }
+          );
+          // Dans tous les cas (y compris quand le filtre ci-dessus ne
+          // matche pas), subscription_status reflète l'abonnement Stripe
+          // réel et doit rester à jour.
           await fetch(
             `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${invoice.subscription}`,
             {
@@ -364,6 +396,13 @@ export default async function handler(req, res) {
         // Capture les changements de statut (ex: passage en "active" après
         // une période d'essai, ou réactivation après annulation programmée).
         const subscription = event.data.object;
+        if (subscription.metadata?.service === 'posts') {
+          await fetch(`${process.env.SUPABASE_URL}/rest/v1/posts_comptes?stripe_subscription_id=eq.${subscription.id}`, {
+            method: 'PATCH', headers: { ...supaHeaders, Prefer: 'return=minimal' },
+            body: JSON.stringify({ abonne: ['active', 'trialing', 'past_due'].includes(subscription.status), resilie_en_fin_periode: !!subscription.cancel_at_period_end, fin_periode: subscription.current_period_end ? new Date(subscription.current_period_end * 1000).toISOString() : null }),
+          });
+          break;
+        }
         await fetch(
           `${process.env.SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?stripe_subscription_id=eq.${subscription.id}`,
           {
@@ -399,6 +438,15 @@ export default async function handler(req, res) {
 
       case 'checkout.session.completed': {
         const session = event.data.object;
+
+        // Abonnement Skyeco Posts (skyeco.fr/post) : active le compte (api/post-abonner.js).
+        if (session.metadata?.service === 'posts' && session.metadata?.email) {
+          await fetch(`${process.env.SUPABASE_URL}/rest/v1/posts_comptes?email=eq.${encodeURIComponent(session.metadata.email)}`, {
+            method: 'PATCH', headers: { ...supaHeaders, Prefer: 'return=minimal' },
+            body: JSON.stringify({ abonne: true, stripe_customer_id: session.customer || null, stripe_subscription_id: session.subscription || null, resilie_en_fin_periode: false }),
+          });
+          break;
+        }
 
         // Abonnement Avis Pro (gestion des avis Google) : on passe
         // l'inscription en « abonne » (api/avis-pro-checkout.js).

@@ -35,6 +35,8 @@
 // repérer et signaler les essais gratuits démarrés récemment (demande de
 // Cyrille : voir un nouvel essai directement dans le tableau, pas
 // seulement via le SMS ponctuel qu'il reçoit par ailleurs).
+import { verifierMotDePasseInterne } from './_lib/internal-auth.js';
+
 const COLONNES_LISTE = 'id,entreprise,metier,telephone,status,site_valide,archive,created_at,essai_gratuit_debut,dashboard_password_hash,dashboard_dernier_ping';
 
 export default async function handler(req, res) {
@@ -44,8 +46,9 @@ export default async function handler(req, res) {
 
   const { motDePasseInterne, action, draftId } = req.body || {};
 
-  if (!process.env.INTERNAL_ACCESS_PASSWORD || motDePasseInterne !== process.env.INTERNAL_ACCESS_PASSWORD) {
-    return res.status(401).json({ success: false, error: 'Mot de passe interne incorrect.' });
+  const verif = await verifierMotDePasseInterne(req, motDePasseInterne);
+  if (!verif.ok) {
+    return res.status(verif.status).json({ success: false, error: verif.error });
   }
 
   const supaHeaders = {

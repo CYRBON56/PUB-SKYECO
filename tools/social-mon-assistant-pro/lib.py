@@ -1,4 +1,4 @@
-"""Charte Mon Assistant Pro (Skyeco) pour visuels réseaux sociaux.
+"""Charte Skyeco, l'Assistant Pro (Skyeco) pour visuels réseaux sociaux.
 Couleurs reprises de public/mon-assistant-pro/index.html : navy #14213D, navy2 #1E3160, jaune #F5B700.
 Logo : rond jaune, onde de voix (3 barres) qui finit en coche, en navy.
 """
@@ -89,7 +89,7 @@ def logo(size):
 def brand_row(img, x, y, size=64, color=WHITE):
     img.alpha_composite(logo(size), (x, y))
     d = ImageDraw.Draw(img)
-    d.text((x + size + 18, y + size * 0.5), "Mon Assistant Pro", font=font("ExtraBold", int(size * 0.48)), fill=color, anchor="lm")
+    d.text((x + size + 18, y + size * 0.5), "Skyeco, l'Assistant Pro", font=font("ExtraBold", int(size * 0.48)), fill=color, anchor="lm")
 
 
 def shadow(img, box, radius=36, off=14, blur=28, alpha=70):

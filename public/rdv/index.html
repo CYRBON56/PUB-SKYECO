@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prendre rendez-vous — Skyeco, l’assistant pro</title>
+<meta name="description" content="Réservez un rendez-vous téléphonique gratuit avec Skyeco : on vous montre ce que l’assistant pro peut faire pour votre entreprise et on vous aide à le mettre en route.">
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#14213D;--navy2:#1E3160;--yellow:#F5B700;--bg:#F6F7FB;--text:#1A1F2E;--muted:#5B6476;--line:#E3E6EE;--ok:#16A34A;--err:#B91C1C}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+header{background:var(--navy);color:#fff;padding:16px 20px}
+header a{color:#fff;text-decoration:none;font-weight:800;font-size:18px}
+header a span{color:var(--yellow)}
+.hero{background:var(--navy);color:#fff;padding:22px 20px 70px;text-align:center}
+.hero h1{font-size:28px;line-height:1.2;font-weight:800;max-width:640px;margin:0 auto}
+.hero h1 span{color:var(--yellow)}
+.hero p{color:#C9D1E4;margin:12px auto 0;font-size:16px;max-width:560px}
+.card{background:#fff;max-width:600px;margin:-50px auto 24px;border-radius:18px;padding:24px 20px;box-shadow:0 10px 30px rgba(20,33,61,.12)}
+.pts{list-style:none;margin-bottom:18px}
+.pts li{padding:6px 0 6px 28px;position:relative;font-size:15px}
+.pts li:before{content:"✓";position:absolute;left:4px;color:var(--ok);font-weight:800}
+h2{font-size:17px;margin:18px 0 10px}
+.jour{font-weight:700;font-size:15px;margin:14px 0 8px;text-transform:capitalize}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.cr{padding:10px 0;border:1.5px solid var(--line);border-radius:10px;background:#fff;font-weight:600;font-size:15px;cursor:pointer;font-family:inherit;color:var(--navy)}
+.cr.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
+label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+input,textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit}
+input:focus,textarea:focus{outline:none;border-color:var(--navy2)}
+.btn{display:block;width:100%;margin-top:20px;background:var(--yellow);color:var(--navy);font-weight:800;font-size:17px;padding:15px;border:0;border-radius:12px;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.msg{margin-top:14px;font-weight:600;font-size:14px;color:var(--err)}
+.ok{text-align:center;padding:10px 0}
+.ok h2{font-size:22px;margin-bottom:8px}
+.muted{color:var(--muted);font-size:14px}
+.hp{position:absolute;left:-9999px}
+#formu{display:none}
+</style>
+</head>
+<body>
+<header><a href="/">Skyeco<span>,</span> l’assistant pro</a></header>
+<section class="hero">
+  <h1 id="titre">Un rendez-vous de 20 minutes pour <span>voir ce que Skyeco peut faire pour vous</span></h1>
+  <p>Gratuit et sans engagement. On vous appelle au créneau que vous choisissez.</p>
+</section>
+<div class="card" id="carte">
+  <ul class="pts">
+    <li>On regarde ensemble votre façon de travailler (devis, mails, appels, clients)</li>
+    <li>On vous montre concrètement ce que l’assistant pro peut prendre en charge</li>
+    <li>Si vous le souhaitez, on vous aide à le brancher et à démarrer votre essai gratuit de 7 jours</li>
+  </ul>
+  <h2>1. Choisissez votre créneau</h2>
+  <p class="muted">Rendez-vous le lundi et le vendredi, de 8h à 17h.</p>
+  <div id="creneaux"><p class="muted" style="margin-top:12px">Chargement des créneaux…</p></div>
+
+  <div id="formu">
+    <h2>2. Vos coordonnées</h2>
+    <p class="muted" id="choix"></p>
+    <label for="nom">Nom et prénom</label>
+    <input id="nom" type="text" autocomplete="name">
+    <label for="tel">Téléphone (on vous appelle sur ce numéro)</label>
+    <input id="tel" type="tel" autocomplete="tel">
+    <label for="metier">Votre métier / activité</label>
+    <input id="metier" type="text" placeholder="ex. menuisier, peintre, rénovation…">
+    <label for="message">Ce que vous aimeriez savoir (facultatif)</label>
+    <textarea id="message" rows="3"></textarea>
+    <input class="hp" id="site" type="text" tabindex="-1" autocomplete="off">
+    <button class="btn" id="go">Confirmer mon rendez-vous</button>
+    <div class="msg" id="msg"></div>
+  </div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const L=new URLSearchParams(location.search).get('l')||'';
+let choisi=null;
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+async function charger(){
+  try{
+    const d=await fetch('/api/skyeco-rdv?l='+encodeURIComponent(L)).then(r=>r.json());
+    if(d.prenom)$('titre').innerHTML='Bonjour '+esc(d.prenom)+', <span>choisissez votre rendez-vous</span>';
+    if(d.nom)$('nom').value=d.nom;
+    if(d.telephone)$('tel').value=d.telephone.replace(/^\+33/,'0');
+    if(!d.jours||!d.jours.length){$('creneaux').innerHTML='<p class="muted" style="margin-top:12px">Plus de créneau libre pour le moment. Appelez-nous au 06 45 68 83 94.</p>';return}
+    $('creneaux').innerHTML=d.jours.map(j=>'<div class="jour">'+esc(j.libelle)+'</div><div class="grille">'+j.creneaux.map(c=>'<button class="cr" data-iso="'+c.iso+'" data-lib="'+esc(j.libelle+' à '+c.heure)+'">'+c.heure+'</button>').join('')+'</div>').join('');
+    document.querySelectorAll('.cr').forEach(b=>b.onclick=()=>{
+      document.querySelectorAll('.cr').forEach(x=>x.classList.remove('sel'));
+      b.classList.add('sel');choisi=b.dataset.iso;
+      $('choix').textContent='Créneau choisi : '+b.dataset.lib;
+      $('formu').style.display='block';$('formu').scrollIntoView({behavior:'smooth'});
+    });
+  }catch(e){$('creneaux').innerHTML='<p class="msg">Impossible de charger les créneaux. Réessayez dans un instant.</p>'}
+}
+$('go').onclick=async()=>{
+  $('msg').textContent='';
+  if(!choisi){$('msg').textContent='Choisissez d’abord un créneau.';return}
+  $('go').disabled=true;
+  try{
+    const r=await fetch('/api/skyeco-rdv',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({iso:choisi,l:L,nom:$('nom').value,telephone:$('tel').value,metier:$('metier').value,message:$('message').value,site:$('site').value})}).then(x=>x.json());
+    if(r.ok){$('carte').innerHTML='<div class="ok"><h2>C’est noté ✅</h2><p>Rendez-vous confirmé '+esc(r.quand||'')+'.<br>Vous recevez une confirmation par SMS, et nous vous appellerons sur votre numéro.</p></div>';return}
+    $('msg').textContent=r.erreur||'Une erreur est survenue.';
+    if(String(r.erreur||'').includes('créneau')){choisi=null;$('formu').style.display='none';charger()}
+  }catch(e){$('msg').textContent='Une erreur est survenue, réessayez.'}
+  $('go').disabled=false;
+};
+charger();
+</script>
+</body>
+</html>

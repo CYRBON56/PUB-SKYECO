@@ -1545,6 +1545,7 @@ async function send(){
  const q=$('q').value.trim();if(!q)return;$('q').value='';add(q,'u');
  const histo=HIST.slice(-12);HIST.push({role:'user',content:q});
  if(_pj){await demanderSurDocument(q);return}
+ if(demandeMail(q)){await repondreMail(q);return}
  let r=null;
  try{
   r=await fetch('/api/assistant-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
@@ -1603,6 +1604,35 @@ async function send(){
   return;
  }
  add(r.reponse||"D'accord.",'a');
+}
+/* ---------- « Réponds à ce mail » (15/12/2026) ----------
+   L'IA lit les derniers mails de la boîte branchée, retrouve le bon et propose un
+   brouillon modifiable. Rien ne part sans le clic « ✅ J'envoie ». */
+function demandeMail(q){return /\b(e-?mails?|mails?|courriels?|gmail)\b/i.test(q)&&/(r[ée]pon|regard|li[st]\b|lire|re[çc]u|dernier|trait)/i.test(q)&&!/devis/i.test(q.replace(/demande de devis/gi,''))}
+async function repondreMail(q){
+ if(!S.cle){add('Créez votre compte pour que je puisse lire et répondre à vos mails.','a');return}
+ if(enEssai()){add("Répondre à vos mails fait partie de l'abonnement (dès le Starter à 89 €/mois) : pendant l'essai gratuit, la messagerie ne peut pas être branchée. Je pourrai le faire dès que vous aurez pris votre forfait.",'a');return}
+ if(S.conn.mail!==true){add("Votre messagerie n'est pas encore branchée. Allez dans « Connexions » › Messagerie : avec votre code d'application, je pourrai lire vos mails et vous préparer les réponses.",'a');return}
+ await say('Je regarde vos derniers mails…',300);
+ const r=await fetch('/api/map-mail-repondre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'preparer',cle:S.cle,demande:q})}).then(x=>x.json()).catch(()=>null);
+ if(!r||r.erreur){add((r&&r.erreur)||'Je n\'arrive pas à lire votre messagerie pour le moment, réessayez dans un instant.','a');return}
+ if(r.question){add(r.question,'a');HIST.push({role:'assistant',content:r.question});return}
+ const m=r.mail,br=r.brouillon;
+ add((r.explication||'Voici ma proposition de réponse.')+(r.quota&&r.quota.nb>=Math.round(r.quota.max*0.8)?` (réponses IA ce mois-ci : ${r.quota.nb}/${r.quota.max})`:''),'a');
+ const box=document.createElement('div');box.className='devis';
+ box.innerHTML=`<b>✉️ Réponse à ${esc(m.de)}</b><div class="hint">Mail reçu : « ${esc(m.objet)} » — ${esc(new Date(m.date).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</div><div class="hint" style="font-style:italic;margin:6px 0">${esc((m.extrait||'').slice(0,240))}${(m.extrait||'').length>240?'…':''}</div><label class="hint">À</label><input class="mr-a" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6dbe4;border-radius:8px;margin-bottom:6px"><label class="hint">Objet</label><input class="mr-o" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6dbe4;border-radius:8px;margin-bottom:6px"><label class="hint">Réponse (modifiable)</label><textarea class="mr-c" rows="9" style="width:100%;box-sizing:border-box;padding:8px;border:1px solid #d6dbe4;border-radius:8px;font:inherit"></textarea><div class="hint" style="color:#92400E;margin:6px 0">⏳ Rien n'est envoyé tant que vous n'appuyez pas sur « J'envoie ». Le mail part de votre adresse ${esc(S.mailEmail||'')}.</div><div style="display:flex;gap:8px"><button class="btn sm">✅ J'envoie</button><button class="btn sm light">✖ Annuler</button></div>`;
+ $('msgs').appendChild(box);
+ box.querySelector('.mr-a').value=br.a||'';box.querySelector('.mr-o').value=br.objet||'';box.querySelector('.mr-c').value=br.corps||'';
+ const [ok,an]=box.querySelectorAll('button');
+ an.onclick=()=>{box.remove();add('D\'accord, je n\'envoie rien.','a')};
+ ok.onclick=async()=>{
+  const corps=box.querySelector('.mr-c').value;
+  if(/\[à compléter\]/i.test(corps)){add('Il reste un « [à compléter] » dans la réponse : complétez-le, puis appuyez sur « J\'envoie ».','a');return}
+  ok.disabled=true;ok.textContent='Envoi…';
+  const e=await fetch('/api/map-mail-repondre',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'envoyer',cle:S.cle,uid:m.uid,a:box.querySelector('.mr-a').value,objet:box.querySelector('.mr-o').value,corps})}).then(x=>x.json()).catch(()=>null);
+  if(e&&e.ok){ok.parentElement.remove();box.querySelectorAll('input,textarea').forEach(x=>x.disabled=true);add('Réponse envoyée à '+(box.querySelector('.mr-a').value)+' ✓ (copie dans vos messages envoyés)','s');log('✉️','Réponse au mail de '+m.de)}
+  else{ok.disabled=false;ok.textContent='✅ J\'envoie';add((e&&e.erreur)||'L\'envoi a échoué, réessayez dans un instant.','a')}
+ };
 }
 function log(i,t){S.used++;S.feed.push([i,t]);if(S.feed.length>30)S.feed.shift();save()}
 

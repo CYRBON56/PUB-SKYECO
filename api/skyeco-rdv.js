@@ -1,7 +1,8 @@
 // api/skyeco-rdv.js (15/12/2026)
 // Prise de RDV téléphonique avec Cyrille (Skyeco l'assistant pro) — page skyeco.fr/rdv/
-// Sans Calendly ni Google Agenda : créneaux de 30 min, le LUNDI et le VENDREDI,
-// de 8h à 17h (heure de Paris), sur les 3 prochaines semaines, au moins 3h à l'avance.
+// Sans Calendly ni Google Agenda : créneaux de 30 min, du lundi au vendredi de 18h à 20h,
+// et le samedi de 9h à 12h (heure de Paris) — rien le dimanche ni les jours fériés —
+// sur les 3 prochaines semaines, au moins 3h à l'avance. (Horaires choisis par Cyrille le 15/12/2026.)
 // Les RDV sont dans la table skyeco_rdv (statut confirme / annule / bloque).
 // Pour bloquer un créneau (absence) : insérer une ligne statut='bloque' à cette heure.
 //
@@ -13,8 +14,8 @@
 // Env : SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
 //       TWILIO_FROM_NUMBER, ADMIN_PHONE
 
-const JOURS_OUVERTS = [1, 5];        // lundi, vendredi
-const DEBUT_H = 8, FIN_H = 17;       // dernier créneau à 16h30
+// Plages par jour (0 = dimanche … 6 = samedi) : [heure de début, heure de fin]
+const PLAGES = { 1: [18, 20], 2: [18, 20], 3: [18, 20], 4: [18, 20], 5: [18, 20], 6: [9, 12] };
 const PAS_MIN = 30;
 const NB_JOURS = 21;
 const DELAI_MIN_MS = 3 * 3600000;
@@ -74,10 +75,11 @@ function creneauxTheoriques() {
   const out = [];
   for (let k = 0; k < NB_JOURS; k++) {
     const base = new Date(Date.UTC(+p.year, +p.month - 1, +p.day + k));
-    if (!JOURS_OUVERTS.includes(base.getUTCDay())) continue;
+    const plage = PLAGES[base.getUTCDay()];
+    if (!plage) continue;
     const ymd = base.toISOString().slice(0, 10);
     if (FERIES_FIXES.includes(ymd.slice(5)) || FERIES_MOBILES.includes(ymd)) continue;
-    for (let m = DEBUT_H * 60; m < FIN_H * 60; m += PAS_MIN) {
+    for (let m = plage[0] * 60; m < plage[1] * 60; m += PAS_MIN) {
       const t = paris(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), Math.floor(m / 60), m % 60);
       if (t.getTime() - now < DELAI_MIN_MS) continue;
       out.push(t);

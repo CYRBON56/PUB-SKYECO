@@ -19,6 +19,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-15 | appel raté sur chantier (2e passage, nouvelle accroche horaire) | « 14 h 32. Les mains dans le béton. Le téléphone vibre. » | « Combien de chantiers perdus faute d'avoir décroché ? » | 2026-12-15_tiktok_appel-rate-14h32.mp4 | 16/12 19:12 (Paris) — 15/12 déjà pris par la vidéo du 14/12 |
 | 2026-12-16 | démarcheurs bloqués (2e passage, réplique entendue) | « 12 h 10. Le sandwich à la main. C'est bien vous le gérant ? » | « Combien de fois par semaine on demande « le gérant » ? » | 2026-12-16_tiktok_demarcheur-le-gerant.mp4 | 17/12 19:12 (Paris) — 16/12 déjà pris par la vidéo du 15/12 |
 | 2026-12-17 | devis dicté à la voix (2e passage, réplique cliente) | « 19 h 40. Et mon devis, vous me l’envoyez quand ? » | « Ce soir, combien de devis attendent encore ? » | 2026-12-17_tiktok_devis-et-mon-devis.mp4 | 18/12 19:12 (Paris) — 17/12 déjà pris par la vidéo du 16/12 |
+| 2026-12-18 | appelez-la à minuit, 24 h/24 (2e passage, situation d'urgence + SMS) | « Samedi, 22 h 47. Un client appelle : « J'ai une fuite ! » » | « Un client vous a déjà appelé après 22 heures ? » | 2026-12-18_tiktok_appel-minuit-fuite.mp4 | 18/12 19:12 (Paris) |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)

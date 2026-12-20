@@ -21,7 +21,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-17 | devis dicté à la voix (2e passage, réplique cliente) | « 19 h 40. Et mon devis, vous me l’envoyez quand ? » | « Ce soir, combien de devis attendent encore ? » | 2026-12-17_tiktok_devis-et-mon-devis.mp4 | 18/12 19:12 (Paris) — 17/12 déjà pris par la vidéo du 16/12 |
 | 2026-12-18 | appelez-la à minuit, 24 h/24 (2e passage, situation d'urgence + SMS) | « Samedi, 22 h 47. Un client appelle : « J'ai une fuite ! » » | « Un client vous a déjà appelé après 22 heures ? » | 2026-12-18_tiktok_appel-minuit-fuite.mp4 | 19/12 19:12 (Paris) — 18/12 déjà pris par la vidéo du 17/12 |
 | 2026-12-19 | compte rendu SMS + créneau de rappel (2e passage, heure précise) | « 18 h 03. Un SMS vibre dans votre poche. » | « Combien de messages vocaux oubliés dans votre téléphone ? » | 2026-12-19_tiktok_compte-rendu-sms-18h03.mp4 | 20/12 19:12 (Paris) — 19/12 déjà pris par la vidéo du 18/12 |
-| 2026-12-20 | tri clients / proches / fournisseurs (2e passage, heure précise + 4 types d'appelants) | « 20 h 15. Le téléphone sonne. C'est qui ? » | « Combien d'appels inutiles par jour pendant que vous travaillez ? » | 2026-12-20_tiktok_tri-appels-20h15.mp4 | 20/12 19:12 (Paris) |
+| 2026-12-20 | tri clients / proches / fournisseurs (2e passage, heure précise + 4 types d'appelants) | « 20 h 15. Le téléphone sonne. C'est qui ? » | « Combien d'appels inutiles par jour pendant que vous travaillez ? » | 2026-12-20_tiktok_tri-appels-20h15.mp4 | 21/12 19:12 (Paris) — 20/12 déjà pris par la vidéo du 19/12 |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)

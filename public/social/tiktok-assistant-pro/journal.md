@@ -22,6 +22,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-18 | appelez-la à minuit, 24 h/24 (2e passage, situation d'urgence + SMS) | « Samedi, 22 h 47. Un client appelle : « J'ai une fuite ! » » | « Un client vous a déjà appelé après 22 heures ? » | 2026-12-18_tiktok_appel-minuit-fuite.mp4 | 19/12 19:12 (Paris) — 18/12 déjà pris par la vidéo du 17/12 |
 | 2026-12-19 | compte rendu SMS + créneau de rappel (2e passage, heure précise) | « 18 h 03. Un SMS vibre dans votre poche. » | « Combien de messages vocaux oubliés dans votre téléphone ? » | 2026-12-19_tiktok_compte-rendu-sms-18h03.mp4 | 20/12 19:12 (Paris) — 19/12 déjà pris par la vidéo du 18/12 |
 | 2026-12-20 | tri clients / proches / fournisseurs (2e passage, heure précise + 4 types d'appelants) | « 20 h 15. Le téléphone sonne. C'est qui ? » | « Combien d'appels inutiles par jour pendant que vous travaillez ? » | 2026-12-20_tiktok_tri-appels-20h15.mp4 | 21/12 19:12 (Paris) — 20/12 déjà pris par la vidéo du 19/12 |
+| 2026-12-21 | idées reçues sur l'IA (2e passage, objection « ça comprend rien au bâtiment » → vous la formez, vous validez) | « « L'IA ? Ça comprend rien au bâtiment. » » | « Quelle idée reçue sur l'IA entendez-vous le plus souvent ? » | 2026-12-21_tiktok_idees-recues-ia-comprend-rien.mp4 | 22/12 19:12 (Paris) — 21/12 déjà pris par la vidéo du 20/12 |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)
@@ -41,3 +42,9 @@ Cette semaine : privilégier les accroches « situation vécue » autour du tél
 - Toujours aucun commentaire.
 
 Cette semaine : privilégier les accroches avec une heure ou une réplique entendue (« Il est minuit… », « Bonjour, c'est pour… », « 7 h 15… ») et l'objection sur l'IA ; éviter les accroches abstraites.
+
+### Lundi 21/12 (vues relevées via Metricool, vidéos du 14 au 20/12)
+- Toutes entre 228 et 256 vues (1 à 7 jours de recul), 0 à 2 j'aime, 0 commentaire : tri des appels / compte rendu SMS 252 (18 h 03), appel à minuit fuite 256, devis « et mon devis » 252, appel raté 14 h 32 : 230, démarcheur « le gérant » 230, formation bras droit 241, prix vs SMIC 228.
+- Aucun angle ne se détache : la série plafonne autour de 250 vues, loin des 937 (appel à minuit, 10/12) et des 590 + 7 j'aime (idées reçues sur l'IA, 11/12).
+
+Cette semaine : retester l'objection sur l'IA (le plus aimé) avec un angle « idée reçue » ; garder les accroches avec réplique ou heure précise ; varier les formats pour sortir du plateau (écrans plus courts, accroche en 1 ligne).

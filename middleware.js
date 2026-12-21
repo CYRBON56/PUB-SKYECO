@@ -15,9 +15,11 @@ export default function middleware(req) {
     const u = new URL(req.url); u.pathname = '/contact-chantier/demo.html'; return Response.redirect(u, 308);
   }
   if (host === 'petitepart.com') return rewrite(new URL('/petitepart/index.html', req.url));
-  // skyeco.fr : l'accueil montre uniquement Skyeco, l'assistant pro ; toutes les autres applis sont sur /applis.
+  // skyeco.fr : l'accueil renvoie directement sur /inscription (demande de Cyrille, 21/12/2026) ; les autres applis restent sur /applis.
+  // Ancien accueil (l'assistant pro) : public/mon-assistant-pro/index.html.
   if (host === 'www.skyeco.fr' || host === 'skyeco.fr') {
-    if (path === '/') return rewrite(new URL('/mon-assistant-pro/index.html', req.url));
+    // Redirection temporaire (302) : réversible, les paramètres d'URL (?src=…) sont conservés.
+    if (path === '/') { const u = new URL(req.url); u.pathname = '/inscription'; return Response.redirect(u, 302); }
     if (path === '/applis') return rewrite(new URL('/applis.html', req.url));
   }
   // easyrock.skyeco.fr : la racine affiche la documentation easyRock (public/easyrock/index.html).

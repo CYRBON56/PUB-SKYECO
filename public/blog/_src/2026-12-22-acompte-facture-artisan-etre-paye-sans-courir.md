@@ -1,6 +1,6 @@
 ---
 titre: Acompte et facture d'artisan : être payé sans courir après le client
-description: Acompte à la commande, facture envoyée le jour même : une méthode simple pour les artisans et TPE qui veulent être payés sans courir après leurs clients.
+description: Acompte à la commande, facture envoyée le jour même : la méthode simple des artisans et TPE pour être payés sans courir après leurs clients.
 date: 2026-12-22
 ---
 Faire le chantier, c'est le plus facile. Se faire payer, c'est souvent là que ça coince : une facture oubliée dans un coin de tête, un client à qui on n'ose pas demander, un chantier qui démarre sans le moindre acompte. J'ai été artisan pendant 20 ans, et je peux vous le dire : la trésorerie se joue rarement sur le chantier, elle se joue sur le papier. Voici les habitudes qui m'ont le mieux servi.

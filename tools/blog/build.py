@@ -34,7 +34,11 @@ SITES = {
   },
 }
 
+def insec(t):  # espaces insécables avant : ; ? ! » et après «
+    return re.sub(r" ([:;?!»€])", "\u00a0\\1", t).replace("« ", "«\u00a0")
+
 def inline(t):
+    t = insec(t)
     t = html.escape(t, quote=False)
     t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", lambda m: f'<a href="{html.escape(m.group(2))}">{m.group(1)}</a>', t)
@@ -48,6 +52,11 @@ def md(texte):
             out.append("<ul>" + "".join(f"<li>{inline(re.sub(r'^\s*[-*] ', '', l))}</li>" for l in lignes) + "</ul>")
         elif all(re.match(r"^\s*\d+[.)] ", l) for l in lignes):
             out.append("<ol>" + "".join(f"<li>{inline(re.sub(r'^\s*\d+[.)] ', '', l))}</li>" for l in lignes) + "</ol>")
+        elif len(lignes) > 2 and lignes[0].startswith("|") and re.match(r"^\|[-| :]+\|$", lignes[1]):
+            cel = lambda l: [c.strip() for c in l.strip().strip("|").split("|")]
+            tete = cel(lignes[0])
+            out.append('<div class="tableau"><table><thead><tr>' + "".join(f"<th>{inline(c)}</th>" for c in tete) + "</tr></thead><tbody>"
+                       + "".join("<tr>" + "".join(f'<td data-t="{html.escape(t)}">{inline(c)}</td>' for t, c in zip(tete, cel(l))) + "</tr>" for l in lignes[2:]) + "</tbody></table></div>")
         elif lignes[0].startswith("### "):
             out.append(f"<h3>{inline(lignes[0][4:])}</h3>" + (f"<p>{inline(' '.join(lignes[1:]))}</p>" if lignes[1:] else ""))
         elif lignes[0].startswith("## "):
@@ -60,12 +69,19 @@ MOIS = ["janvier","février","mars","avril","mai","juin","juillet","août","sept
 def date_fr(d):
     y, m, j = map(int, d.split("-")); return f"{j} {MOIS[m-1]} {y}"
 
+TABLEAU = "<style>.tableau table{width:100%;border-collapse:collapse;font-size:.95rem;background:#fff}.tableau th,.tableau td{border:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}.tableau th{background:var(--navy);color:#fff}@media(max-width:640px){.tableau thead{display:none}.tableau tr{display:block;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.tableau td{display:block;border:0;padding:4px 0}.tableau td:first-child{font-weight:800}.tableau td:not(:first-child)::before{content:attr(data-t) ' : ';color:var(--muted)}}</style>"
+
+def cta(S, m):  # en-tête facultatif : cta_texte, cta_lien, cta_bouton
+    if m.get("cta_lien") and m.get("cta_bouton"):
+        return f'<div class="cta"><p><b>{html.escape(m.get("cta_texte", "Un projet ou une question ?"))}</b></p><a class="btn" href="{html.escape(m["cta_lien"])}">{html.escape(m["cta_bouton"])}</a></div>'
+    return f'<div class="cta"><p><b>Un projet ou une question ?</b></p>{S["cta"]}</div>'
+
 def page(S, titre, desc, canon, corps, ld=None):
     return f'''<!DOCTYPE html>
 <html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>{html.escape(titre)}</title><meta name="description" content="{html.escape(desc)}"><link rel="canonical" href="{canon}">
 <meta property="og:title" content="{html.escape(titre)}"><meta property="og:description" content="{html.escape(desc)}"><meta property="og:type" content="article">
-{S["head"]}{('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + '</script>') if ld else ''}</head>
+{S["head"]}{TABLEAU if "class=\"tableau\"" in corps else ""}{('<script type="application/ld+json">' + json.dumps(ld, ensure_ascii=False) + '</script>') if ld else ''}</head>
 <body>{S["header"]}<main>{corps}</main>{S["footer"]}</body></html>'''
 
 def main():
@@ -78,14 +94,14 @@ def main():
         if not m: print("ignoré (pas d'en-tête) :", f); continue
         meta = dict(re.findall(r"^(\w+):\s*(.+)$", m.group(1), re.M))
         slug = re.sub(r"^\d{4}-\d{2}-\d{2}-", "", os.path.basename(f)[:-3])
-        a = {"slug": slug, "titre": meta["titre"].strip(), "desc": meta.get("description", "").strip()[:160], "date": meta["date"].strip(), "corps": m.group(2)}
+        a = {"slug": slug, "titre": meta["titre"].strip(), "desc": meta.get("description", "").strip()[:160], "date": meta["date"].strip(), "corps": m.group(2), "cta": meta}
         if a["date"] > datetime.date.today().isoformat(): print("programmé plus tard :", slug); continue
         arts.append(a)
     arts.sort(key=lambda a: a["date"], reverse=True)
     for a in arts:
         url = f'{S["base"]}/blog/{a["slug"]}.html'
         ld = {"@context": "https://schema.org", "@type": "BlogPosting", "headline": a["titre"], "description": a["desc"], "datePublished": a["date"], "author": {"@type": "Person", "name": "Cyrille Bon"}, "publisher": {"@type": "Organization", "name": S["nom"]}, "mainEntityOfPage": url}
-        corps = f'<article class="post"><p class="meta"><a href="/blog/">← Tous les articles</a></p><h1>{html.escape(a["titre"])}</h1><p class="meta">Par Cyrille Bon · {date_fr(a["date"])}</p>{md(a["corps"])}<div class="cta"><p><b>Un projet ou une question ?</b></p>{S["cta"]}</div></article>'
+        corps = f'<article class="post"><p class="meta"><a href="/blog/">← Tous les articles</a></p><h1>{html.escape(insec(a["titre"]))}</h1><p class="meta">Par Cyrille Bon · {date_fr(a["date"])}</p>{md(a["corps"])}{cta(S, a["cta"])}</article>'
         open(f'{B}/{a["slug"]}.html', "w", encoding="utf-8").write(page(S, f'{a["titre"]} | {S["nom"]}', a["desc"], url, corps, ld))
     cartes = "".join(f'<a class="carte {S["carte_class"]}" href="/blog/{a["slug"]}.html"><h2>{html.escape(a["titre"])}</h2><p class="meta">{date_fr(a["date"])}</p><p>{html.escape(a["desc"])}</p></a>' for a in arts) or "<p>Premiers articles très bientôt.</p>"
     idx = f'<section class="post"><h1>{html.escape(S["titre_blog"])}</h1><p>{html.escape(S["intro"])}</p></section><section class="liste">{cartes}</section>'

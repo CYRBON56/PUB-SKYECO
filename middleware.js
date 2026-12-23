@@ -18,8 +18,8 @@ export default function middleware(req) {
   // skyeco.fr : l'accueil renvoie directement sur /inscription (demande de Cyrille, 21/12/2026) ; les autres applis restent sur /applis.
   // Ancien accueil (l'assistant pro) : public/mon-assistant-pro/index.html.
   if (host === 'www.skyeco.fr' || host === 'skyeco.fr') {
-    // Redirection temporaire (302) : réversible, les paramètres d'URL (?src=…) sont conservés.
-    if (path === '/') { const u = new URL(req.url); u.pathname = '/inscription'; return Response.redirect(u, 302); }
+    // 23/12/2026 : même page, mais servie directement sur skyeco.fr/ (avant : redirection 302), pour que Google référence l'accueil.
+    if (path === '/') { const u = new URL('https://salesflow-ecosky.vercel.app/visite.html'); u.search = new URL(req.url).search; u.searchParams.set('mode', 'inscription'); return rewrite(u); }
     if (path === '/applis') return rewrite(new URL('/applis.html', req.url));
   }
   // easyrock.skyeco.fr : la racine affiche la documentation easyRock (public/easyrock/index.html).

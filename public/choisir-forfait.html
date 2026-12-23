@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="/js/fiche-securite.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Choisissez votre forfait — Skyeco Pro</title>
@@ -420,13 +421,14 @@
       let rangVitrine = 1;
       if (draft.email) {
         try {
-          const respRang = await fetch(
-            `https://wklddwumirkdjkbxvzyj.supabase.co/rest/v1/skyeco_pro_vitrine_drafts?email=ilike.${encodeURIComponent(draft.email)}&select=id,created_at&order=created_at.asc`,
-            { headers: { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrbGRkd3VtaXJrZGprYnh2enlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyMTMzNDksImV4cCI6MjA5ODc4OTM0OX0._2cVv3rmhHb-7VLTCqiMRq0F2S30NMnD8qRhTiBM7nc' } }
-          );
-          const soeurs = await respRang.json();
-          const index = soeurs.findIndex(s => s.id === draftId);
-          if (index >= 0) rangVitrine = index + 1;
+          // 23/12/2026 : le rang est calculé par la base, sans lire les fiches des autres
+          const respRang = await fetch('https://wklddwumirkdjkbxvzyj.supabase.co/rest/v1/rpc/skyeco_rang_vitrine', {
+            method: 'POST',
+            headers: { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndrbGRkd3VtaXJrZGprYnh2enlqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMyMTMzNDksImV4cCI6MjA5ODc4OTM0OX0._2cVv3rmhHb-7VLTCqiMRq0F2S30NMnD8qRhTiBM7nc', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_id: draftId }),
+          });
+          const rang = Number(await respRang.json());
+          if (rang > 0) rangVitrine = rang;
         } catch (e) { /* en cas de doute, on garde le tarif normal (rang 1) */ }
       }
 

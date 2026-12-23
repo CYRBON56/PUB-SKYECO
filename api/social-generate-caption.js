@@ -118,7 +118,7 @@ export default async function handler(req, res) {
     // Contexte entreprise (nom, zone, métier) pour une légende plus pertinente.
     const draftResp = await fetch(
       `${SUPABASE_URL}/rest/v1/skyeco_pro_vitrine_drafts?id=eq.${draftId}&select=entreprise,zone,metier`,
-      { headers: { apikey: SUPABASE_ANON_KEY } }
+      { headers: { apikey: SUPABASE_ANON_KEY, 'x-fiche': draftId } }
     );
     const draftRows = await draftResp.json();
     const entreprise = draftRows[0]?.entreprise || "";

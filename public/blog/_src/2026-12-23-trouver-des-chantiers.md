@@ -64,7 +64,7 @@ Travailler pour une autre entreprise évite de chercher des clients. En échange
 - Vérifiez que votre assurance décennale couvre bien les travaux demandés.
 - Ne faites pas dépendre toute votre activité d'un seul client.
 
-Les entreprises plus grosses que la vôtre, dans un métier voisin, sont les premières à appeler.
+Les entreprises plus grosses que la vôtre, dans un métier voisin, sont les premières à appeler. Tout est détaillé dans [trouver des chantiers en sous-traitance](/blog/trouver-des-chantiers-en-sous-traitance.html).
 
 ## 5. Les prescripteurs : un travail de fond
 

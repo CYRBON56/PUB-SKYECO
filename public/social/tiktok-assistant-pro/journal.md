@@ -26,6 +26,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-22 | prix vs un salarié au SMIC (2e passage, chiffre-choc + barres comparatives) | « Environ 110 € la journée d'un salarié au SMIC, charges comprises. » | « Une journée de SMIC ou 89 € par mois : vous choisissez quoi ? » | 2026-12-22_tiktok_prix-110-euros-journee.mp4 | 23/12 19:12 (Paris) — 22/12 déjà pris par la vidéo du 21/12 |
 | 2026-12-23 | avant / après une journée d'artisan (2e passage, format comparatif « deux versions », accroche courte) | « MÊME JOURNÉE. DEUX VERSIONS. » | « Et vous, votre journée finit à quelle heure ? » | 2026-12-23_tiktok_avant-apres-deux-versions.mp4 | 24/12 19:12 (Paris) — 23/12 déjà pris par la vidéo du 22/12 |
 | 2026-12-24 | mails résumés chaque matin (2e passage, quiz « lequel est urgent ? » + tri animé) | « 63 mails. Un seul est urgent. Lequel ? » | « Quel mail important avez-vous déjà laissé passer ? » | 2026-12-24_tiktok_mails-63-un-urgent.mp4 | 25/12 19:12 (Paris) — 24/12 déjà pris par la vidéo du 23/12 |
+| 2026-12-25 | elle ne vous remplacera pas sur le terrain (humour, 2e passage, format « ce qu'elle ne fait pas / ce qu'elle fait ») | « Elle ne coulera JAMAIS votre dalle. » | « Votre pire corvée de bureau ? » | 2026-12-25_tiktok_humour-pas-de-dalle.mp4 | 26/12 19:12 (Paris) — 25/12 déjà pris par la vidéo du 24/12 |
 
 
 ## Bilan des performances (mis à jour le lundi)

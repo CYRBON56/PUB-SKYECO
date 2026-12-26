@@ -28,6 +28,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-24 | mails résumés chaque matin (2e passage, quiz « lequel est urgent ? » + tri animé) | « 63 mails. Un seul est urgent. Lequel ? » | « Quel mail important avez-vous déjà laissé passer ? » | 2026-12-24_tiktok_mails-63-un-urgent.mp4 | 25/12 19:12 (Paris) — 24/12 déjà pris par la vidéo du 23/12 |
 | 2026-12-25 | elle ne vous remplacera pas sur le terrain (humour, 2e passage, format « ce qu'elle ne fait pas / ce qu'elle fait ») | « Elle ne coulera JAMAIS votre dalle. » | « Votre pire corvée de bureau ? » | 2026-12-25_tiktok_humour-pas-de-dalle.mp4 | 26/12 19:12 (Paris) — 25/12 déjà pris par la vidéo du 24/12 |
 
+| 2026-12-26 | c'est vous qui la formez : simple employée → bras droit (2e passage, format « première semaine d'une nouvelle employée ») | « ELLE DÉBUTE LUNDI. Vous êtes son patron. » | « Qu'est-ce que vous lui confieriez en premier ? » | 2026-12-26_tiktok_formation-debute-lundi.mp4 | 28/12 19:12 (Paris) — 26/12 (déjà 2 TikTok) et 27/12 (1 TikTok à 12:15) déjà pris |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)

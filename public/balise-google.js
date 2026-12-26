@@ -37,18 +37,19 @@
     lien();
   }
   var boite = null, bouton = null;
-  function fermer() { if (boite) { boite.remove(); boite = null; } }
+  function fermer() { if (boite) { boite.remove(); boite = null; document.documentElement.style.removeProperty("--bandeau"); } }
   function bandeau() {
     if (boite) return;
     if (bouton) { bouton.remove(); bouton = null; }
     var page = /(^|\.)skyeco\.fr$/.test(location.hostname) ? "/politique-confidentialite.html" : "/confidentialite.html";
-    var b = "flex:1;min-width:130px;padding:12px 14px;font:700 15px system-ui,sans-serif;border-radius:8px;border:1px solid #fff;background:#fff;color:#14202B;cursor:pointer";
+    var b = "flex:1;min-width:96px;padding:9px 12px;font:700 14px system-ui,sans-serif;border-radius:8px;border:1px solid #fff;background:#fff;color:#14202B;cursor:pointer";
     boite = document.createElement("div"); boite.id = "skyeco-cookies"; boite.setAttribute("role", "region"); boite.setAttribute("aria-label", "Choix des cookies");
-    boite.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#14202B;color:#fff;font:14px/1.45 system-ui,sans-serif;padding:14px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25)";
-    boite.innerHTML = '<div style="max-width:760px;margin:0 auto"><p style="margin:0 0 10px;color:#fff">Avec votre accord, un cookie Google Ads nous dit si notre annonce a servi à une demande de devis. <a href="' + page + '" style="color:#FFCB2E">En savoir plus</a></p>' +
+    boite.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#14202B;color:#fff;font:13px/1.35 system-ui,sans-serif;padding:9px 14px calc(9px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25)";
+    boite.innerHTML = '<div style="max-width:760px;margin:0 auto"><p style="margin:0 0 7px;color:#fff;font-size:13px">Un cookie Google Ads pour savoir si notre annonce est utile ? <a href="' + page + '" style="color:#FFCB2E">En savoir plus</a></p>' +
       '<div style="display:flex;gap:10px"><button type="button" data-c="essentiel" style="' + b + '">Refuser</button><button type="button" data-c="tous" style="' + b + '">Accepter</button></div></div>';
     boite.addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-c"); if (c) choisir(c); });
     document.body.appendChild(boite);
+    document.documentElement.style.setProperty("--bandeau", boite.offsetHeight + "px"); // les pages remontent leur barre du bas
   }
   function lien() { // pour changer d'avis à tout moment
     if (bouton || !document.body) return;

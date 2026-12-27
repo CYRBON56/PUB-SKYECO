@@ -23,8 +23,21 @@
 //     unique(draft_id)
 //   );
 
+import { verifierEtatOAuth } from "./_lib/oauth-state.js";
+import { estArtisan, artisanAuRetour, enregistrerReseau, retourAppli } from "./_lib/artisan-reseaux.js";
+
 export default async function handler(req, res) {
   const { code, state, error: oauthError } = req.query;
+
+  // 27/12/2026 : onglet « Mes réseaux » de l'application artisan (state signé « artisan:<id> »)
+  const etatSigne = state ? verifierEtatOAuth(state) : null;
+  const pourArtisan = !!etatSigne && estArtisan(etatSigne.draftId);
+  let artisanId = null;
+  if (pourArtisan) {
+    if (oauthError || !code) return retourAppli(res, "instagram_refuse");
+    artisanId = await artisanAuRetour(req, etatSigne.draftId);
+    if (!artisanId) return retourAppli(res, "expire");
+  }
 
   if (oauthError) {
     const draftId = decodeState(state)?.draftId;
@@ -32,8 +45,8 @@ export default async function handler(req, res) {
     return;
   }
 
-  const decoded = decodeState(state);
-  if (!decoded || !decoded.draftId) {
+  const decoded = pourArtisan ? { draftId: null } : decodeState(state);
+  if (!decoded || (!pourArtisan && !decoded.draftId)) {
     res.status(400).send("État OAuth invalide.");
     return;
   }
@@ -111,6 +124,10 @@ export default async function handler(req, res) {
 
     // 4. Enregistrer la connexion (upsert sur draft_id).
     const expiresAt = new Date(Date.now() + (expiresInSec - 5 * 24 * 60 * 60) * 1000).toISOString(); // marge de 5 jours
+    if (pourArtisan) {
+      await enregistrerReseau(artisanId, { ig_user_id: igUserId, ig_username: meData.username || null, ig_token: accessToken, ig_expire_le: expiresAt });
+      return retourAppli(res, "instagram_succes");
+    }
     const upsertRes = await fetch(
       `${SUPABASE_URL}/rest/v1/skyeco_pro_social_connections?on_conflict=draft_id`,
       {
@@ -138,6 +155,7 @@ export default async function handler(req, res) {
     redirectToDashboard(res, draftId, "succes");
   } catch (e) {
     console.error("Erreur social-callback:", e);
+    if (pourArtisan) return retourAppli(res, "instagram_erreur");
     redirectToDashboard(res, draftId, "erreur");
   }
 }

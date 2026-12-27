@@ -9,6 +9,7 @@
 
 import { verifierEtatOAuth } from './_lib/oauth-state.js';
 import { upsertConnexionPosts } from './_lib/posts-social.js';
+import { estArtisan, artisanAuRetour, enregistrerReseau, retourAppli } from './_lib/artisan-reseaux.js';
 
 const SITE_BASE_URL = 'https://www.skyeco.fr';
 const DASHBOARD_URL = `${SITE_BASE_URL}/mon-dashboard.html`;
@@ -49,7 +50,11 @@ export default async function handler(req, res) {
   }
   const { draftId } = etat;
   const posts = estPosts(draftId);
-  const rediriger = (statut) => (posts ? redirigerPosts(res, statut) : redirigerDashboard(res, draftId, statut));
+  // 27/12/2026 : onglet « Mes réseaux » de l'application artisan
+  const pourArtisan = estArtisan(draftId);
+  const artisanId = pourArtisan ? await artisanAuRetour(req, draftId) : null;
+  if (pourArtisan && !artisanId) return retourAppli(res, 'expire');
+  const rediriger = (statut) => (pourArtisan ? retourAppli(res, statut) : posts ? redirigerPosts(res, statut) : redirigerDashboard(res, draftId, statut));
 
   if (erreurTikTok || !code) {
     return rediriger('tiktok_refuse');
@@ -83,6 +88,19 @@ export default async function handler(req, res) {
       username = infoData?.data?.user?.username || null;
     } catch (e) {
       // Pas bloquant : on garde la connexion même sans le nom d'affichage.
+    }
+
+    if (pourArtisan) {
+      let nom = username;
+      if (!nom) {
+        const r = await fetch('https://open.tiktokapis.com/v2/user/info/?fields=display_name', { headers: { Authorization: `Bearer ${tokenData.access_token}` } });
+        nom = (await r.json().catch(() => ({})))?.data?.user?.display_name || null;
+      }
+      await enregistrerReseau(artisanId, {
+        tiktok_open_id: tokenData.open_id, tiktok_nom: nom, tiktok_token: tokenData.access_token, tiktok_refresh_token: tokenData.refresh_token || null,
+        tiktok_expire_le: new Date(Date.now() + (tokenData.expires_in || 86400) * 1000).toISOString(),
+      });
+      return rediriger('tiktok_succes');
     }
 
     const champs = {

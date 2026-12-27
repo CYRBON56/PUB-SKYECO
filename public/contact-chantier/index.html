@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Contact Chantier — le suivi de chantier entre artisans</title>
+<title>Contact Chantier</title>
+<meta name="robots" content="noindex">
 <meta name="description" content="Photos, problèmes, vidéos, plans et discussions de tous les corps de métier d'un chantier, visibles par l'architecte ou le maître d'œuvre.">
 <meta name="theme-color" content="#1E2328">
 <link rel="manifest" href="manifest.json">
@@ -497,7 +498,7 @@ async function route(){
   if(m){ try{ localStorage.setItem('cc_dernier', '#/c/'+m[1]); }catch(e){}
     S.route='chantier'; S.token=m[1]; S.data=null; if(S.lastTok!==m[1]){ S.tab=''; S.conv=null; } S.lastTok=m[1]; renderLoading(); await loadChantier(true); poll = setInterval(()=>{ if(document.visibilityState==='visible' && !$('#layer').innerHTML && !REC.mr) loadChantier(false); }, 15000); return; }
   if(h.startsWith('#/espace') && compteToken()){ S.route='espace'; renderLoading(); return loadEspace(); }
-  if(h.startsWith('#/connexion')){ S.route='auth'; S.authMode = h.includes('inscription') ? 'up' : 'in'; return render(); }
+  if(h.startsWith('#/connexion')){ S.route='auth'; S.authMode = h.includes('inscription') && !VENTE_FERMEE ? 'up' : 'in'; return render(); }
   if(compteToken()){ location.hash = '#/espace'; return; }
   if(estInstallee() && h === '#/'){ let d=''; try{ d = localStorage.getItem('cc_dernier')||''; }catch(e){} if(d){ location.hash = d; return; } }
   S.route='home'; render();
@@ -541,7 +542,7 @@ function headerHtml(){
     ${S.route==='home'?`<a class="hbtn" href="#/connexion">Connexion</a>`:''}</div></header>`;
 }
 function render(){
-  $('#app').className = S.route==='home' ? 'app land' : 'app';
+  $('#app').className = S.route==='home' && !VENTE_FERMEE ? 'app land' : 'app';
   if(S.route==='home'){ appliquerCouleur(null); $('#app').innerHTML = homeView(); return; }
   setTimeout(navMemo, 0);
   if(S.route==='espace' && S.espace) appliquerCouleur(S.etab==='marque' && MQ ? (MQ.couleur||S.espace.compte.couleur) : S.espace.compte.couleur);
@@ -575,8 +576,19 @@ function demoLogo(inp){
   const f = inp.files && inp.files[0]; if(!f) return;
   const r = new FileReader(); r.onload = () => { DEMO.logo = r.result; const p = document.querySelector('.drop .lg'); if(p) p.innerHTML = `<img src="${r.result}" alt="">`; demoMaj(); }; r.readAsDataURL(f);
 }
+/* 27/12/2026 : Contact Chantier n'est plus vendu (demande de Cyrille). Les inscriptions et les formules sont fermées,
+   les comptes et liens de chantier existants continuent de fonctionner. Remettre à false pour rouvrir la vente. */
+const VENTE_FERMEE = true;
+function homeFermee(liens){
+  return `${headerHtml()}<main><h1 style="margin-top:6px">Contact Chantier n’est plus proposé</h1>
+  <p class="sub">Les nouvelles inscriptions sont fermées. Si vous avez déjà un compte ou un lien de chantier, tout continue de fonctionner.</p>
+  ${liens.length?`<div class="card"><b>Vos chantiers sur cet appareil</b><div class="btns" style="flex-wrap:wrap">${liens.map(l=>`<a class="btn full" href="#/c/${esc(l.token)}">${esc(l.nom||'Chantier')}</a>`).join('')}</div></div>`:''}
+  <div class="btns"><a class="btn pri full" href="#/connexion">Se connecter à mon espace</a></div>
+  <p class="note" style="text-align:center;margin-top:20px">Une question ? 06 45 68 83 94 · infos@ecosky.fr<br><a href="mentions-legales.html">Mentions légales</a> · <a href="https://www.skyeco.fr/">Découvrir Skyeco</a></p></main>`;
+}
 function homeView(){
   const liens = LS.get('cc_liens', []);
+  if(VENTE_FERMEE) return homeFermee(liens);
   const pin = (cls, couleur, ico, titre, txt, tag, tagStyle) => `<div class="pin ${cls}"><div class="pt" style="background:${couleur}"><span>${ico}</span></div><div class="bulle"><b>${titre}</b><span>${txt}</span>${tag?`<br><em class="tag" style="${tagStyle}">${tag}</em>`:''}</div></div>`;
   const icoW = p => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
   const metiers = ['Terrassement','Maçonnerie','Charpente','Couverture','Menuiserie','Plomberie','Électricité','Plâtrerie','Carrelage','Peinture','Paysagiste'];
@@ -785,7 +797,7 @@ function authView(){
     <label class="lb">Mot de passe</label><input class="inp" id="aMdp" type="password" autocomplete="${up?'new-password':'current-password'}" minlength="${up?8:1}" required>${up?'<p class="note">8 caractères minimum.</p>':''}
     <div class="btns"><button class="btn pri full" id="aBtn" type="submit">${up?'Créer mon espace':'Se connecter'}</button></div>
   </form>
-  <p class="note" style="text-align:center;margin-top:16px">${up?'Déjà inscrit ? <a href="#/connexion">Se connecter</a>':'Pas encore de compte ? <a href="#/connexion/inscription">Créer mon espace</a>'}</p>
+  <p class="note" style="text-align:center;margin-top:16px">${up?'Déjà inscrit ? <a href="#/connexion">Se connecter</a>':VENTE_FERMEE?'Les nouvelles inscriptions sont fermées.':'Pas encore de compte ? <a href="#/connexion/inscription">Créer mon espace</a>'}</p>
   ${!up?'<p class="note" style="text-align:center">Mot de passe oublié : écrivez à infos@ecosky.fr.</p>':''}`;
 }
 /* Recherche automatique dans l'annuaire officiel des entreprises (recherche-entreprises.api.gouv.fr, gratuit, sans clé). */
@@ -1593,6 +1605,11 @@ function etatAbo(c){
 function bandeauAbo(){
   const c = S.espace && S.espace.compte; if(!c || !c.essai_fin) return '';
   const e = etatAbo(c);
+  if(VENTE_FERMEE){
+    if(e.type==='essai') return `<div class="card"><b>Accès gratuit : ${e.jours} jour${e.jours>1?'s':''} restant${e.jours>1?'s':''}</b><div class="meta">Contact Chantier n’est plus commercialisé : rien ne vous sera facturé.</div></div>`;
+    if(e.type==='fini') return `<div class="card"><b>Votre période d’essai est terminée</b><div class="meta">Vos chantiers et leur historique restent consultables. Une question : 06 45 68 83 94.</div></div>`;
+    return '';
+  }
   if(e.type==='abonne') return e.jours <= 10 ? `<div class="card row between" style="gap:10px;border-color:#F6C9A8"><div><b>Formule ${esc(c.formule||'')}</b><div class="meta">Renouvellement dans ${e.jours} jour${e.jours>1?'s':''}</div></div><button class="btn pri" onclick="choisirFormule()">Renouveler</button></div>` : '';
   if(e.type==='essai') return `<div class="card row between" style="gap:10px"><div><b>Essai gratuit : ${e.jours} jour${e.jours>1?'s':''} restant${e.jours>1?'s':''}</b><div class="meta">Ensuite à partir de 39 € HT par mois, sans engagement</div></div><button class="chip on" onclick="choisirFormule()">Voir les formules</button></div>`;
   return `<div class="invite" style="background:var(--bad)"><b>Votre essai gratuit est terminé</b><p style="color:#fff">Vos chantiers et leur historique restent consultables. Pour en créer de nouveaux, choisissez votre formule.</p><button class="btn" style="margin-top:10px;background:#fff;color:var(--bad)" onclick="choisirFormule()">Choisir ma formule</button></div>`;

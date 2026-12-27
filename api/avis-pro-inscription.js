@@ -12,6 +12,8 @@ const txt = (v, max) => String(v || '').replace(/[<>]/g, '').trim().slice(0, max
 const esc = (s) => String(s || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export default async function handler(req, res) {
+  // 27/12/2026 : Avis Pro n'est plus vendu. Retirer cette ligne pour rouvrir.
+  return res.status(410).json({ error: "Avis Pro n'est plus proposé." });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
   if (!(await verifierLimite('avispro:' + ipDepuisRequete(req), 6, 600))) return res.status(429).json({ error: 'Trop de tentatives, patientez quelques minutes.' });
   const b = req.body || {};

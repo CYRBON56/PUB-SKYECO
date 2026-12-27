@@ -16,6 +16,8 @@ const FORFAITS = {
 };
 
 export default async function handler(req, res) {
+  // 27/12/2026 : Avis Pro n'est plus vendu. Retirer cette ligne pour rouvrir.
+  return res.status(410).json({ error: "Avis Pro n'est plus proposé." });
   if (req.method !== 'POST') return res.status(405).json({ error: 'Méthode non autorisée' });
   if (!(await verifierLimite('avispro-pay:' + ipDepuisRequete(req), 10, 600))) return res.status(429).json({ error: 'Trop de tentatives, patientez quelques minutes.' });
   const id = parseInt(req.body?.id, 10);

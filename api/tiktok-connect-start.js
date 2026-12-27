@@ -18,6 +18,7 @@
 //   - URI de redirection autorisée : https://www.skyeco.fr/api/tiktok-callback
 //   - Scopes activés sur l'app : user.info.basic, video.publish.
 
+import { TIKTOK_RETOUR } from './_lib/tiktok-retour.js';
 import crypto from 'crypto';
 import { sujetAdminValide } from './_lib/admin-token.js';
 
@@ -74,7 +75,7 @@ export default async function handler(req, res) {
   }
 
   const state = creerEtatOAuth(draftId);
-  const redirectUri = `${SITE_BASE_URL}/api/tiktok-callback`;
+  const redirectUri = TIKTOK_RETOUR;
   const url = new URL('https://www.tiktok.com/v2/auth/authorize/');
   url.searchParams.set('client_key', process.env.TIKTOK_CLIENT_KEY);
   url.searchParams.set('redirect_uri', redirectUri);

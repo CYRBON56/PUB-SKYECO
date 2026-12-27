@@ -9,6 +9,7 @@
 // callbacks savent reconnaître pour écrire dans posts_social_connections au
 // lieu de skyeco_pro_social_connections. Aucune configuration supplémentaire
 // à faire côté Meta/TikTok for Developers.
+import { TIKTOK_RETOUR } from './_lib/tiktok-retour.js';
 import { emailDeSession, compte } from './_lib/posts-auth.js';
 import { creerEtatOAuth } from './_lib/oauth-state.js';
 
@@ -50,7 +51,7 @@ export default async function handler(req, res) {
     if (!process.env.TIKTOK_CLIENT_KEY) return res.status(500).send('Configuration serveur incomplète (TIKTOK_CLIENT_KEY manquant).');
     const url = new URL('https://www.tiktok.com/v2/auth/authorize/');
     url.searchParams.set('client_key', process.env.TIKTOK_CLIENT_KEY);
-    url.searchParams.set('redirect_uri', `${SITE_BASE_URL}/api/tiktok-callback`);
+    url.searchParams.set('redirect_uri', TIKTOK_RETOUR);
     url.searchParams.set('state', state);
     url.searchParams.set('scope', 'user.info.basic,video.publish');
     url.searchParams.set('response_type', 'code');

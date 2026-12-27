@@ -7,6 +7,7 @@
 //   TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET, DASHBOARD_SESSION_SECRET,
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 
+import { TIKTOK_RETOUR } from './_lib/tiktok-retour.js';
 import { verifierEtatOAuth } from './_lib/oauth-state.js';
 import { upsertConnexionPosts } from './_lib/posts-social.js';
 import { estArtisan, artisanAuRetour, enregistrerReseau, retourAppli } from './_lib/artisan-reseaux.js';
@@ -61,7 +62,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const redirectUri = `${SITE_BASE_URL}/api/tiktok-callback`;
+    const redirectUri = TIKTOK_RETOUR;
     const tokenResp = await fetch('https://open.tiktokapis.com/v2/oauth/token/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Cache-Control': 'no-cache' },

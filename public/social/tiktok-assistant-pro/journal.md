@@ -29,6 +29,7 @@ Une vidéo différente par jour (motion design, sans voix off). Ne pas réutilis
 | 2026-12-25 | elle ne vous remplacera pas sur le terrain (humour, 2e passage, format « ce qu'elle ne fait pas / ce qu'elle fait ») | « Elle ne coulera JAMAIS votre dalle. » | « Votre pire corvée de bureau ? » | 2026-12-25_tiktok_humour-pas-de-dalle.mp4 | 26/12 19:12 (Paris) — 25/12 déjà pris par la vidéo du 24/12 |
 
 | 2026-12-26 | c'est vous qui la formez : simple employée → bras droit (2e passage, format « première semaine d'une nouvelle employée ») | « ELLE DÉBUTE LUNDI. Vous êtes son patron. » | « Qu'est-ce que vous lui confieriez en premier ? » | 2026-12-26_tiktok_formation-debute-lundi.mp4 | 28/12 19:12 (Paris) — 26/12 (déjà 2 TikTok) et 27/12 (1 TikTok à 12:15) déjà pris |
+| 2026-12-27 | appel raté sur chantier (3e passage, scène « sous l'évier » + SMS avec créneau) | « SOUS L'ÉVIER. LE TÉLÉPHONE SONNE. » | « Votre dernier appel manqué, c'était qui ? » | 2026-12-27_tiktok_appel-rate-sous-evier.mp4 | 31/12 19:12 (Paris) — 27 à 30/12 déjà pris par d'autres TikTok, 28/12 19:12 par la vidéo du 26/12 |
 
 ## Bilan des performances (mis à jour le lundi)
 ### Lundi 07/12 (vues relevées via Metricool)
